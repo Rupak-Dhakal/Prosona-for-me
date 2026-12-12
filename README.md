@@ -199,6 +199,8 @@ Not asked for: `INTERNET`, `ACCESS_NETWORK_STATE`, `READ_EXTERNAL_STORAGE`, `WRI
 The release build also lists `app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX defines for the app
 itself; it guards internal broadcasts and grants nothing.
 
+The full privacy policy is in [`PRIVACY.md`](PRIVACY.md).
+
 ## Under the hood
 
 *For developers and the curious.*
@@ -230,7 +232,7 @@ The code is split into two modules:
 | ABI · APK size | arm64-v8a · about 38 MB (release, R8 on) |
 | Database | Room, schema version 5 (adds voice casts) |
 | Text pipeline | `TEXT_PIPELINE_VERSION` 1 |
-| Unit tests | 1,240 passing: 426 in `:core`, 814 in `:app` |
+| Unit tests | 1,273 passing: 436 in `:core`, 837 in `:app` |
 | Lint | 0 errors |
 | Native libraries | 16 KB page-aligned (`zipalign -c -P 16`) |
 | Speech runtime | sherpa-onnx 2.0.3 and piper-phonemize 1.6.1, vendored AARs |
@@ -299,7 +301,7 @@ NDK: native code comes prebuilt in the vendored AARs in `app/libs/`. Point Gradl
 `gradle/libs.versions.toml`, so the same commit builds the same app.
 
 ```bash
-# Unit tests: 1,240 in total, 426 in :core and 814 in :app
+# Unit tests: 1,273 in total, 436 in :core and 837 in :app
 ./gradlew :core:test :app:testDebugUnitTest
 
 # Lint

@@ -153,6 +153,10 @@ private val SepiaRoles = Roles(
     scrim = Color(0xFF000000),
 )
 
+/**
+ * The AMOLED palette: the reader's Black theme and, since v1.5.2, the AMOLED app theme. Pure #000000 behind
+ * everything; cards and sheets (surfaceContainerLow) and containers lift only to #0D0D0D / #141414 (v1.5.2 §2.2).
+ */
 private val BlackRoles = Roles(
     background = Color(0xFF000000),
     onBackground = Color(0xFFDCD4C8),
@@ -160,8 +164,8 @@ private val BlackRoles = Roles(
     outline = Color(0xFF7D7468),
     outlineVariant = Color(0xFF2E2924),
     surfaceContainerLowest = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF0F0D0B),
-    surfaceContainer = Color(0xFF141210),
+    surfaceContainerLow = Color(0xFF0D0D0D),
+    surfaceContainer = Color(0xFF141414),
     surfaceContainerHigh = Color(0xFF1A1714),
     surfaceContainerHighest = Color(0xFF221E1A),
     surfaceVariant = Color(0xFF1A1714),

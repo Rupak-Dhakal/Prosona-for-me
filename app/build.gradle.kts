@@ -17,8 +17,8 @@ android {
         applicationId = "app.dinle"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.5.1"
+        versionCode = 9
+        versionName = "1.5.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -60,6 +60,13 @@ android {
     testOptions {
         // PlaybackEngine logs through android.util.Log; JVM unit tests get the no-op stubs.
         unitTests.isReturnDefaultValues = true
+    }
+
+    // v1.5.2 (IzzyOnDroid / F-Droid): no Google-encrypted dependency metadata block in the APK signing block or the
+    // bundle; it is unreadable to anyone but Google Play and the reproducible-build checks flag it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     lint {

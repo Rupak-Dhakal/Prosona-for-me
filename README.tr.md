@@ -207,6 +207,8 @@ kapalıdır (`allowBackup="false"`): yedek, yalnızca siz aldığınızda vardı
 Yayın derlemesinde ayrıca `app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` görünür; bunu AndroidX uygulamanın
 kendisi için tanımlar. Yalnızca uygulama içi yayınları korur ve hiçbir yetki vermez.
 
+Gizlilik politikasının tamamı [`PRIVACY.md`](PRIVACY.md) dosyasındadır (İngilizce).
+
 ## Kaputun altında
 
 *Geliştiriciler ve meraklılar için.*
@@ -238,7 +240,7 @@ Kod iki modüle ayrılır:
 | ABI · APK boyutu | arm64-v8a · yaklaşık 38 MB (yayın derlemesi, R8 açık) |
 | Veritabanı | Room, şema sürümü 5 (ses kadrolarını ekler) |
 | Metin hattı | `TEXT_PIPELINE_VERSION` 1 |
-| Birim testleri | 1.240 test geçiyor: `:core` içinde 426, `:app` içinde 814 |
+| Birim testleri | 1.273 test geçiyor: `:core` içinde 436, `:app` içinde 837 |
 | Lint | 0 hata |
 | Yerel kütüphaneler | 16 KB sayfa hizalı (`zipalign -c -P 16`) |
 | Konuşma altyapısı | sherpa-onnx 2.0.3 ve piper-phonemize 1.6.1, depoya eklenmiş AAR'lar |
@@ -309,7 +311,7 @@ ya da `sdk.dir=/path/to/android-sdk` satırını içeren bir `local.properties` 
 `gradle/libs.versions.toml` içinde sabitlenmiştir; aynı commit, aynı uygulamayı derler.
 
 ```bash
-# Birim testleri: toplam 1.240; :core içinde 426, :app içinde 814
+# Birim testleri: toplam 1.273; :core içinde 436, :app içinde 837
 ./gradlew :core:test :app:testDebugUnitTest
 
 # Lint

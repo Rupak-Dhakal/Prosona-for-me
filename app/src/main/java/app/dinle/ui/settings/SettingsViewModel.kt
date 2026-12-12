@@ -6,6 +6,7 @@ import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.AppLanguage
+import app.dinle.data.AppTheme
 import app.dinle.data.GovernorMode
 import app.dinle.data.InstalledModel
 import app.dinle.data.ModelRepository
@@ -123,6 +124,9 @@ class SettingsViewModel(
     fun setLineHeight(height: Float) = update { it.copy(lineHeight = height.coerceIn(1.0f, 2.2f)) }
 
     fun setReaderTheme(theme: ReaderTheme) = update { it.copy(readerTheme = theme) }
+
+    /** v1.5.2 §2.5: the whole app (and AUTO reader books) re-themes as soon as DataStore emits. */
+    fun setAppTheme(theme: AppTheme) = update { it.copy(appTheme = theme) }
 
     private fun update(transform: (Settings) -> Settings) {
         viewModelScope.launch { repository.update(transform) }

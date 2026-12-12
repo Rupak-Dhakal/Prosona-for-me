@@ -1,0 +1,3 @@
+- Uygulama teması ayarı (Sistem, Kâğıt, Gece, AMOLED Siyah) eklendi; okuyucu Otomatik teması ve durum/gezinme çubuğu kontrastı uygulama temasıyla bağlandı.
+- Uygulama teması yerel yedeklemelere (.dinle.json / .dinle.zip) eklendi.
+- IzzyOnDroid/F-Droid metaverileri, PRIVACY.md ve dependenciesInfo ayarı eklendi.

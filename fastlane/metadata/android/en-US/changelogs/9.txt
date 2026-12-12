@@ -1,0 +1,3 @@
+- Added App Theme setting (System, Paper, Night, AMOLED Black) with automatic Reader theme sync and proper edge-to-edge status/navigation bar contrast.
+- Added app theme persistence to local backups (.dinle.json / .dinle.zip).
+- Added F-Droid/IzzyOnDroid metadata, PRIVACY.md, and disabled Play dependenciesInfo block.

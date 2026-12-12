@@ -173,6 +173,11 @@ data class BackupPreferences(
     val engine: String? = null,
     /** Speaker ids by "QUALITY"/"ECO" then language tag, e.g. {"QUALITY": {"en": 1, "tr": 0}}. */
     val voices: Map<String, Map<String, Int>> = emptyMap(),
+    /**
+     * v1.5.2 AppTheme.name ("SYSTEM", "PAPER", "NIGHT" or "AMOLED"); null for a v1.3–v1.5.1 file. Written only when
+     * non-null, so older-shaped preferences keep their exact bytes and payloadSha256.
+     */
+    val appTheme: String? = null,
 )
 
 /**
