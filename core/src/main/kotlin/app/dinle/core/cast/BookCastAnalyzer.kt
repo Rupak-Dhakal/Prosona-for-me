@@ -17,8 +17,10 @@ class BookCastAnalyzer(private val language: BookLanguage) {
 
     fun add(chapter: ChapterText) {
         paragraphs += chapter.blocks.count { it.kind != BlockKind.HEADING }
-        drama.scan(chapter)
-        prose.scan(chapter)
+        // v1.5.3: the scanners read a <br> as the space it was, so cues and spans match v1.5.2 (same offsets).
+        val scanned = chapter.withLineBreaksAsSpaces()
+        drama.scan(scanned)
+        prose.scan(scanned)
     }
 
     fun finish(): BookCastAnalysis {

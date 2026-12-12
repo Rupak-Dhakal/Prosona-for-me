@@ -1,0 +1,2 @@
+- EPUB metnindeki satır sonları (<br/>) korunuyor: oyun kişileri listeleri (Dramatis Personæ), konuşmacı adları ve altındaki repliklerle şiir dizeleri artık birbirine karışmadan kendi satırlarında görünüyor.
+- Önceki sürümlerden kalan okuma konumları, yer imleri, alıntılar ve ses dağılımları olduğu gibi yerinde kalıyor.

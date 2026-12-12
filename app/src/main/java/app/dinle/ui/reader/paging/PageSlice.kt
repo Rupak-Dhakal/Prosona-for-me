@@ -37,6 +37,16 @@ data class PageFragment(
 )
 
 /**
+ * v1.5.3: a block's '\n' (a `<br>`) where a page cuts it is not drawn, like the separator between blocks: a page
+ * fragment neither ends with an empty line nor starts with one. Offsets stay chapter offsets, so a fragment-local
+ * offset still maps by `chapterOffset - start`.
+ */
+internal fun drawnEnd(text: String, start: Int, end: Int): Int = if (end > start && text[end - 1] == '\n') end - 1 else end
+
+/** The other side of [drawnEnd]: a fragment that would open on a '\n' starts after it. */
+internal fun drawnStart(text: String, start: Int, end: Int): Int = if (start < end && text[start] == '\n') start + 1 else start
+
+/**
  * The blocks' portions shown on [slice], in order. Text between blocks (absorbed by the slice) is not rendered.
  * Empty blocks are skipped, as the paginator gives them no space.
  */
@@ -54,9 +64,10 @@ fun pageFragments(chapter: ChapterText, slice: PageSlice): List<PageFragment> {
     for (i in lo until blocks.size) {
         val b = blocks[i]
         if (b.start >= slice.endCharOffset) break
-        val start = maxOf(b.start, slice.startCharOffset)
+        val start = drawnStart(chapter.text, maxOf(b.start, slice.startCharOffset), b.end)
         val end = minOf(b.end, slice.endCharOffset)
-        if (start < end) out += PageFragment(i, start, end, isBlockStart = start == b.start, isBlockEnd = end == b.end)
+        val shownEnd = drawnEnd(chapter.text, start, end)
+        if (start < shownEnd) out += PageFragment(i, start, shownEnd, isBlockStart = start == b.start, isBlockEnd = end == b.end)
     }
     return out
 }

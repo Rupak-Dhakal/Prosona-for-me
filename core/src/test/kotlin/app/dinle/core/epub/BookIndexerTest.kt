@@ -74,7 +74,7 @@ class BookIndexerTest {
                 "Birinci Bölüm",
                 "Dr. Ayşe geldi. Prof. Dr. Kaya ise gelmedi.",
                 "1. Dünya Savaşı 1914'te başladı. İstanbul'a gittik... Orada kaldık.",
-                "Satır bir satır iki.",
+                "Satır bir\nsatır iki.", // v1.5.3: the <br/> is a line break, in the place of its old space
                 "«Neden?» diye sordu.",
                 "Elma",
                 "Armut ve kiraz aldık.",

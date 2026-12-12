@@ -26,8 +26,9 @@ object BookIndexer {
         var start = 0
         val chapters = opf.linearSpine.mapIndexed { i, item ->
             val blocks = blocks(archive, item.href)
+            // v1.5.3: a heading may hold a <br> ("ACT I\nElsinore"); a title is one line in the contents and top bar.
             val title = toc[item.href]
-                ?: blocks.firstOrNull { it.kind == BlockKind.HEADING }?.text
+                ?: blocks.firstOrNull { it.kind == BlockKind.HEADING }?.text?.let(LineBreaks::asSpaces)
                 ?: "Chapter ${i + 1}"
             // Blocks are joined with one '\n' each, exactly as in chapterText().
             val count = blocks.sumOf { it.text.length } + (blocks.size - 1).coerceAtLeast(0)
@@ -97,13 +98,16 @@ object BookIndexer {
             val blockStart = text.length
             text.append(rawBlock.text)
             blocks += Block(index = b, kind = rawBlock.kind, start = blockStart, end = text.length)
-            for (span in Segmenter.split(rawBlock.text, language)) {
+            // v1.5.3: sentences and speech come from the text as it read before <br> became '\n' (same length), so
+            // segment bounds and speakText are exactly those of v1.5.2 and only the display shows the line breaks.
+            val spoken = LineBreaks.asSpaces(rawBlock.text)
+            for (span in Segmenter.split(spoken, language)) {
                 segments += TextSegment(
                     index = segments.size,
                     blockIndex = b,
                     start = blockStart + span.start,
                     end = blockStart + span.end,
-                    speakText = SpeechNormalizer.normalize(rawBlock.text.substring(span.start, span.end), language),
+                    speakText = SpeechNormalizer.normalize(spoken.substring(span.start, span.end), language),
                 )
             }
         }

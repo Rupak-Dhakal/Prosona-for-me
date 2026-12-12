@@ -71,7 +71,8 @@ fun SentenceActionSheet(
     val colors = MaterialTheme.colorScheme
     DinleSheet(title = stringResource(R.string.sentence_sheet_title), onDismiss = onDismiss) {
         Text(
-            sentenceText,
+            // v1.5.3: a two-line preview reads a <br> line break as a space; Copy keeps the breaks.
+            oneLine(sentenceText),
             style = MaterialTheme.typography.bodyMedium,
             fontStyle = FontStyle.Italic,
             color = colors.onSurfaceVariant,

@@ -9,8 +9,10 @@ import app.dinle.core.model.BlockKind.PREFORMATTED
 import app.dinle.core.model.BlockKind.QUOTE
 import app.dinle.core.model.ChapterText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /** 10 chars per line (100 px at 10 px a char), 20 px lines, so a 200 px page holds 10 lines. */
 class ChapterPaginatorTest {
@@ -76,6 +78,44 @@ class ChapterPaginatorTest {
         val chapter = chapterOf(PARAGRAPH to words(50, last = "."))
         val slices = paginateChecked(chapter, tenLines, measurer)
         assertEquals(listOf(PageSlice(0, 90), PageSlice(90, 180), PageSlice(180, 250)), slices)
+    }
+
+    @Test fun aLineBrokenBlockSplitsWithNoBlankLineAtTheCut() {
+        // v1.5.3 Dramatis Personæ: 25 names of 10 chars (a line each), one <br/> ('\n') apart, on 10-line pages.
+        val names = List(25) { "PERSON%03d.".format(Locale.ROOT, it) }
+        val chapter = chapterOf(HEADING to "Dramatis Personæ.", PARAGRAPH to names.joinToString("\n"))
+        val block = chapter.blocks[1]
+        val blockText = chapter.text.substring(block.start, block.end)
+        val slices = paginateChecked(chapter, tenLines)
+
+        // Heading (2 lines) + gap leave 7 name lines; then 10 a page: the '\n' at a cut costs no line on either side.
+        assertEquals(listOf(0, block.start + 7 * 11, block.start + 17 * 11), slices.map { it.startCharOffset })
+        val shown = slices.map { slice -> pageFragments(chapter, slice).last() }
+        assertEquals(
+            listOf(names.subList(0, 7), names.subList(7, 17), names.subList(17, 25)).map { it.joinToString("\n") },
+            shown.map { chapter.text.substring(it.start, it.end) },
+        )
+        for (f in shown) {
+            val drawn = chapter.text.substring(f.start, f.end)
+            assertFalse("no blank top line: $f", drawn.startsWith("\n"))
+            assertFalse("no blank bottom line: $f", drawn.endsWith("\n"))
+            // Every drawn char maps back to itself through the block-local offset a tap uses.
+            for (k in drawn.indices) assertEquals(drawn[k], blockText[blockLocalOffset(chapter, f, k)])
+        }
+    }
+
+    @Test fun aLineStartOnTheBreakItselfNeverOpensAPage() {
+        // A measurer that starts a line every 10 chars, so with 10-char lines and '\n' between them, every second
+        // line start lands on a '\n'. One line a page: no page may open on the break.
+        val blind = object : BlockMeasurer {
+            override fun measure(text: String, kind: BlockKind, maxWidthPx: Int): MeasuredText =
+                FakeMeasured(IntArray((text.length + 9) / 10) { it * 10 }, 20f)
+        }
+        val lines = List(6) { i -> ('A' + i).toString().repeat(10) }
+        val chapter = chapterOf(PARAGRAPH to lines.joinToString("\n"))
+        val slices = paginateChecked(chapter, tenLines.copy(pageHeightPx = 20f), blind)
+        assertEquals(lines.indices.map { it * 11 }, slices.map { it.startCharOffset })
+        assertEquals(lines, slices.map { s -> pageFragments(chapter, s).single().let { chapter.text.substring(it.start, it.end) } })
     }
 
     @Test fun aLineTallerThanThePageGetsAPageOfItsOwn() {
