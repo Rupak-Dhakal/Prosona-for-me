@@ -109,6 +109,7 @@ fun SettingsScreen(
     var pickingVoice by rememberSaveable { mutableStateOf<Pair<EngineKind, Int>?>(null) }
     var showBatteryHelp by rememberSaveable { mutableStateOf(false) }
     var pickingLanguage by rememberSaveable { mutableStateOf(false) }
+    var pickingAppTheme by rememberSaveable { mutableStateOf(false) }
     val activity = LocalActivity.current
     fun slot(key: Pair<EngineKind, Int>?) = key?.let { (k, l) -> state.slots.firstOrNull { it.kind == k && it.language.ordinal == l } }
 
@@ -133,6 +134,17 @@ fun SettingsScreen(
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = 24.dp),
         ) {
+            SectionTitle(stringResource(R.string.settings_section_appearance))
+            SettingsGroup(
+                listOf(
+                    {
+                        LinkRow(stringResource(R.string.settings_app_theme), stringResource(appThemeName(s.appTheme))) {
+                            pickingAppTheme = true
+                        }
+                    },
+                ),
+            )
+
             SectionTitle(stringResource(R.string.settings_reading))
             SettingsGroup(
                 listOf(
@@ -309,6 +321,17 @@ fun SettingsScreen(
 
     if (showBatteryHelp) BatteryHelpDialog { showBatteryHelp = false }
 
+    if (pickingAppTheme) {
+        AppThemeSheet(
+            current = s.appTheme,
+            onPick = { theme ->
+                pickingAppTheme = false
+                vm.setAppTheme(theme)
+            },
+            onDismiss = { pickingAppTheme = false },
+        )
+    }
+
     if (pickingLanguage) {
         LanguageSheet(
             current = state.appLanguage,
@@ -435,7 +458,7 @@ private fun LinkRow(title: String, detail: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

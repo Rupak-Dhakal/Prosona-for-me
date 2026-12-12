@@ -11,7 +11,6 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -123,6 +122,7 @@ import app.dinle.ui.theme.DinleTheme
 import app.dinle.ui.theme.DurationMedium
 import app.dinle.ui.theme.DurationShort
 import app.dinle.ui.theme.EmphasizedEasing
+import app.dinle.ui.theme.LocalAppPalette
 import app.dinle.ui.theme.LocalPalette
 import app.dinle.ui.theme.Palette
 import app.dinle.ui.theme.TABULAR_NUMS
@@ -178,10 +178,11 @@ fun ReaderScreen(
         }
     }
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val systemDark = isSystemInDarkTheme()
+    // v1.5.2 §2.4: AUTO follows the resolved app theme (System, Paper, Night or AMOLED), not the raw system setting.
+    val appPalette = LocalAppPalette.current
     // §4.6: the whole reader (bars, sheets, dialogs) takes the reader theme's palette.
-    val palette = settings.readerTheme.resolve(systemDark)
-    SystemBarsFor(palette, systemDark)
+    val palette = settings.readerTheme.resolve(appPalette)
+    SystemBarsFor(palette, appLight = appPalette.isLight)
     // v1.4 §5: the reader window's own brightness; restored to the system's when the reader leaves.
     ReaderWindowBrightness(settings, palette)
     DinleTheme(palette) {
@@ -189,18 +190,18 @@ fun ReaderScreen(
     }
 }
 
-/** Status- and navigation-bar icons follow the reader's palette, and go back to the system's on leaving. */
+/** Status- and navigation-bar icons follow the reader's palette, and go back to the app theme's ([appLight]) on leaving. */
 @Composable
-private fun SystemBarsFor(palette: Palette, systemDark: Boolean) {
+private fun SystemBarsFor(palette: Palette, appLight: Boolean) {
     val window = LocalActivity.current?.window ?: return
     val view = LocalView.current
-    DisposableEffect(palette, systemDark) {
+    DisposableEffect(palette, appLight) {
         val bars = WindowCompat.getInsetsController(window, view)
         bars.isAppearanceLightStatusBars = palette.isLight
         bars.isAppearanceLightNavigationBars = palette.isLight
         onDispose {
-            bars.isAppearanceLightStatusBars = !systemDark
-            bars.isAppearanceLightNavigationBars = !systemDark
+            bars.isAppearanceLightStatusBars = appLight
+            bars.isAppearanceLightNavigationBars = appLight
         }
     }
 }

@@ -11,13 +11,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -37,7 +37,8 @@ import app.dinle.ui.reader.ReaderScreen
 import app.dinle.ui.settings.LicensesScreen
 import app.dinle.ui.settings.SettingsScreen
 import app.dinle.ui.theme.DinleTheme
-import app.dinle.ui.theme.Palette
+import app.dinle.ui.theme.LocalAppPalette
+import app.dinle.ui.theme.SystemBarsAppearance
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.launch
 
@@ -65,7 +66,11 @@ class MainActivity : ComponentActivity() {
             container.playback.state.collect { if (it.status == PlaybackStatus.PREPARING) askForNotificationsOnce() }
         }
         setContent {
-            DinleTheme(if (isSystemInDarkTheme()) Palette.NIGHT else Palette.PAPER) {
+            // v1.5.2 §2.2. Null only on a cold start until DataStore's first read (a few ms): drawing nothing keeps the
+            // window background up instead of flashing the System palette at someone who picked Night or AMOLED.
+            val appTheme = container.appTheme.collectAsStateWithLifecycle().value ?: return@setContent
+            DinleTheme(appTheme) {
+                SystemBarsAppearance(light = LocalAppPalette.current.isLight)
                 val navigator = rememberNavigator()
                 // Above the NavHost, so a trip to the reader (or Settings) and back keeps the tab and its scroll.
                 var tab by rememberSaveable { mutableStateOf(MainTab.NOW) }

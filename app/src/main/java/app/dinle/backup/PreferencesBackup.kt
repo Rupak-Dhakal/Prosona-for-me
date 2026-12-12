@@ -4,6 +4,7 @@ import app.dinle.core.backup.BackupPreferences
 import app.dinle.core.backup.BackupReaderPreferences
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
+import app.dinle.data.AppTheme
 import app.dinle.data.GovernorMode
 import app.dinle.data.LibraryViewMode
 import app.dinle.data.PageFlipMode
@@ -17,7 +18,8 @@ import app.dinle.ui.reader.ReaderBrightness
 /**
  * Settings ↔ the backup's device-independent preferences (plan §2). Model ids and the app language stay on the phone:
  * voices are not in a backup, and the language belongs to the device. Restoring is forgiving: an unknown enum name or
- * an out-of-range number leaves that setting as it is instead of failing the restore.
+ * an out-of-range number leaves that setting as it is instead of failing the restore. The one exception is the app
+ * theme (v1.5.2 §2.6): an unknown name there resets it to SYSTEM, see [restoredAppTheme].
  */
 object PreferencesBackup {
     // The ranges the app itself enforces: SettingsViewModel's setters and PlaybackEngine.setSpeed.
@@ -45,6 +47,7 @@ object PreferencesBackup {
             QUALITY to s.qualityVoiceIds.mapKeys { it.key.tag },
             ECO to s.ecoVoiceIds.mapKeys { it.key.tag },
         ),
+        appTheme = s.appTheme.name,
     )
 
     fun applyPreferences(settings: Settings, p: BackupPreferences): Settings {
@@ -62,12 +65,19 @@ object PreferencesBackup {
         p.dailyGoalMinutes?.let { s = s.copy(dailyGoalMinutes = StreakCalculator.clampGoal(it)) }
         p.libraryViewMode?.let { name -> LibraryViewMode.entries.firstOrNull { it.name == name } }?.let { s = s.copy(libraryViewMode = it) }
         p.engine?.let { name -> EngineKind.entries.firstOrNull { it.name == name } }?.let { s = s.copy(engine = it) }
+        p.appTheme?.let { s = s.copy(appTheme = restoredAppTheme(it)) }
         s = s.copy(
             qualityVoiceIds = s.qualityVoiceIds + voicesFor(p.voices[QUALITY]),
             ecoVoiceIds = s.ecoVoiceIds + voicesFor(p.voices[ECO]),
         )
         return s
     }
+
+    /**
+     * v1.5.2 §2.6. A file from before v1.5.2 has no appTheme and [applyPreferences] leaves the current one alone; a
+     * name this build does not know (a later version's theme) becomes SYSTEM, the theme every phone can show.
+     */
+    fun restoredAppTheme(name: String): AppTheme = AppTheme.entries.firstOrNull { it.name == name } ?: AppTheme.SYSTEM
 
     /** v1.4 spec §6: the reader settings that travel. The strip's expanded state is a layout detail and stays here. */
     fun toReaderBackup(s: Settings): BackupReaderPreferences = BackupReaderPreferences(

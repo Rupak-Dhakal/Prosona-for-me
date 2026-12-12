@@ -101,7 +101,8 @@ private fun SwatchCircle(theme: ReaderTheme) {
             drawArc(end, 270f, 180f, useCenter = true, topLeft = Offset.Zero, size = Size(size.width, size.height))
         }
     } else {
-        val scheme = colorSchemeFor(theme.resolve(systemDark = false))
+        // Only AUTO depends on the app palette, and AUTO is drawn above; any palette works for the rest.
+        val scheme = colorSchemeFor(theme.resolve(app = Palette.PAPER))
         Surface(shape = CircleShape, color = scheme.surface, modifier = Modifier.size(48.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 // "Aa" is a visual type sample, not a word: the one literal the spec allows here.

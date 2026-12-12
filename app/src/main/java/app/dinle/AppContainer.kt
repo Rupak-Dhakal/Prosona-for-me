@@ -12,6 +12,7 @@ import app.dinle.core.tts.PlaybackStatus
 import app.dinle.data.BookRepository
 import app.dinle.data.ChapterTextCache
 import app.dinle.data.ContentHashBackfill
+import app.dinle.data.AppTheme
 import app.dinle.data.ModelRepository
 import app.dinle.data.PositionRepository
 import app.dinle.data.SettingsRepository
@@ -47,9 +48,12 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Manual DI (PLAN A3): every app-wide singleton is created lazily here, and every edge is explicit. */
@@ -69,6 +73,14 @@ class AppContainer(context: Context) {
     val bookRepository: BookRepository by lazy { BookRepository(database.bookDao()) }
     val positionRepository: PositionRepository by lazy { PositionRepository(database.positionDao(), appScope) }
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(appContext) }
+
+    /**
+     * v1.5.2 §2.2: the app theme, null until DataStore's first read. Kept hot for the process so a recreated Activity
+     * (rotation, a dark-mode switch) has it on its first frame instead of drawing one blank frame.
+     */
+    val appTheme: StateFlow<AppTheme?> by lazy {
+        settingsRepository.settings.map { it.appTheme }.distinctUntilChanged().stateIn(appScope, SharingStarted.Eagerly, null)
+    }
     /** v1.4 spec §4.2: imported reader fonts; the import staging lives in the cache, emptied by DinleApp at start. */
     val customFontRepository: CustomFontRepository by lazy {
         CustomFontRepository(

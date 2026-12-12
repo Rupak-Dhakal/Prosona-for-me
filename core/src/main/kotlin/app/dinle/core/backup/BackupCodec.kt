@@ -22,6 +22,9 @@ sealed interface BackupDecodeResult {
  * v1.5 (spec v1.5.0 §3.4) adds `bookCasts` the same way: an array of
  * `{contentHash, voiceCastMode, skipDramaSpeakerCues, characters: [{canonicalName, role, assignedVoiceId, mergedAliases}]}`,
  * written only when non-empty.
+ *
+ * v1.5.2 adds `preferences.appTheme` (a string) the same way: written only when non-null, read as null when absent or
+ * JSON null, so a v1.3–v1.5.1 file decodes, re-encodes and hashes exactly as before.
  */
 object BackupCodec {
 
@@ -202,7 +205,13 @@ object BackupCodec {
         "updatedAtEpochMs" to num(b.updatedAtEpochMs),
     )
 
-    private fun preferencesToJson(p: BackupPreferences): JsonObject = obj(
+    private fun preferencesToJson(p: BackupPreferences): JsonObject {
+        val v13: JsonObject = v13PreferencesToJson(p)
+        // Absent rather than null, for the same reason as dataToJson's v1.4 keys.
+        return if (p.appTheme == null) v13 else JsonObject(v13.fields + ("appTheme" to str(p.appTheme)))
+    }
+
+    private fun v13PreferencesToJson(p: BackupPreferences): JsonObject = obj(
         "readerTheme" to str(p.readerTheme),
         "fontScale" to num(p.fontScale),
         "lineHeight" to num(p.lineHeight),
@@ -370,6 +379,7 @@ object BackupCodec {
                 byLanguage.json.fields.keys.associateWith { language -> byLanguage.int(language) }
             }
         } ?: emptyMap(),
+        appTheme = p.stringOrNull("appTheme"),
     )
 
     private fun readerPreferences(p: Reader): BackupReaderPreferences = BackupReaderPreferences(

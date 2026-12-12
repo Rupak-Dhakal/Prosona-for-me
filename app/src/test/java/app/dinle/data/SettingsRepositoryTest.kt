@@ -131,6 +131,53 @@ class SettingsRepositoryTest {
         assertEquals(ReaderTheme.AUTO, withRepository(file) { it.settings.first() }.readerTheme)
     }
 
+    // ---- v1.5.2 §2.1: app theme ----
+
+    @Test
+    fun appThemeRoundTrips() {
+        val file = File(tmp.root, "settings.preferences_pb")
+        AppTheme.entries.forEach { theme ->
+            withRepository(file) { repo -> repo.update { it.copy(appTheme = theme) } }
+            assertEquals(theme, withRepository(file) { it.settings.first() }.appTheme)
+        }
+    }
+
+    @Test
+    fun appThemeIsStoredUnderAppThemeKey() {
+        val file = File(tmp.root, "settings.preferences_pb")
+        withRepository(file) { repo -> repo.update { it.copy(appTheme = AppTheme.AMOLED) } }
+        assertEquals("AMOLED", withStore(file) { it.data.first()[stringPreferencesKey("app_theme")] })
+    }
+
+    @Test
+    fun aMissingAppThemeIsSystem() {
+        val file = File(tmp.root, "settings.preferences_pb")
+        // An install upgraded from v1.5.1: other keys written, app_theme never.
+        withStore(file) { store -> store.edit { it[stringPreferencesKey("reader_theme")] = "SEPIA" } }
+        val s = withRepository(file) { it.settings.first() }
+        assertEquals(AppTheme.SYSTEM, s.appTheme)
+        assertEquals(ReaderTheme.SEPIA, s.readerTheme)
+    }
+
+    @Test
+    fun anUnknownAppThemeIsSystem() {
+        val file = File(tmp.root, "settings.preferences_pb")
+        withStore(file) { store -> store.edit { it[stringPreferencesKey("app_theme")] = "SOLARIZED" } }
+        assertEquals(AppTheme.SYSTEM, withRepository(file) { it.settings.first() }.appTheme)
+        withStore(file) { store -> store.edit { it[stringPreferencesKey("app_theme")] = "amoled" } }
+        assertEquals(AppTheme.SYSTEM, withRepository(file) { it.settings.first() }.appTheme)
+    }
+
+    @Test
+    fun appThemeIsIndependentOfReaderTheme() {
+        val file = File(tmp.root, "settings.preferences_pb")
+        withRepository(file) { repo -> repo.update { it.copy(appTheme = AppTheme.NIGHT, readerTheme = ReaderTheme.PAPER) } }
+        withRepository(file) { repo -> repo.update { it.copy(readerTheme = ReaderTheme.AUTO) } }
+        val s = withRepository(file) { it.settings.first() }
+        assertEquals(AppTheme.NIGHT, s.appTheme)
+        assertEquals(ReaderTheme.AUTO, s.readerTheme)
+    }
+
     @Test
     fun appLanguageRoundTrips() {
         val file = File(tmp.root, "settings.preferences_pb")

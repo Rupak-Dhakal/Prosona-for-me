@@ -107,7 +107,7 @@
     <string name="theme_sepia">Sepia</string>
     <string name="theme_night">Night</string>
     <string name="theme_black">Black</string>
-    <string name="theme_auto_help">Auto follows the phone\'s light or dark setting.</string>
+    <string name="theme_auto_help">Auto follows the app theme.</string>
     <string name="text_size">Text size</string>
     <string name="line_spacing">Line spacing</string>
     <string name="cd_text_smaller">Smaller text</string>
@@ -125,6 +125,12 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System default</string>
     <string name="settings_reader_theme">Reader theme</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_app_theme">App theme</string>
+    <string name="app_theme_system">System</string>
+    <string name="app_theme_paper">Paper</string>
+    <string name="app_theme_night">Night</string>
+    <string name="app_theme_amoled">AMOLED</string>
     <string name="settings_follow">Follow the voice</string>
     <string name="settings_follow_help">Scroll along with the voice when a book opens.</string>
     <string name="settings_default_engine">Default voice engine</string>
