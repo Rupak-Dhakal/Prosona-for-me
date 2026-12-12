@@ -207,6 +207,8 @@ kapalıdır (`allowBackup="false"`): yedek, yalnızca siz aldığınızda vardı
 Yayın derlemesinde ayrıca `app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` görünür; bunu AndroidX uygulamanın
 kendisi için tanımlar. Yalnızca uygulama içi yayınları korur ve hiçbir yetki vermez.
 
+Gizlilik politikasının tamamı [`PRIVACY.md`](PRIVACY.md) dosyasındadır (İngilizce).
+
 ## Kaputun altında
 
 *Geliştiriciler ve meraklılar için.*

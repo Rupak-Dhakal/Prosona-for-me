@@ -1,0 +1,12 @@
+Dinle, sıfır ağ izni ve sıfır ek depolama izniyle çalışan %100 çevrimdışı bir Android EPUB okuyucu ve nöral TTS sesli kitap oynatıcısıdır.
+
+Kendi EPUB kitaplarınızı ekleyin (Dinle içinde hazır kitap bulunmaz), cümle bazlı canlı vurgu senkronizasyonuyla ister okuyun ister dinleyin.
+
+Öne Çıkan Özellikler:
+- %100 Çevrimdışı Nöral TTS: Supertonic 3 (yüksek kalite) ve Piper VITS (pil dostu Eco) motorlarını sherpa-onnx üzerinden doğrudan cihazınızda çalıştırın.
+- Çevrimdışı Çoklu Ses Kadrosu: Tiyatro ve roman kitaplarındaki karakterleri çevrimdışı analiz edip anlatıcı ve karakterlere ayrı sesler atar.
+- Rahat Okuma Deneyimi: Yatay Sayfalar ve dikey Kaydırma modları, 14 gömülü font + özel .ttf/.otf font desteği, sistem izni gerektirmeyen parlaklık çubuğu ve Paper, Sepia, Night, AMOLED Siyah temaları.
+- Kütüphane ve Günlük: Özel raflar oluşturun, okuma ve dinleme sürelerinizi takip edin, cümle yer imleri ve notlu alıntılar kaydedip .txt/.md olarak dışa aktarın.
+- Telaffuz Sözlüğü: İsim, kısaltma ve özel terimlerin okunuşunu genel veya kitaba özel olarak düzeltin; bağlamsal Roma rakamı desteğiyle doğal okuma elde edin.
+- Yerel Yedekleme ve Geri Yükleme: Tüm kitaplık durumunu, alıntıları, ses kadrolarını ve isteğe bağlı olarak EPUB dosyalarını .dinle.json veya .dinle.zip olarak yedekleyin.
+- Tasarımdan Gelen Gizlilik: Sıfır INTERNET izni, sıfır analitik ve GNU GPL v3.0 özgür yazılım lisansı.

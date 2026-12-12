@@ -199,6 +199,8 @@ Not asked for: `INTERNET`, `ACCESS_NETWORK_STATE`, `READ_EXTERNAL_STORAGE`, `WRI
 The release build also lists `app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX defines for the app
 itself; it guards internal broadcasts and grants nothing.
 
+The full privacy policy is in [`PRIVACY.md`](PRIVACY.md).
+
 ## Under the hood
 
 *For developers and the curious.*
