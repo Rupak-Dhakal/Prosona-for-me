@@ -22,4 +22,4 @@ Dinle declares only four runtime/system permissions, each strictly required for 
 4. `POST_NOTIFICATIONS` — displays the media playback notification and lock-screen controls on Android 13+.
 
 ## Contact
-Dinle is free and open-source software licensed under GNU GPL v3.0. You can audit the source code or open an issue on GitHub.
+Dinle is free and open-source software licensed under GNU GPL v3.0 or later (GPL-3.0-or-later). You can audit the source code or open an issue on GitHub.
