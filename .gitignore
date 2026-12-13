@@ -15,3 +15,7 @@ core/build/
 
 # Local unframed screenshots
 docs/screenshots/raw/
+
+# F-Droid from-source native build (scripts/fdroid-*.sh)
+third_party_src/
+third_party_build/
