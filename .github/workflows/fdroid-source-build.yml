@@ -1,0 +1,132 @@
+# Rehearses the F-Droid (fdroiddata) from-source build of docs/fdroid/app.prosona.yml on a GitHub runner:
+# prebuild (fetch sources, drop vendored AARs) → scanner-equivalent check → build natives from source → gradle.
+# workflow_dispatch only: a cold onnxruntime build takes most of an hour, too slow for every push.
+name: F-Droid source build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fdroid-source-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep equal to NDK_PIN in scripts/fdroid-build-libs.sh and `ndk:` in docs/fdroid/app.prosona.yml (r28c).
+  NDK_VERSION: 28.2.13676358
+
+jobs:
+  fdroid-source-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space (sources + onnxruntime build need ~8 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install build tools and the pinned NDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build patch
+          cmake --version | head -n1
+          # Subshell without pipefail: `yes` dies of SIGPIPE once sdkmanager exits.
+          ( set +o pipefail; yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null )
+          # The runner's default ANDROID_NDK_HOME points at another NDK; F-Droid exports the recipe's `ndk:` here.
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          free -g
+          nproc
+
+      - name: 1. prebuild — fetch pinned sources, delete vendored AARs
+        run: scripts/fdroid-fetch-sources.sh
+
+      - name: 2. scanner check — no prebuilt AAR/SO/JAR/archives left
+        run: |
+          found=$(find app/libs third_party_src -name .git -prune -o -type f \( -name '*.aar' -o -name '*.so' \
+            -o -name '*.so.*' -o -name '*.jar' -o -name '*.a' -o -name '*.class' -o -name '*.dex' -o -name '*.zip' \
+            -o -name '*.gz' -o -name '*.tgz' -o -name '*.wasm' \) -print)
+          if [ -n "$found" ]; then
+            echo "::error::binary files that fdroid scanner would reject:"
+            echo "$found"
+            exit 1
+          fi
+          echo "app/libs/ and third_party_src/ are binary-free"
+
+      - name: 3. build — natives from source, AARs into app/libs/
+        run: |
+          start=$SECONDS
+          ( while sleep 30; do free -m | awk '/^Mem:/ { print $3 }' >> "$RUNNER_TEMP/mem-used-mb.txt"; done ) &
+          sampler=$!
+          scripts/fdroid-build-libs.sh
+          kill "$sampler"
+          echo "Native build: $(((SECONDS - start) / 60)) min; peak RAM used $(sort -n "$RUNNER_TEMP/mem-used-mb.txt" | tail -n1) MB"
+          du -sh third_party_src third_party_build
+
+      - name: 4. gradle — unit tests, lint, R8 release
+        run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+
+      - name: Test count
+        if: always()
+        run: |
+          python3 - << 'PY'
+          import glob, xml.etree.ElementTree as ET
+          for module in ("core", "app"):
+              tests = failures = skipped = 0
+              for f in glob.glob(f"{module}/build/test-results/**/*.xml", recursive=True):
+                  r = ET.parse(f).getroot()
+                  tests += int(r.get("tests", 0)); skipped += int(r.get("skipped", 0))
+                  failures += int(r.get("failures", 0)) + int(r.get("errors", 0))
+              print(f":{module}  tests={tests} failures={failures} skipped={skipped}")
+          PY
+
+      - name: 5. verify the release APK
+        run: |
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
+          echo "build-tools: $BT"
+          "$BT/zipalign" -c -P 16 -v 4 "$APK" | tail -n 3
+          echo "--- permissions"
+          "$BT/aapt2" dump permissions "$APK" | tee "$RUNNER_TEMP/permissions.txt"
+          if grep -E 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)' "$RUNNER_TEMP/permissions.txt"; then
+            echo "::error::network permission in the APK"; exit 1
+          fi
+          for p in FOREGROUND_SERVICE FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK POST_NOTIFICATIONS; do
+            grep -q "android.permission.$p'" "$RUNNER_TEMP/permissions.txt" || { echo "::error::missing $p"; exit 1; }
+          done
+          echo "--- native libraries"
+          unzip -l "$APK" 'lib/*' | tee "$RUNNER_TEMP/libs.txt"
+          if grep -E 'lib/(armeabi-v7a|x86|x86_64)/' "$RUNNER_TEMP/libs.txt"; then
+            echo "::error::non-arm64 ABI in the release APK"; exit 1
+          fi
+          for so in libonnxruntime.so libsherpa-onnx-jni.so libpiper-phonemize-jni.so; do
+            grep -q "lib/arm64-v8a/$so" "$RUNNER_TEMP/libs.txt" || { echo "::error::missing $so"; exit 1; }
+          done
+          unzip -o -q "$APK" 'lib/arm64-v8a/*' -d "$RUNNER_TEMP/apk-libs"
+          for so in "$RUNNER_TEMP"/apk-libs/lib/arm64-v8a/*.so; do
+            aligns=$("$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -lW "$so" \
+              | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')
+            echo "$(basename "$so"): LOAD align $aligns"
+            [ "$aligns" = "0x4000 " ] || { echo "::error::$(basename "$so") is not 16 KB aligned"; exit 1; }
+          done
+          echo "--- fonts and notification icon (40 bundled fonts)"
+          python3 scripts/verify_release_apk.py "$APK" --aapt2 "$BT/aapt2"
+          sha256sum "$APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prosona-fdroid-source-build-unsigned
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/libs/*.aar
+          if-no-files-found: error
+          retention-days: 14
