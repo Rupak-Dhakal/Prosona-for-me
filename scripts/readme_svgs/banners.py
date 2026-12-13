@@ -12,22 +12,22 @@ BANNER_COPY = {
         title="Prosona",
         eyebrow="CALM EPUB READER · OPTIONAL OFFLINE NEURAL VOICES",
         subtitle="Reading first, for English and Turkish books",
-        tagline=["Read with your eyes.", "Add natural offline voices when you want them.", "Zero internet."],
+        tagline=["Read at your own pace.", "Add natural offline voices whenever you want.", "Zero internet."],
         desc=("The Prosona emblem, an open book under a five-bar voice wave, beside the wordmark Prosona. Above it: "
               "calm EPUB reader, optional offline neural voices. Below it: reading first, for English and Turkish "
               "books. A page with its spoken sentence highlighted and sound arcs sits on the right. Tagline: Read "
-              "with your eyes. Add natural offline voices when you want them. Zero internet."),
+              "at your own pace. Add natural offline voices whenever you want. Zero internet."),
     ),
     "tr": dict(
         file="banner-tr",
         title="Prosona",
         eyebrow="SAKİN EPUB OKUYUCU · İSTEĞE BAĞLI ÇEVRİMDIŞI SESLER",
         subtitle="Önce okuma: Türkçe ve İngilizce kitaplar için",
-        tagline=["Gözlerinizle okuyun.", "İsterseniz doğal, çevrimdışı seslerle dinleyin.", "İnternet gerekmez."],
+        tagline=["Kendi ritminizde okuyun.", "Dilediğinizde doğal, çevrimdışı sesler ekleyin.", "İnternet gerekmez."],
         desc=("Prosona amblemi, beş çubuklu bir ses dalgasının altında açık bir kitap, yanında Prosona yazısı. "
               "Üstünde: sakin EPUB okuyucu, isteğe bağlı çevrimdışı sesler. Altında: önce okuma, Türkçe ve İngilizce "
-              "kitaplar için. Sağda okunan cümlesi vurgulanmış bir sayfa ve ses halkaları. Slogan: Gözlerinizle "
-              "okuyun. İsterseniz doğal, çevrimdışı seslerle dinleyin. İnternet gerekmez."),
+              "kitaplar için. Sağda okunan cümlesi vurgulanmış bir sayfa ve ses halkaları. Slogan: Kendi ritminizde "
+              "okuyun. Dilediğinizde doğal, çevrimdışı sesler ekleyin. İnternet gerekmez."),
     ),
 }
 
