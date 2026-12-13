@@ -1,0 +1,285 @@
+package app.dinle.core.pdf
+
+import app.dinle.core.epub.RawBlock
+import app.dinle.core.model.BlockKind
+import app.dinle.core.model.BookLanguage
+import app.dinle.core.text.RomanNumerals
+import app.dinle.core.text.TextCleaner
+import java.util.Locale
+
+/**
+ * One paragraph of a cleaned page. [open]: body text that does not end a sentence, so it may continue on the next
+ * page. [standalone]: a short line kept on its own (a heading, a verse line, a scene break), never continued into.
+ */
+data class PdfParagraph(val kind: BlockKind, val text: String, val open: Boolean, val standalone: Boolean = false)
+
+data class PdfCleanPage(val pageIndex: Int, val paragraphs: List<PdfParagraph>) {
+    val letterCount: Int get() = paragraphs.sumOf { p -> p.text.count(Char::isLetter) }
+}
+
+/**
+ * v1.6 spec §3.2: turns a PDF's per-page text lines into reading paragraphs. PDF text is laid out, not structured:
+ * every visual line ends in a break, words are hyphenated at line ends, and each page repeats its running header,
+ * footer and page number. Everything here is a pure function of the page texts, so offsets are deterministic.
+ */
+object PdfTextCleaner {
+    /** Non-blank lines at each end of a page that can be page furniture (header/footer/page number). */
+    private const val EDGE_LINES = 2
+
+    /** A running header occurs on at least this many pages... */
+    private const val MIN_REPEATS = 3
+
+    /** ...and on at least 1/[REPEAT_FRACTION_DIVISOR] of the pages, or in a chain with gaps of at most [CHAIN_GAP]. */
+    private const val REPEAT_FRACTION_DIVISOR = 4
+    private const val CHAIN_GAP = 2
+
+    /** A line shorter than this share of the page's typical line can end a paragraph (the last line of one). */
+    private const val PARAGRAPH_END_RATIO = 0.75
+
+    /** Standalone lines: at most this long and this share of the typical line. */
+    private const val STANDALONE_MAX_CHARS = 60
+    private const val STANDALONE_RATIO = 0.6
+    private const val HEADING_MAX_WORDS = 8
+    private const val TYPICAL_FLOOR = 40
+
+    /** §3.2.8: below these, the document has no usable text layer. */
+    const val MIN_TOTAL_LETTERS: Int = 32
+    const val MIN_PAGE_LETTERS: Int = 16
+    const val MIN_TEXT_PAGE_PERCENT: Int = 10
+
+    private val ligatures: Map<Char, String> = mapOf(
+        'ﬀ' to "ff", 'ﬁ' to "fi", 'ﬂ' to "fl", 'ﬃ' to "ffi", 'ﬄ' to "ffl", 'ﬅ' to "st", 'ﬆ' to "st",
+    )
+    private val spaceRun = Regex("[ \\t\\u00A0\\u2007\\u202F]+")
+    private val control = Regex("[\\u0000-\\u0008\\u000B-\\u001F\\u007F]")
+
+    /** "12", "- 12 -", "[xii]", "Page 12", "Sayfa 12", "12 / 300", "12 of 300". Group 1 is the number. */
+    private val pageNumberLine = Regex(
+        "^(?:(?:page|sayfa|p\\.|s\\.)\\s*)?[\\[(\\-–—]?\\s*(\\d{1,4}|[ivxlcdm]{1,7})\\s*[\\])\\-–—]?" +
+            "(?:\\s*(?:/|of|\\|)\\s*\\d{1,4})?$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val trailingNumber = Regex("^(.*\\p{L}.*?)[\\s|·•—–-]+(\\d{1,4})$")
+    private val leadingNumber = Regex("^(\\d{1,4})[\\s|·•—–-]+(.*\\p{L}.*)$")
+
+    private val headingWords: Set<String> = setOf(
+        "chapter", "part", "book", "prologue", "epilogue", "preface", "introduction", "foreword", "afterword",
+        "contents", "appendix", "bölüm", "kısım", "kitap", "önsöz", "sonsöz", "giriş", "içindekiler", "ek", "sunuş",
+    )
+    private val headingNumberToken = Regex("^(?:\\d{1,4}|[ivxlcdm]{1,7})\\.?$", RegexOption.IGNORE_CASE)
+    private val closers = "”\"’'»)]}"
+    private val sentenceEnds = ".!?…:"
+    private val paragraphStarters = "“\"‘'«—–-([¿¡"
+
+    /** [cleanPages], then [join]: the whole document as reading blocks. */
+    fun clean(pages: List<PdfPageText>): List<RawBlock> = join(cleanPages(pages))
+
+    /** Normalises lines, removes page furniture and builds each page's paragraphs (not yet joined across pages). */
+    fun cleanPages(pages: List<PdfPageText>): List<PdfCleanPage> {
+        val lines = pages.map { page -> page.text.split('\n').map(::normalizeLine) }
+        val kept = stripFurniture(lines)
+        return pages.mapIndexed { i, page -> PdfCleanPage(page.pageIndex, paragraphs(kept[i])) }
+    }
+
+    /** §3.2.8: no usable text layer (a scan, an image-only or an empty document). */
+    fun isScannedOrEmpty(pages: List<PdfCleanPage>): Boolean {
+        if (pages.isEmpty()) return true
+        val letters = pages.map { it.letterCount }
+        if (letters.sum() < MIN_TOTAL_LETTERS) return true
+        val textPages = letters.count { it >= MIN_PAGE_LETTERS }
+        return textPages * 100 < pages.size * MIN_TEXT_PAGE_PERCENT
+    }
+
+    /**
+     * The paragraphs of consecutive [pages] as blocks: a paragraph left unfinished at a page end continues into the
+     * next page's first one (with the hyphen rule at the seam). Each block's text is [TextCleaner]-clean; empty ones
+     * are dropped. Blocks never contain '\n'.
+     */
+    fun join(pages: List<PdfCleanPage>): List<RawBlock> {
+        val out = ArrayList<PdfParagraph>()
+        for (page in pages) {
+            page.paragraphs.forEachIndexed { i, p ->
+                val prev = out.lastOrNull()
+                if (i == 0 && prev != null && continues(prev, p)) out[out.lastIndex] = merge(prev, p) else out += p
+            }
+        }
+        return out.mapNotNull { p -> TextCleaner.clean(p.text).takeIf { it.isNotEmpty() }?.let { RawBlock(p.kind, it) } }
+    }
+
+    // ---- lines ----
+
+    internal fun normalizeLine(raw: String): String {
+        val sb = StringBuilder(raw.length)
+        for (c in raw) {
+            val lig = ligatures[c]
+            if (lig != null) sb.append(lig) else sb.append(c)
+        }
+        return sb.toString().replace(control, "").replace(spaceRun, " ").trim()
+    }
+
+    private fun canonical(line: String): String = line.replace(spaceRun, " ").trim().lowercase(Locale.ROOT)
+
+    // ---- page furniture (§3.2.2–3) ----
+
+    private class Edge(val page: Int, val line: Int, val text: String, val number: Int?, val rest: String?, val bare: Boolean)
+
+    private fun stripFurniture(pages: List<List<String>>): List<List<String>> {
+        val edges = pages.flatMapIndexed { p, lines ->
+            val nonBlank = lines.indices.filter { lines[it].isNotEmpty() }
+            (nonBlank.take(EDGE_LINES) + nonBlank.takeLast(EDGE_LINES)).distinct().map { i -> edge(p, i, lines[i]) }
+        }
+        // Printed numbering may start after the front matter: an offset (number - pageIndex) shared by two pages is it.
+        val offsetPages = HashMap<Int, MutableSet<Int>>()
+        for (e in edges) e.number?.let { n -> offsetPages.getOrPut(n - e.page) { HashSet() } += e.page }
+        fun isPageNumber(n: Int, page: Int): Boolean = n - page == 1 || (offsetPages[n - page]?.size ?: 0) >= 2
+
+        val remove = HashSet<Pair<Int, Int>>()
+        val keyed = ArrayList<Pair<String, Edge>>()
+        for (e in edges) {
+            if (e.bare) {
+                if (e.number != null && isPageNumber(e.number, e.page)) remove += e.page to e.line
+                continue
+            }
+            val key = if (e.number != null && e.rest != null && isPageNumber(e.number, e.page)) canonical(e.rest) else canonical(e.text)
+            if (key.any(Char::isLetter)) keyed += key to e
+        }
+        val pagesByKey = keyed.groupBy({ it.first }, { it.second.page }).mapValues { (_, v) -> v.distinct().sorted() }
+        val running = pagesByKey.filterValues { isRunning(it, pages.size) }.keys
+        for ((key, e) in keyed) if (key in running) remove += e.page to e.line
+
+        return pages.mapIndexed { p, lines -> lines.filterIndexed { i, _ -> (p to i) !in remove } }
+    }
+
+    private fun edge(page: Int, line: Int, text: String): Edge {
+        pageNumberLine.matchEntire(text)?.let { m -> return Edge(page, line, text, numberValue(m.groupValues[1]), null, bare = true) }
+        trailingNumber.matchEntire(text)?.let { m -> return Edge(page, line, text, m.groupValues[2].toInt(), m.groupValues[1], bare = false) }
+        leadingNumber.matchEntire(text)?.let { m -> return Edge(page, line, text, m.groupValues[1].toInt(), m.groupValues[2], bare = false) }
+        return Edge(page, line, text, null, null, bare = false)
+    }
+
+    private fun numberValue(token: String): Int? = token.toIntOrNull() ?: RomanNumerals.value(token.uppercase(Locale.ROOT))
+
+    private fun isRunning(pages: List<Int>, pageCount: Int): Boolean {
+        if (pages.size < MIN_REPEATS) return false
+        if (pages.size * REPEAT_FRACTION_DIVISOR >= pageCount) return true
+        var chain = 1
+        for (i in 1 until pages.size) {
+            chain = if (pages[i] - pages[i - 1] <= CHAIN_GAP) chain + 1 else 1
+            if (chain >= MIN_REPEATS) return true
+        }
+        return false
+    }
+
+    // ---- paragraphs (§3.2.4–7) ----
+
+    private fun paragraphs(lines: List<String>): List<PdfParagraph> {
+        val lengths = lines.filter { it.isNotEmpty() }.map { it.length }.sorted()
+        val typical = if (lengths.isEmpty()) 0 else lengths[((lengths.size - 1) * 0.9).toInt()]
+        val out = ArrayList<PdfParagraph>()
+        var cur: String? = null
+        var afterBlank = false
+        var last = ""
+
+        fun add(p: PdfParagraph) {
+            val prev = out.lastOrNull()
+            // A blank line PDFBox put mid-sentence (§3.2.7) is undone like a page seam.
+            if (afterBlank && prev != null && continues(prev, p)) out[out.lastIndex] = merge(prev, p) else out += p
+            afterBlank = false
+        }
+
+        fun flush() {
+            cur?.let { add(paragraph(it, standalone = false)) }
+            cur = null
+        }
+
+        for ((i, line) in lines.withIndex()) {
+            if (line.isEmpty()) {
+                flush()
+                afterBlank = out.isNotEmpty()
+                continue
+            }
+            val open = cur
+            val standalone = isStandalone(line, typical, nextLine(lines, i))
+            // After a finished sentence, a standalone-shaped line (a verse line, a heading) starts its own paragraph.
+            if (open != null && !breaksBefore(last, line, typical) && !(standalone && endsSentence(last))) {
+                cur = joinText(open, line)
+            } else {
+                flush()
+                if (standalone) add(paragraph(line, standalone = true)) else cur = line
+            }
+            last = line
+        }
+        flush()
+        return out
+    }
+
+    private fun nextLine(lines: List<String>, i: Int): String? =
+        (i + 1 until lines.size).firstOrNull { lines[it].isNotEmpty() }?.let { lines[it] }
+
+    private fun paragraph(text: String, standalone: Boolean): PdfParagraph {
+        val kind = if (standalone && isHeadingCue(text)) BlockKind.HEADING else BlockKind.PARAGRAPH
+        return PdfParagraph(kind, text, open = !standalone && !endsSentence(text), standalone = standalone)
+    }
+
+    /** A soft wrap unless [prev] ends a sentence, is short (a paragraph's last line) and [next] starts like a paragraph. */
+    private fun breaksBefore(prev: String, next: String, typical: Int): Boolean =
+        endsSentence(prev) && prev.length < typical * PARAGRAPH_END_RATIO && startsParagraph(next)
+
+    private fun isStandalone(line: String, typical: Int, next: String?): Boolean {
+        // The floor keeps a page of one or two short lines (a title page) from measuring them against themselves.
+        val measure = maxOf(typical, TYPICAL_FLOOR)
+        if (line.length > STANDALONE_MAX_CHARS || line.length >= measure * STANDALONE_RATIO) return false
+        if (endsSentence(line) || line.last() in ",;-\u2010\u00AD") return false
+        if (next != null && next.first().isLowerCase()) return false
+        return true
+    }
+
+    internal fun isHeadingCue(text: String): Boolean {
+        val words = text.split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty() || words.size > HEADING_MAX_WORDS) return false
+        // "Chapter 3", "3. Bölüm", "Birinci Bölüm": the cue is the first word, or the second of a short line.
+        val candidates = if (words.size > 1 && (headingNumberToken.matches(words[0]) || words.size <= 4)) words.take(2) else words.take(1)
+        return candidates.any { w ->
+            val bare = w.trimEnd(':', '.', ',')
+            // ROOT for "CHAPTER", Turkish for "GİRİŞ"/"BÖLÜM": either reading may be the word.
+            bare.lowercase(Locale.ROOT) in headingWords || bare.lowercase(BookLanguage.TR.locale) in headingWords
+        }
+    }
+
+    private fun endsSentence(text: String): Boolean {
+        val trimmed = text.trimEnd { it in closers || it == ' ' }
+        return trimmed.isNotEmpty() && trimmed.last() in sentenceEnds
+    }
+
+    private fun startsParagraph(line: String): Boolean {
+        val c = line.first()
+        return c.isUpperCase() || c.isTitleCase() || c.isDigit() || c in paragraphStarters
+    }
+
+    private fun startsLower(p: PdfParagraph): Boolean = p.text.firstOrNull()?.isLowerCase() == true
+
+    /** §3.2.7: [next] carries on [prev] (a page seam, or a blank line PDFBox put mid-sentence). */
+    private fun continues(prev: PdfParagraph, next: PdfParagraph): Boolean {
+        if (prev.kind != BlockKind.PARAGRAPH || next.kind != BlockKind.PARAGRAPH || prev.standalone) return false
+        return (prev.open && !next.standalone) || startsLower(next)
+    }
+
+    private fun merge(prev: PdfParagraph, next: PdfParagraph): PdfParagraph {
+        val text = joinText(prev.text, next.text)
+        return PdfParagraph(BlockKind.PARAGRAPH, text, open = !endsSentence(text), standalone = false)
+    }
+
+    /** §3.2.5: one line break between [a] and [b], with de-hyphenation. */
+    internal fun joinText(a: String, b: String): String {
+        if (a.isEmpty()) return b
+        if (b.isEmpty()) return a
+        val last = a.last()
+        val letterBefore = a.length >= 2 && a[a.length - 2].isLetter()
+        return when {
+            last == '\u00AD' -> a.dropLast(1) + b
+            (last == '-' || last == '\u2010') && letterBefore -> if (b.first().isLowerCase()) a.dropLast(1) + b else a + b
+            last == '—' && letterBefore -> a + b
+            else -> "$a $b"
+        }
+    }
+}

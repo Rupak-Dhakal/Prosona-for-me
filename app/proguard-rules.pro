@@ -12,3 +12,7 @@
 
 # commons-compress: optional zstd codec we never use (we read only .tar.bz2 and .zip).
 -dontwarn com.github.luben.zstd.**
+
+# v1.6 PdfBox-Android: its optional JPEG 2000 codec (com.gemalto.jp2, a separate native library) is not shipped, so
+# PDF images in JPX format are skipped; text extraction never needs it. No new .so enters the APK.
+-dontwarn com.gemalto.jp2.**

@@ -10,6 +10,7 @@ import app.dinle.core.epub.BookIndexer
 import app.dinle.core.epub.EpubArchive
 import app.dinle.core.epub.TocNavigation
 import app.dinle.core.epub.TocNode
+import app.dinle.core.format.BookFormat
 import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
@@ -221,7 +222,8 @@ class ReaderViewModel(
             // §14.1: parsed once per book off the main thread; a broken TOC yields the flat fallback, never a crash.
             val tree = async {
                 val toc = withContext(Dispatchers.IO) {
-                    runCatching { books.filePath(bookId)?.let { BookIndexer.toc(File(it), book.chapters) } }.getOrNull()
+                    // v1.6: a PDF's chapters already are its outline; only an EPUB has a contents tree to parse.
+                    runCatching { epubFile()?.let { BookIndexer.toc(it, book.chapters) } }.getOrNull()
                 }
                 TocNavigation.contentsTree(book.chapters, toc.orEmpty())
             }
@@ -573,7 +575,8 @@ class ReaderViewModel(
      */
     private suspend fun detectCover(book: Book): Int? = withContext(Dispatchers.IO) {
         val candidate = ReadableChapters.coverCandidate(book.chapters) ?: return@withContext null
-        val epub = books.filePath(bookId)?.let(::File)?.takeIf { it.isFile }
+        // v1.6: never opened as a zip when it is a PDF; a PDF's cover page shows its page-1 thumbnail.
+        val epub = epubFile()
         val sources = buildList<() -> ByteArray?> {
             if (epub != null) {
                 for (href in BookIndexer.coverImageCandidates(epub, book.chapters[candidate])) {
@@ -587,6 +590,10 @@ class ReaderViewModel(
         coverSource = source
         candidate
     }
+
+    /** The book's stored file when it is an EPUB; null for a PDF, a pending book or a missing file. */
+    private suspend fun epubFile(): File? =
+        books.filePath(bookId)?.let(::File)?.takeIf { it.isFile && BookFormat.ofStoredFile(it) == BookFormat.EPUB }
 
     fun skip(delta: Int) {
         if (listen.value.engaged) controller.skip(delta)

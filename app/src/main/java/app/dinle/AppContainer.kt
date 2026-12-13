@@ -32,6 +32,8 @@ import app.dinle.fonts.CustomFontValidator
 import app.dinle.fonts.TypefaceProbe
 import app.dinle.importer.EpubImporter
 import app.dinle.importer.ModelImporter
+import app.dinle.importer.PdfBoxDocumentReader
+import app.dinle.importer.PdfImporter
 import app.dinle.locale.AppLocaleController
 import app.dinle.playback.AudioTrackSink
 import app.dinle.playback.CastDefaults
@@ -110,7 +112,16 @@ class AppContainer(context: Context) {
     }
     val appLocaleController: AppLocaleController by lazy { AppLocaleController.create(appContext) }
     val modelRepository: ModelRepository by lazy { ModelRepository(database.modelDao()) }
-    val chapterTextCache: ChapterTextCache by lazy { ChapterTextCache(bookRepository) }
+    val chapterTextCache: ChapterTextCache by lazy { ChapterTextCache(bookRepository, pdfText = pdfImporter::chapterText) }
+
+    /** v1.6 spec §4.2: PDF indexing for [epubImporter]; its cleaned text is cached in files/pdftext/. */
+    val pdfImporter: PdfImporter by lazy {
+        PdfImporter(
+            reader = PdfBoxDocumentReader(),
+            textDir = File(appContext.filesDir, "pdftext"),
+            coversDir = File(appContext.filesDir, "covers"),
+        )
+    }
 
     /** v1.3 spec §3.2: hashes pre-v1.3 EPUBs; started by DinleApp and run again before every export. */
     val contentHashBackfill: ContentHashBackfill by lazy { ContentHashBackfill(bookRepository) }
@@ -143,6 +154,7 @@ class AppContainer(context: Context) {
             cache = chapterTextCache,
             // v1.5.0 spec §3.2: a new or re-indexed text is analysed in the background, never blocking the import.
             onTextChanged = { appScope.launch { runCatching { castAnalysisBackfill.run() } } },
+            pdf = pdfImporter,
         )
     }
 

@@ -7,6 +7,7 @@ import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.ReadingPosition
+import app.dinle.core.pdf.PdfRejection
 import app.dinle.core.tts.PlaybackController
 import app.dinle.data.BookRepository
 import app.dinle.data.ChapterTextCache
@@ -54,6 +55,9 @@ sealed interface LibraryMessage {
     data object Duplicate : LibraryMessage
     /** [detail] is the EPUB parser's own (English) reason, wrapped in `library_import_failed`. */
     data class ImportFailed(val detail: String) : LibraryMessage
+
+    /** v1.6: a PDF that cannot be read aloud (encrypted, corrupted, scanned), with its own message. */
+    data class PdfRejected(val reason: PdfRejection) : LibraryMessage
 
     /** v1.3: a pending book's EPUB was linked from its sheet. */
     data object Linked : LibraryMessage
@@ -215,6 +219,7 @@ class LibraryViewModel(
                 is ImportResult.Imported, is ImportResult.Rehydrated -> null
                 is ImportResult.Duplicate -> LibraryMessage.Duplicate
                 is ImportResult.Failed -> LibraryMessage.ImportFailed(result.reason)
+                is ImportResult.Rejected -> LibraryMessage.PdfRejected(result.reason)
             }
             importing.value = false
         }

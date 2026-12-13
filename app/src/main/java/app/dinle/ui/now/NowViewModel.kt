@@ -91,6 +91,7 @@ class NowViewModel(
                 is ImportResult.Imported, is ImportResult.Rehydrated -> null
                 is ImportResult.Duplicate -> NowMessage.Duplicate
                 is ImportResult.Failed -> NowMessage.ImportFailed(result.reason)
+                is ImportResult.Rejected -> NowMessage.PdfRejected(result.reason)
             }
             importing.value = false
         }

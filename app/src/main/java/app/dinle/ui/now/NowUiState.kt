@@ -1,6 +1,7 @@
 package app.dinle.ui.now
 
 import app.dinle.core.model.Book
+import app.dinle.core.pdf.PdfRejection
 import app.dinle.core.tts.PlaybackStatus
 import app.dinle.domain.stats.RemainingTime
 import app.dinle.domain.stats.StreakCalculator
@@ -36,6 +37,9 @@ sealed interface NowMessage {
     data object Duplicate : NowMessage
     /** [detail] is the EPUB parser's own (English) reason, wrapped in `library_import_failed`. */
     data class ImportFailed(val detail: String) : NowMessage
+
+    /** v1.6: a PDF that cannot be read aloud (encrypted, corrupted, scanned), with its own message. */
+    data class PdfRejected(val reason: PdfRejection) : NowMessage
 }
 
 data class NowUiState(
