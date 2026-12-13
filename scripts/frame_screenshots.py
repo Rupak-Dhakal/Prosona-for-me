@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Frame Dinle's nine README screenshots in a phone frame with a soft Paper/Ink shadow.
+"""Frame Prosona's README screenshots in a phone frame with a soft Paper/Ink shadow.
 
 The gallery is a fixed manifest of nine v1.5.1 screens, laid out 3 x 3 in the README (run with --list to print it
 with the adb command for each). For every screen the script looks for a capture in the raw folder, named after the
@@ -14,11 +14,21 @@ screen (for example raw/04-reader-paper.png; .png, .jpg, .jpeg and .webp are rea
 A screen with no capture gets a wireframe placeholder drawn with the app's own palettes and bundled fonts and
 marked WIREFRAME, so the gallery keeps its shape until a real capture is dropped in. --no-placeholders skips them.
 
+With --hero it frames the README's three hero phones instead, from five captures in the raw folder:
+
+  * 04-reader-themes.png: raw-reader-paper, raw-reader-night and raw-reader-amoled (one reader page, three themes)
+    stitched into equal vertical bands (left third Paper, middle Night, right AMOLED), with a thin divider and a
+    round ◀ | ▶ handle at each band edge and a pill naming each band's theme;
+  * 02-library-night.png and 07-voice-cast-amoled.png: raw-library-night and raw-voice-cast-amoled, framed as is.
+
+A hero whose captures are not all there yet is skipped, so its existing PNG is left as it is.
+
 Usage (from the repository root):
 
     python3 scripts/frame_screenshots.py --crop-top 130 --crop-bottom 140
     python3 scripts/frame_screenshots.py --only 04-reader-paper --caption tr --card paper
     python3 scripts/frame_screenshots.py --list
+    python3 scripts/frame_screenshots.py --hero --crop-top 130 --crop-bottom 140
 
 The crop values above fit a 1220 x 2712 phone with 3-button navigation: 130 px of status bar, 140 px of navigation
 bar. Requires Pillow (pip install Pillow). The crop flags apply to real captures only; placeholders are drawn
@@ -36,7 +46,7 @@ from pathlib import Path
 from typing import Callable
 
 try:
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
 except ImportError:  # pragma: no cover - the message is the point
     sys.exit("Pillow is required: pip install Pillow")
 
@@ -971,6 +981,201 @@ def save(image: Image.Image, dst: Path, colors: int) -> None:
     image.save(dst, "PNG", optimize=True)
 
 
+# --------------------------------------------------------------------------------------------------------------------
+# Hero showcase (v1.5.4): one reader page in three themes as a before/after split, plus two single-theme phones
+# --------------------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Hero:
+    name: str                      # written as <out>/<name>.png
+    sources: tuple[str, ...]       # raw capture names: three make a split, one is framed as it is
+    labels: tuple[str, ...]        # one pill per band of a split
+    title_en: str
+    sub_en: str
+    title_tr: str
+    sub_tr: str
+    how: str
+
+
+HEROES: tuple[Hero, ...] = (
+    Hero("04-reader-themes", ("raw-reader-paper", "raw-reader-night", "raw-reader-amoled"),
+         ("Paper", "Night", "AMOLED"),
+         "Reader · Paper, Night, AMOLED", "One page, three themes",
+         "Okuyucu · Kâğıt, Gece, AMOLED", "Tek sayfa, üç tema",
+         "the same reader page three times, only the theme changed: Paper, then Night, then AMOLED"),
+    Hero("02-library-night", ("raw-library-night",), (),
+         "Library · Night", "Covers, shelves, status filters, mini-player",
+         "Kitaplık · Gece", "Kapaklar, raflar, durum filtreleri, mini oynatıcı",
+         "Library tab in the Night app theme, as covers, a book playing in the mini-player"),
+    Hero("07-voice-cast-amoled", ("raw-voice-cast-amoled",), (),
+         "Voice cast · AMOLED", "Offline multi-voice audio for plays & novels",
+         "Ses kadrosu · AMOLED", "Oyunlar ve romanlar için çevrimdışı çok sesli dinleme",
+         "a play's Voice cast (Listening → Voice cast) in the AMOLED app theme"),
+)
+
+DIVIDER = (0xFF, 0xFD, 0xF8)   # the split line and the handle: Paper white, readable on Paper as well as on black
+PILL_LIGHT = (0xFA, 0xF6, 0xEF)
+
+
+def band_cuts(width: int, bands: int) -> list[int]:
+    """Band edges in screen px: [0, w/3, 2w/3, w] for three bands, rounded so the bands tile the width exactly."""
+    return [round(width * i / bands) for i in range(bands + 1)]
+
+
+def stitch(shots: list[Image.Image]) -> Image.Image:
+    """Band i of the result is band i of shots[i]: left third from the first capture, and so on."""
+    if len({s.size for s in shots}) != 1:
+        raise ValueError(f"the captures differ in size: {[s.size for s in shots]}")
+    w, h = shots[0].size
+    cuts = band_cuts(w, len(shots))
+    out = Image.new("RGBA", (w, h))
+    for i, shot in enumerate(shots):
+        out.paste(shot.crop((cuts[i], 0, cuts[i + 1], h)), (cuts[i], 0))
+    return out
+
+
+def pill_metrics(width: int) -> tuple[int, int, int, int]:
+    """(font size, pill height, horizontal padding, distance from the screen edge) for a screen [width] px wide."""
+    fs = max(11, round(width * 0.031))
+    return fs, round(fs * 1.85), round(fs * 0.9), max(10, round(width * 0.035))
+
+
+Box = tuple[int, int, int, int]
+
+
+def pill_boxes(screen: Image.Image, cuts: list[int], labels: tuple[str, ...], y0: int) -> list[Box]:
+    """Each band's pill, centred in its band, its top edge at [y0]."""
+    fs, ph, pad, _ = pill_metrics(screen.width)
+    f = font("sans", fs, 700)
+    boxes = []
+    for i, label in enumerate(labels):
+        tw = math.ceil(f.getlength(label))
+        x0 = round((cuts[i] + cuts[i + 1]) / 2 - tw / 2 - pad)
+        boxes.append((x0, y0, x0 + tw + 2 * pad, y0 + ph))
+    return boxes
+
+
+def pill_top(screen: Image.Image, cuts: list[int], labels: tuple[str, ...], pos: str) -> int:
+    """
+    The pills' top edge. 'top' and 'bottom' hug that edge of the screen. 'auto' scans the top and bottom fifths for the
+    strip where the pills cover the least detail (summed luminance spread under the three pills), so they land in a
+    margin or between toolbar rows instead of on the reading text or a button. Ties go to the strip nearer an edge,
+    then to the top.
+    """
+    h = screen.height
+    _, ph, _, edge = pill_metrics(screen.width)
+    top, bottom = edge, h - edge - ph
+    if pos != "auto":
+        return top if pos == "top" else bottom
+    grey = screen.convert("L")
+    zone = round(h * 0.20)
+    step = max(2, ph // 6)
+    candidates = list(range(top, zone - ph + 1, step)) + list(range(bottom, h - zone - 1, -step))
+
+    def cost(y: int) -> tuple[float, int, bool]:
+        detail = sum(ImageStat.Stat(grey.crop(b)).stddev[0] for b in pill_boxes(screen, cuts, labels, y))
+        # Rounded, so float noise on two blank strips cannot decide between them.
+        return round(detail, 1), min(y - top, bottom - y), y > h / 2
+
+    return min(candidates, key=cost)
+
+
+def split_overlay(
+    screen: Image.Image, cuts: list[int], labels: tuple[str, ...], y0: int, handle_y: float
+) -> Image.Image:
+    """Dividers, ◀ | ▶ handles and band pills for [screen], drawn SUPERSAMPLE times larger, then reduced."""
+    w, h = screen.size
+    k = SUPERSAMPLE
+    shadow = Image.new("RGBA", (w * k, h * k), (*INK, 0))
+    marks = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
+    ds, dm = ImageDraw.Draw(shadow), ImageDraw.Draw(marks)
+    radius = max(12, round(w * 0.045))
+    cy = h * handle_y
+    for x in cuts[1:-1]:
+        # A 2 px line over a soft Ink shadow: it reads on Paper (by its shadow) and on black (by its light).
+        ds.rectangle(((x - 2) * k, 0, (x + 2) * k, h * k), fill=(*INK, 70))
+        dm.rectangle(((x - 1) * k, 0, (x + 1) * k - 1, h * k), fill=(*DIVIDER, 235))
+        ds.ellipse(((x - radius - 1) * k, (cy - radius + 1) * k, (x + radius + 1) * k, (cy + radius + 3) * k),
+                   fill=(*INK, 110))
+        dm.ellipse(((x - radius) * k, (cy - radius) * k, (x + radius) * k, (cy + radius) * k),
+                   fill=(*DIVIDER, 255), outline=(*INK, 60), width=k)
+        th, tw, gap = radius * 0.30, radius * 0.27, radius * 0.24
+        for side in (-1, 1):
+            tip, base = x + side * (gap + tw), x + side * gap
+            dm.polygon([(tip * k, cy * k), (base * k, (cy - th) * k), (base * k, (cy + th) * k)], fill=(*INK, 235))
+        dm.rectangle(((x - 0.5) * k, (cy - th * 1.15) * k, (x + 0.5) * k, (cy + th * 1.15) * k), fill=(*INK, 150))
+    fs = pill_metrics(w)[0]
+    f = font("sans", fs * k, 700)
+    for label, box in zip(labels, pill_boxes(screen, cuts, labels, y0)):
+        # High contrast against whatever the band shows there: an Ink pill on light pages, a Paper pill on dark ones.
+        light_band = ImageStat.Stat(screen.convert("L").crop(box)).mean[0] >= 128
+        fill, ink = ((*INK, 215), PILL_LIGHT) if light_band else ((*PILL_LIGHT, 235), INK)
+        x0, y0, x1, y1 = (v * k for v in box)
+        ds.rounded_rectangle((x0, y0 + k, x1, y1 + 2 * k), radius=(y1 - y0) / 2, fill=(*INK, 60))
+        dm.rounded_rectangle((x0, y0, x1, y1), radius=(y1 - y0) / 2, fill=fill)
+        dm.text(((x0 + x1) / 2, (y0 + y1) / 2), label, font=f, fill=(*ink, 255), anchor="mm")
+    shadow = shadow.filter(ImageFilter.GaussianBlur(2 * k))
+    shadow.alpha_composite(marks)
+    # BOX averages each k x k block exactly: the pixel-aligned divider stays crisp (no LANCZOS ringing), curves smooth.
+    return shadow.resize((w, h), Image.BOX)
+
+
+def split_screen(shots: list[Image.Image], labels: tuple[str, ...], args: argparse.Namespace) -> Image.Image:
+    """The before/after composite: equal vertical bands, dividers with handles at the band edges, a pill per band."""
+    if len(labels) != len(shots):
+        raise ValueError(f"{len(shots)} bands need {len(shots)} labels, got {list(labels)}")
+    screen = stitch(shots)
+    cuts = band_cuts(screen.width, len(shots))
+    y0 = pill_top(screen, cuts, labels, args.label_pos)
+    screen.alpha_composite(split_overlay(screen, cuts, labels, y0, args.handle_y))
+    return screen
+
+
+def frame_heroes(args: argparse.Namespace) -> int:
+    """Frames each hero whose captures are all in --raw; a hero still waiting for one keeps its old PNG untouched."""
+    framed = waiting = 0
+    for hero in HEROES:
+        if args.only and hero.name not in args.only:
+            continue
+        found = [find_capture(args.raw, n) if args.raw.is_dir() else None for n in hero.sources]
+        missing = [n for n, path in zip(hero.sources, found) if path is None]
+        if missing:
+            print(f"{hero.name}: waiting for {', '.join(missing)} in {args.raw}; skipped")
+            waiting += 1
+            continue
+        raws = []
+        for path in found:
+            with Image.open(path) as im:
+                raws.append(im.copy())
+        if len({im.size for im in raws}) != 1:
+            sizes = ", ".join(f"{path.name} {im.size[0]}x{im.size[1]}" for path, im in zip(found, raws))
+            print(f"{hero.name}: the captures must be the same size (one page, three themes): {sizes}", file=sys.stderr)
+            return 1
+        shots = [prepare(im, args, crop=True) for im in raws]
+        screen = split_screen(shots, tuple(args.labels or hero.labels), args) if len(shots) > 1 else shots[0]
+        caption = {"en": (hero.title_en, hero.sub_en), "tr": (hero.title_tr, hero.sub_tr)}.get(args.caption or "")
+        image = compose(device(screen, args), args, caption)
+        dst = args.out / (f"{hero.name}-{args.caption}.png" if args.caption else f"{hero.name}.png")
+        save(image, dst, args.colors)
+        print(f"{' + '.join(p.name for p in found)} -> {dst}  {image.width}x{image.height}  "
+              f"{dst.stat().st_size / 1024:.0f} KB")
+        framed += 1
+    print(f"{framed} hero phones framed, {waiting} waiting for captures")
+    return 0
+
+
+def print_hero_manifest(raw: Path) -> None:
+    print("The README hero: five captures make three phones. Capture each with the phone connected over adb:\n")
+    for hero in HEROES:
+        print(f"{hero.name}.png  {hero.title_en} / {hero.title_tr}")
+        print(f"    on screen: {hero.how}")
+        for n in hero.sources:
+            have = find_capture(raw, n) if raw.is_dir() else None
+            state = f"have {have.name}" if have else "missing"
+            print(f"    adb exec-out screencap -p > {raw.as_posix()}/{n}.png   [{state}]")
+        print()
+
+
 def print_manifest(raw: Path) -> None:
     print("The nine README screens, in gallery order. Capture each with the phone connected over adb:\n")
     captured = 0
@@ -1006,17 +1211,30 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--shadow-blur", type=int, default=14, help="shadow blur radius, px")
     p.add_argument("--shadow-offset", type=int, default=10, help="shadow drop, px")
     p.add_argument("--colors", type=int, default=256, help="palette size for the PNG; 0 keeps full colour")
+    p.add_argument("--hero", action="store_true", help="frame the README hero instead of the gallery: a three-theme "
+                   "split of one reader page, Library · Night and Voice cast · AMOLED, from the raw-*.png captures")
+    p.add_argument("--labels", nargs=3, metavar=("LEFT", "MIDDLE", "RIGHT"),
+                   help="hero split: the band pills (default: Paper Night AMOLED)")
+    p.add_argument("--label-pos", choices=("auto", "top", "bottom"), default="auto",
+                   help="hero split: where the pills sit; auto finds the calmest strip near the top or bottom "
+                   "(default)")
+    p.add_argument("--handle-y", type=float, default=0.5,
+                   help="hero split: height of the ◀ | ▶ handles, as a fraction of the screen (default 0.5, centred)")
     args = p.parse_args(argv)
 
+    if not 0.0 < args.handle_y < 1.0:
+        p.error("--handle-y must be between 0 and 1")
     if args.list:
-        print_manifest(args.raw)
+        (print_hero_manifest if args.hero else print_manifest)(args.raw)
         return 0
-    names = {s.name for s in SCREENS}
+    names = {h.name for h in HEROES} if args.hero else {s.name for s in SCREENS}
     for n in args.only or ():
         if n not in names:
             p.error(f"unknown screen {n!r}; known: {', '.join(sorted(names))}")
 
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.hero:
+        return frame_heroes(args)
     for s in SCREENS:
         if args.only and s.name not in args.only:
             continue

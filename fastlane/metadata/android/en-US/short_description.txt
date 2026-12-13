@@ -1,1 +1,1 @@
-100% offline EPUB reader & neural TTS audiobook player. Zero network.
+Calm, offline EPUB reader with optional on-device neural voices.

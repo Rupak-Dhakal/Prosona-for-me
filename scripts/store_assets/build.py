@@ -46,13 +46,13 @@ SCREENSHOTS = [
 # The README SVGs name system font stacks; CSS beats presentation attributes, so the page maps them to bundled fonts.
 PAGE = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
-@font-face {{ font-family: 'DinleSerif'; font-weight: 400; src: url('{fonts}/literata_regular.ttf'); }}
-@font-face {{ font-family: 'DinleSerif'; font-weight: 600; src: url('{fonts}/literata_semibold.ttf'); }}
-@font-face {{ font-family: 'DinleSans'; font-weight: 200 900; src: url('{fonts}/source_sans_3_variable.ttf'); }}
+@font-face {{ font-family: 'ProsonaSerif'; font-weight: 400; src: url('{fonts}/literata_regular.ttf'); }}
+@font-face {{ font-family: 'ProsonaSerif'; font-weight: 600; src: url('{fonts}/literata_semibold.ttf'); }}
+@font-face {{ font-family: 'ProsonaSans'; font-weight: 200 900; src: url('{fonts}/source_sans_3_variable.ttf'); }}
 html, body {{ margin: 0; padding: 0; background: transparent; }}
 svg {{ display: block; }}
-svg text {{ font-family: 'DinleSans' !important; }}
-svg text[font-family^="Literata"] {{ font-family: 'DinleSerif' !important; }}
+svg text {{ font-family: 'ProsonaSans' !important; }}
+svg text[font-family^="Literata"] {{ font-family: 'ProsonaSerif' !important; }}
 </style></head><body>{svg}</body></html>
 """
 
@@ -75,7 +75,7 @@ def feature_graphic_svg(lang: str) -> str:
     body = [rect(0, 0, W, H, 0, t["bg"])]
     body.append(icon(80, 104, 140))
     body.append(text(244, 124, esc(c["eyebrow"]), 12.5, t["ember_t"], weight="700", spacing=1.8))
-    body.append(text(236, 222, "Dinle", 104, t["ink"], family=SERIF, weight="600", spacing=-1.5))
+    body.append(text(236, 222, esc(c["title"]), 104, t["ink"], family=SERIF, weight="600", spacing=-1.5))
     body.append(text(244, 262, esc(c["subtitle"]), 20, t["ink2"]))
     # page_card draws at the README banner's coordinates (x 904..1160, y 62..258); move it into this frame.
     body.append('<g transform="translate(-176 42)">')

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="664" viewBox="0 0 1200 664" role="img" aria-labelledby="title desc">
-  <title id="title">Tek resimde Dinle</title>
-  <desc id="desc">Üç kart. Olta Dinle'nin kendisidir. Yem, kendi EPUB kitaplarınız ve bir kez içe aktardığınız ses paketleridir. Av ise anlamdır: eşzamanlı okuma ve çok sesli dinleme. Dinle kitap içermez, satmaz ve ekran okuyucu değildir.</desc>
+  <title id="title">Tek resimde Prosona</title>
+  <desc id="desc">Üç kart. Olta Prosona'nın kendisidir: isteğe bağlı çevrimdışı seslere sahip sakin bir EPUB okuyucu. Yem, kendi EPUB kitaplarınız ve dinlemek isterseniz ses paketleridir. Av ise anlamdır: önce odaklı okuma, istediğinizde eşzamanlı dinleme. Prosona kitap içermez, satmaz ve ekran okuyucu değildir.</desc>
   <defs><clipPath id="panel0"><rect width="280" height="150" rx="12"/></clipPath><clipPath id="panel1"><rect width="280" height="150" rx="12"/></clipPath><clipPath id="panel2"><rect width="280" height="150" rx="12"/></clipPath></defs>
   <rect x="0.5" y="0.5" width="1199" height="663" rx="24" fill="#F7F3EC" stroke="#DDD4C6" stroke-width="1"/>
-  <text x="600" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="2" fill="#9A3F24">DİNLE NASIL ÇALIŞIR</text>
-  <text x="600" y="102" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="34" font-weight="600" text-anchor="middle" fill="#1E1B18">Dinle oltadır. Yemi siz getirirsiniz.</text>
+  <text x="600" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="2" fill="#9A3F24">PROSONA NASIL ÇALIŞIR</text>
+  <text x="600" y="102" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="34" font-weight="600" text-anchor="middle" fill="#1E1B18">Prosona oltadır. Yemi siz getirirsiniz.</text>
   <text x="600" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="17" text-anchor="middle" fill="#5C544A"><tspan>Hemingway’in </tspan><tspan font-style="italic">Yaşlı Adam ve Deniz</tspan><tspan>’inden ilhamla: olta bizden, kitaplar sizden, av ise anlam.</tspan></text>
   <rect x="60" y="176" width="320" height="416" rx="18" fill="#FFFDF9" stroke="#DDD4C6" stroke-width="1"/>
   <text x="220" y="214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1.8" fill="#9A3F24">OLTA</text>
@@ -24,9 +24,9 @@
   <circle cx="238" cy="104" r="5" fill="#9A3F24" stroke="#FFFDF9" stroke-width="1.5"/>
   <path d="M238,109 V132 q0,9 -7,9 q-6,0 -6,-6" fill="none" stroke="#5C544A" stroke-width="1.6" stroke-linecap="round"/>
   </g>
-  <text x="220" y="426" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="26" font-weight="600" text-anchor="middle" fill="#1E1B18">Dinle</text>
-  <text x="220" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Uygulama: çevrimdışı nöral ses</text>
-  <text x="220" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">motoruna sahip bir EPUB okuyucu.</text>
+  <text x="220" y="426" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="26" font-weight="600" text-anchor="middle" fill="#1E1B18">Prosona</text>
+  <text x="220" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Uygulama: sakin bir EPUB okuyucu;</text>
+  <text x="220" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">çevrimdışı nöral sesler isteğe bağlı.</text>
   <text x="220" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Zanaatı getirir, kitapları değil.</text>
   <text x="220" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Özgür ve açık kaynak (GPL v3).</text>
   <rect x="142.4" y="548" width="155.2" height="28" rx="14" fill="#D5E6C3"/><text x="220" y="566.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#14250A">İnternet izni yok</text>
@@ -53,7 +53,7 @@
   <text x="600" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Sahip olduğunuz DRM’siz EPUB’lar</text>
   <text x="600" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">ya da Project Gutenberg ve</text>
   <text x="600" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Vikikaynak’tan ücretsiz klasikler;</text>
-  <text x="600" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">sesler bir kez içe aktarılır.</text>
+  <text x="600" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">sesler yalnızca dinlemek için.</text>
   <rect x="499.6" y="548" width="200.8" height="28" rx="14" fill="#F6DACD"/><text x="600" y="566.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#3B1306">Kitap içermez ve satmaz</text>
   <rect x="820" y="176" width="320" height="416" rx="18" fill="#FFFDF9" stroke="#9A3F24" stroke-width="1.5"/>
   <text x="980" y="214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1.8" fill="#9A3F24">AV</text>
@@ -78,14 +78,14 @@
   <circle cx="170" cy="86" r="1.8" fill="#9FB0C4"/>
   </g>
   <text x="980" y="426" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="26" font-weight="600" text-anchor="middle" fill="#1E1B18">Anlam</text>
-  <text x="980" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Eşzamanlı okuma ve çok sesli</text>
-  <text x="980" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">dinleme: doğal sesler okurken</text>
-  <text x="980" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">vurgulanan satırı izleyin.</text>
+  <text x="980" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Önce odaklı okuma; istediğinizde</text>
+  <text x="980" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">eşzamanlı dinleme: doğal sesler</text>
+  <text x="980" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">okurken vurgulanan satırı izleyin.</text>
   <text x="980" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#5C544A">Dalın, anlayın, keyfini çıkarın.</text>
   <rect x="872" y="548" width="216" height="28" rx="14" fill="#F3DD9E"/><text x="980" y="566.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#1E1B18">Tamamen sizin, çevrimdışı</text>
   <circle cx="410" cy="307.0" r="21" fill="#F7F3EC" stroke="#9A3F24" stroke-width="2"/>
   <path d="M402,307.0 h16 M410,299.0 v16" stroke="#9A3F24" stroke-width="3" stroke-linecap="round"/>
   <circle cx="790" cy="307.0" r="21" fill="#F7F3EC" stroke="#9A3F24" stroke-width="2"/>
   <path d="M781,307.0 h17 M792,300.0 l7,7 l-7,7" fill="none" stroke="#9A3F24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="600" y="632" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#857C70">Dinle kitap içermez ve satmaz, ekran okuyucu da değildir: yalnızca sizin açtığınız EPUB dosyalarını okur.</text>
+  <text x="600" y="632" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#857C70">Prosona kitap içermez ve satmaz, ekran okuyucu da değildir: yalnızca sizin açtığınız EPUB dosyalarını okur.</text>
 </svg>

@@ -8,12 +8,22 @@ package app.dinle.core.backup
 
 /** Envelope constants. A file whose [FORMAT] differs, or whose schemaVersion is above [SCHEMA_VERSION], is refused. */
 object BackupFormat {
+    /**
+     * The envelope id. Not a brand name: Dinle (≤ 1.5.3) and Prosona (1.5.4+) backups share it, so renaming it would
+     * turn every existing .dinle.json / .dinle.zip into "not a backup".
+     */
     const val FORMAT: String = "app.dinle.backup"
     const val SCHEMA_VERSION: Int = 1
     const val DB_SCHEMA_VERSION: Int = 5
     const val MANIFEST_ENTRY: String = "manifest.json"
-    const val JSON_EXTENSION: String = ".dinle.json"
-    const val ZIP_EXTENSION: String = ".dinle.zip"
+
+    /** v1.5.4: the names export suggests. Restore reads by header bytes, so the name only tells people what it is. */
+    const val JSON_EXTENSION: String = ".prosona.json"
+    const val ZIP_EXTENSION: String = ".prosona.zip"
+
+    /** What Dinle (≤ 1.5.3) wrote: the same envelope and layout, restored as they are. */
+    const val LEGACY_JSON_EXTENSION: String = ".dinle.json"
+    const val LEGACY_ZIP_EXTENSION: String = ".dinle.zip"
 
     /** `[0-9a-f]{64}`: the only form of contentHash (and of a custom font's sha256) the app writes or accepts. */
     val CONTENT_HASH: Regex = Regex("^[0-9a-f]{64}$")
@@ -54,8 +64,8 @@ data class BackupData(
     /** v1.4 reader settings; null for a v1.3 file. Written only when non-null, so v1.3-shaped data hashes as before. */
     val readerPreferences: BackupReaderPreferences? = null,
     /**
-     * v1.4 custom fonts (metadata only; the files travel as `fonts/<sha256>.<ext>` in a .dinle.zip). Empty for a v1.3
-     * file. Written only when non-empty; at most one entry per sha256 (the first wins on both encode and decode).
+     * v1.4 custom fonts (metadata only; the files travel as `fonts/<sha256>.<ext>` in a .prosona.zip). Empty for a
+     * v1.3 file. Written only when non-empty; at most one entry per sha256 (the first wins on both encode and decode).
      */
     val customFonts: List<BackupCustomFont> = emptyList(),
     /**

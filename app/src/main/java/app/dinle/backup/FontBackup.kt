@@ -21,8 +21,8 @@ object FontBackup {
         fonts.distinctBy { it.sha256 }.map { BackupCustomFont(it.sha256, it.displayName, it.ext, it.byteSize) }
 
     /**
-     * The font files a .dinle.zip carries. A font whose file has gone missing is left out of the archive (and stays in
-     * the JSON list, so its name and a `custom:` font id still travel) rather than failing the whole export.
+     * The font files a .prosona.zip carries. A font whose file has gone missing is left out of the archive (and stays
+     * in the JSON list, so its name and a `custom:` font id still travel) rather than failing the whole export.
      */
     fun archiveFiles(fonts: List<CustomFont>, fileFor: (CustomFont) -> File): List<ArchiveFontFile> =
         fonts.distinctBy { it.sha256 }.mapNotNull { font ->

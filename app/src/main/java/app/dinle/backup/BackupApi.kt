@@ -49,7 +49,7 @@ data class ExportSummary(
     val rules: Int,
     /** Books skipped because their EPUB could not be read for hashing (v1.0–v1.2 rows with a missing file). */
     val skippedBooks: Int,
-    /** v1.4: custom font files written into a .dinle.zip; always 0 for a .dinle.json (it carries metadata only). */
+    /** v1.4: custom font files written into a .prosona.zip; always 0 for a .prosona.json (it carries metadata only). */
     val fonts: Int = 0,
 )
 
@@ -74,7 +74,7 @@ data class RestorePreview(
     val rules: Int,
     /** Preferences, reader preferences (v1.4) or both: what "Also restore preferences" would write. */
     val hasPreferences: Boolean,
-    /** v1.4: custom font files staged from a .dinle.zip; 0 for a .dinle.json, which never carries font files. */
+    /** v1.4: custom font files staged from a .prosona.zip; 0 for a .prosona.json, which never carries font files. */
     val fonts: Int = 0,
 )
 
@@ -105,7 +105,7 @@ interface BackupService {
     /** The sum of the present EPUB files' sizes: the estimate shown beside "Include EPUB files". */
     suspend fun estimateEpubBytes(): Long
 
-    /** Writes a .dinle.json ([includeEpubs] false) or a .dinle.zip to the SAF document [target]. */
+    /** Writes a .prosona.json ([includeEpubs] false) or a .prosona.zip to the SAF document [target]. */
     suspend fun export(target: Uri, includeEpubs: Boolean): ExportResult
 
     /** Reads, validates and stages [source] (JSON or ZIP, detected by its header bytes), changing nothing. */

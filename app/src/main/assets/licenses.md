@@ -1,12 +1,14 @@
-# Dinle
+# Prosona
 
-Copyright © the Dinle contributors.
+Copyright © the Prosona contributors. Prosona was called Dinle up to version 1.5.3.
 
-Dinle is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+Source code: https://github.com/order-afk/Prosona
 
-Dinle is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details: https://www.gnu.org/licenses/gpl-3.0.html
+Prosona is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-Dinle works offline. It has no network permission, no analytics and no accounts.
+Prosona is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details: https://www.gnu.org/licenses/gpl-3.0.html
+
+Prosona works offline. It has no network permission, no analytics and no accounts.
 
 # Libraries
 
@@ -57,7 +59,7 @@ Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/lite
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1. The license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
 
-Dinle bundles a Modified Version of the Literata static fonts (Regular, Italic, SemiBold, SemiBold Italic) from Google Fonts, taken from the npm package @expo-google-fonts/literata 0.4.3. The changes: the fonts are subset to Latin, Turkish and common punctuation, hinting is removed, and the non-breaking hyphen (U+2011) and narrow no-break space (U+202F) are mapped to the font's existing hyphen and thin-space glyphs. Literata has no Reserved Font Name.
+Prosona bundles a Modified Version of the Literata static fonts (Regular, Italic, SemiBold, SemiBold Italic) from Google Fonts, taken from the npm package @expo-google-fonts/literata 0.4.3. The changes: the fonts are subset to Latin, Turkish and common punctuation, hinting is removed, and the non-breaking hyphen (U+2011) and narrow no-break space (U+202F) are mapped to the font's existing hyphen and thin-space glyphs. Literata has no Reserved Font Name.
 
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 
@@ -101,7 +103,7 @@ DISCLAIMER
 
 THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 
-## Fonts added in Dinle 1.4
+## Fonts added in version 1.4
 
 The reader offers thirteen more font families. Each bundled one is licensed under the SIL Open Font License, Version 1.1; the full text is copied once, under Literata above, and is also available with a FAQ at: http://scripts.sil.org/OFL
 
@@ -133,7 +135,7 @@ Bundled unmodified from Google Fonts (ofl/lora): the upright and italic variable
 
 ## Roboto
 
-Roboto is the Android system font. Dinle uses the copy on the phone and bundles nothing.
+Roboto is the Android system font. Prosona uses the copy on the phone and bundles nothing.
 
 ## Source Sans 3, version 3.052
 
@@ -165,7 +167,7 @@ Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://gith
 
 License: SIL Open Font License 1.1. No Reserved Font Name.
 
-Modified Version: Regular, Italic, Bold and Bold Italic, instanced from the Google Fonts variable fonts (ofl/atkinsonhyperlegiblenext), then subset as described above. Dinle ships Next rather than the original Atkinson Hyperlegible, which has no İ.
+Modified Version: Regular, Italic, Bold and Bold Italic, instanced from the Google Fonts variable fonts (ofl/atkinsonhyperlegiblenext), then subset as described above. Prosona ships Next rather than the original Atkinson Hyperlegible, which has no İ.
 
 ## OpenDyslexic 0.990
 

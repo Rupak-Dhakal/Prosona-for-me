@@ -4,12 +4,12 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg">
-    <img alt="Dinle: offline EPUB reader and neural audiobook player. Read with your eyes. Listen with natural offline voices. Zero internet." src="docs/assets/banner-light.svg" width="100%">
+    <img alt="Prosona: calm EPUB reader with optional offline neural voices. Read with your eyes. Add natural offline voices when you want them. Zero internet." src="docs/assets/banner-light.svg" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/order-afk/Dinle/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/order-afk/Dinle?style=flat&labelColor=383029&color=9A3F24&label=release"></a>
+  <a href="https://github.com/order-afk/Prosona/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/order-afk/Prosona?style=flat&labelColor=383029&color=9A3F24&label=release"></a>
   <img alt="Android 8.0 or later" src="https://img.shields.io/badge/Android-8.0%2B-4A6636?style=flat&labelColor=383029">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-6B5B4B?style=flat&labelColor=383029"></a>
   <img alt="INTERNET permission: none" src="https://img.shields.io/badge/INTERNET%20permission-none-4A6636?style=flat&labelColor=383029">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/order-afk/Dinle/releases/latest"><b>Download Android APK</b></a>
+  <a href="https://github.com/order-afk/Prosona/releases/latest"><b>Download Android APK</b></a>
   &nbsp;·&nbsp; <a href="#install-and-get-started">Install & get started</a>
   &nbsp;·&nbsp; <a href="#privacy-and-security">Privacy & security</a>
   &nbsp;·&nbsp; <a href="#under-the-hood">Under the hood</a>
@@ -25,9 +25,9 @@
 
 ---
 
-**Dinle** (Turkish for *listen*) is a free, open-source **Android EPUB reader** built for calm, distraction-free
-reading—enhanced with **optional on-device neural audio** when you want to rest your eyes, listen on the move, or
-follow along in English and Turkish. No account, no ads, and no internet connection required.
+**Prosona** is a free, open-source **Android EPUB reader** with a calm, reading-first identity: the page comes first,
+quiet and distraction-free, and **optional on-device neural audio** is there when you want to rest your eyes, listen on
+the move, or follow along in English and Turkish. No account, no ads, and no internet connection required.
 
 <table align="center">
   <tr>
@@ -56,34 +56,39 @@ follow along in English and Turkish. No account, no ads, and no internet connect
 </details>
 
 > [!NOTE]
-> **Standalone reader, not a bookstore or screen reader.** Dinle includes no preloaded books and sells none—you
+> **Standalone reader, not a bookstore or screen reader.** Prosona includes no preloaded books and sells none—you
 > open your own DRM-free EPUB files (see [free public-domain libraries below](#install-and-get-started)). Voice
-> models are completely optional; you can use Dinle purely as an e-reader without installing any audio package.
+> models are completely optional; you can use Prosona purely as an e-reader without installing any audio package.
 
 ---
 
 ## Install and get started
 
-1. **Install the Android app.** Open the [latest release](https://github.com/order-afk/Dinle/releases/latest) and
-   download `dinle-*-release.apk` (~38 MB; requires Android 8.0 or later on 64-bit ARM). Tap the downloaded APK to
+1. **Install the Android app.** Open the [latest release](https://github.com/order-afk/Prosona/releases/latest) and
+   download `prosona-*-release.apk` (~38 MB; requires Android 8.0 or later on 64-bit ARM). Tap the downloaded APK to
    install.
-   *Because Dinle is distributed directly on GitHub rather than Google Play, Android will show its standard "Install
+   *Because Prosona is distributed directly on GitHub rather than Google Play, Android will show its standard "Install
    unknown apps" prompt once during setup. A `.sha256` checksum is published alongside every release for verification.*
+
+   *Coming from Dinle?* Prosona was called Dinle up to v1.5.3. It has a new app id (`app.prosona`), so it
+   installs next to Dinle instead of updating it. In Dinle, export a backup (**Settings → General → Backup and
+   restore**), then restore that `.dinle.json` or `.dinle.zip` in Prosona; once everything is there, you can uninstall
+   Dinle.
 2. **Open your first book.** Tap **Add book** and select any DRM-free `.epub` file on your device—reading works
    immediately with no extra setup.
    *Need a book to try right away?* Free, legal, DRM-free classics in EPUB format are available from:
    - [Standard Ebooks](https://standardebooks.org) — carefully typeset public-domain literature in English
    - [Project Gutenberg](https://www.gutenberg.org) — 70,000+ free public-domain books (choose EPUB3)
    - [Wikisource](https://wikisource.org) — multilingual literary works downloadable as EPUB
-3. ***(Optional)* Add an offline voice for listening.** If you want Dinle to read aloud, open **Settings → Manage
+3. ***(Optional)* Add an offline voice for listening.** If you want Prosona to read aloud, open **Settings → Manage
    voice packages → Open download page** to visit the
    [sherpa-onnx voice models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) page in your browser,
-   download a package, then tap **Add voice** back in Dinle:
+   download a package, then tap **Add voice** back in Prosona:
    - **Quality:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (10 natural voices, English and Turkish)
    - **Eco:** a lighter Piper voice such as `vits-piper-tr_TR-fettah-medium.tar.bz2` (Turkish) or a `vits-piper-en_*`
      voice (English)
 
-   *This is the only step that uses the internet, and it happens in your browser—never inside Dinle.*
+   *This is the only step that uses the internet, and it happens in your browser—never inside Prosona.*
 
 ---
 
@@ -112,7 +117,7 @@ follow along in English and Turkish. No account, no ads, and no internet connect
 > by articulate sounds."*\
 > — Mary Shelley, *Frankenstein* (Chapter 12)
 
-Audio in Dinle is designed to support reading, not replace it. Switch seamlessly from eyes to ears when your eyes are
+Audio in Prosona is designed to support reading, not replace it. Switch seamlessly from eyes to ears when your eyes are
 tired, keep reading while walking or commuting, or use synced read-along to deepen focus and language comprehension.
 
 - **Synced sentence highlighting.** The active highlight advances when you actually hear each sentence—Bluetooth
@@ -130,7 +135,7 @@ tired, keep reading while walking or commuting, or use synced read-along to deep
 > *"To be, or not to be, that is the question."*\
 > — William Shakespeare, *Hamlet* (Act III, Scene I)
 
-Open a play or novel and Dinle can assign each character a distinct voice while the narrator reads the rest—entirely
+Open a play or novel and Prosona can assign each character a distinct voice while the narrator reads the rest—entirely
 offline. It detects speakers from play cues or dialogue attribution and matches them across ten voices by gender and
 age. You remain in control: lock any voice, merge aliases, or skip spoken character names in plays.
 
@@ -147,19 +152,20 @@ age. You remain in control: lock any voice, merge aliases, or skip spoken charac
 - **Organized shelves.** Cover or spine views, *Reading / Up Next / Finished* filters, and custom shelves.
 - **Reading & listening Journal.** Daily minutes, gentle goals, and activity history kept strictly on your device.
 - **Portable notes.** Export bookmarks and annotated quotes as plain text or Markdown anytime.
-- **Local backups you control.** Export everything as `.dinle.json` (or `.dinle.zip` including your EPUBs). Restoring
-  merges safely in a single transaction and never deletes existing data.
+- **Local backups you control.** Export everything as `.prosona.json` (or `.prosona.zip` including your EPUBs).
+  Restoring merges safely in a single transaction and never deletes existing data; Dinle's `.dinle.*` backups restore
+  too.
 
 ---
 
 ## Privacy and security
 
-Dinle's privacy does not rely on a toggle or a promise—it is enforced by Android itself.
+Prosona's privacy does not rely on a toggle or a promise—it is enforced by Android itself.
 
 - **Cannot access the internet.** The app does not declare the `INTERNET` permission, and Media3's
   `ACCESS_NETWORK_STATE` permission is explicitly stripped at build time. The operating system blocks any network
   activity.
-- **No broad file access.** Dinle never requests storage permissions. Every EPUB, font, voice pack, or backup is
+- **No broad file access.** Prosona never requests storage permissions. Every EPUB, font, voice pack, or backup is
   opened strictly through Android's system file picker (Storage Access Framework), so the app only sees the exact file
   you pick.
 - **No trackers, ads, or Play telemetry.** Zero analytics or crash-reporting SDKs, Google Play's `dependenciesInfo`
@@ -167,9 +173,9 @@ Dinle's privacy does not rely on a toggle or a promise—it is enforced by Andro
 - **Verifiable open source.** Licensed under GNU GPL v3.0 or later—anyone can inspect the source code, build it from
   scratch, or verify release APKs with their published SHA-256 checksums.
 
-These four permissions are all Dinle requests:
+These four permissions are all Prosona requests:
 
-| Permission | Why Dinle needs it |
+| Permission | Why Prosona needs it |
 |---|---|
 | `FOREGROUND_SERVICE` | Keeps audio playback running as a media service while the screen is off. |
 | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Required service type on Android 14+ for media playback. |
@@ -178,22 +184,22 @@ These four permissions are all Dinle requests:
 
 Not requested: `INTERNET`, `ACCESS_NETWORK_STATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`,
 `MANAGE_EXTERNAL_STORAGE`, or `WRITE_SETTINGS`. Release builds also declare AndroidX's internal
-`app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which guards internal broadcasts and grants no external access.
+`app.prosona.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which guards internal broadcasts and grants no external access.
 
 Read the full privacy policy in [`PRIVACY.md`](PRIVACY.md).
 
 ---
 
-## The idea behind Dinle
+## The idea behind Prosona
 
-In the spirit of Hemingway's *The Old Man and the Sea*: **Dinle is the fishing rod, you bring the bait, and the catch
+In the spirit of Hemingway's *The Old Man and the Sea*: **Prosona is the fishing rod, you bring the bait, and the catch
 is yours.**
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/metaphor-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/metaphor-light.svg">
-    <img alt="Three cards. The fishing rod: Dinle, an EPUB reader with an offline neural voice engine. Plus the bait: your DRM-free EPUBs and voice packs imported once. Gives the catch: meaning, through synced reading and multi-voice listening. Dinle bundles and sells no books and is not a screen reader." src="docs/assets/metaphor-light.svg" width="100%">
+    <img alt="Three cards. The fishing rod: Prosona, a calm EPUB reader with optional offline neural voices. Plus the bait: your DRM-free EPUBs, and voice packs only if you want to listen. Gives the catch: meaning, through focused reading and synced listening when you want it. Prosona bundles and sells no books and is not a screen reader." src="docs/assets/metaphor-light.svg" width="100%">
   </picture>
 </p>
 
@@ -207,7 +213,7 @@ is yours.**
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg">
-    <img alt="Dinle's architecture. Your EPUBs, voice packs, fonts and backups come in through Android's file picker. Inside the app sandbox, the :core text pipeline feeds offline neural TTS (EngineManager with Supertonic 3 Quality and Piper Eco, paced by ResourceGovernor), which feeds playback (PlaybackEngine to AudioTrack, synced highlight, media session, sleep timer). Data lives in filesDir, DataStore and Room v5. The internet is outside: the app has no INTERNET permission." src="docs/assets/architecture-light.svg" width="100%">
+    <img alt="Prosona's architecture. Your EPUBs, voice packs, fonts and backups come in through Android's file picker. Inside the app sandbox, the :core text pipeline feeds offline neural TTS (EngineManager with Supertonic 3 Quality and Piper Eco, paced by ResourceGovernor), which feeds playback (PlaybackEngine to AudioTrack, synced highlight, media session, sleep timer). Data lives in filesDir, DataStore and Room v5. The internet is outside: the app has no INTERNET permission." src="docs/assets/architecture-light.svg" width="100%">
   </picture>
 </p>
 
@@ -221,14 +227,14 @@ The codebase is split into two modules:
 - **`:app`** contains the Android layer: Jetpack Compose & Material 3, Room (`v5`), DataStore, `sherpa-onnx` behind a
   single `EngineManager`, and an `AudioTrack` driven by the actor-based `PlaybackEngine` and exposed via Media3.
 
-| Verified for v1.5.3 | |
+| Verified for v1.5.4 | |
 |---|---|
-| Version | 1.5.3 (`versionCode = 10`) |
+| Version | 1.5.4 (`versionCode = 11`) · application id `app.prosona` |
 | Android | `minSdk 26` (Android 8.0) · `targetSdk 36` · `compileSdk 37.1` |
 | ABI · APK size | `arm64-v8a` · ~38 MB (release, R8 enabled) |
 | Database | Room schema version 5 |
 | Text pipeline | `TEXT_PIPELINE_VERSION = 1` |
-| Unit tests | 1,290 passing: 449 in `:core`, 841 in `:app` |
+| Unit tests | 1,298 passing: 453 in `:core`, 845 in `:app` |
 | Android Lint | 0 errors |
 | Packaging | 16 KB page-aligned (`zipalign -c -P 16 4`), `dependenciesInfo` disabled |
 | Speech runtime | `sherpa-onnx 2.0.3` and `piper-phonemize 1.6.1`, vendored AARs |
@@ -262,7 +268,7 @@ time on a dedicated thread; changing speakers or flow steps never reloads the mo
 The read-ahead buffer acts as the thermal budget. `ResourceGovernor` watches runway rather than a fixed timer: when
 the phone warms up, it inserts silent cooldown pauses between syntheses while at least 30 s is buffered, which is
 inaudible. It lowers flow steps (5 → 4 → 3) only if the buffer is genuinely draining, without reloading the
-model. Under sustained critical thermal load (30 s), or when Quality still cannot keep up at three steps, Dinle can
+model. Under sustained critical thermal load (30 s), or when Quality still cannot keep up at three steps, Prosona can
 switch to an installed Eco voice at the next sentence (*Switch to Eco when hot*); it never switches back on its own. A
 separate opt-in toggle (*Save battery by lowering quality*) also lowers quality in battery saver, below 20 % battery, or
 when the phone is warm.
@@ -274,15 +280,17 @@ when the phone is warm.
 
 *Settings → General → Backup and restore.*
 
-- **`.dinle.json`** (default): library metadata, reading positions, shelves and statuses, Journal history, bookmarks
+- **`.prosona.json`** (default): library metadata, reading positions, shelves and statuses, Journal history, bookmarks
   and quotes, pronunciation rules, voice-cast locks/merges, and app/reader preferences. Books are matched across
   devices by the SHA-256 hash of their EPUB file.
-- **`.dinle.zip`** (optional, *Include EPUB files*): everything above plus the EPUB files and your custom fonts
+- **`.prosona.zip`** (optional, *Include EPUB files*): everything above plus the EPUB files and your custom fonts
   (stored without recompression). Voice packages are never included.
 - **Merge-first, never destructive.** A preview displays file contents before writing. Newer records win and
   duplicates are recognised, all inside a single Room transaction that rolls back atomically on error.
-- **EPUB pending.** Restoring a `.dinle.json` on a fresh phone shows each book with its saved progress and an *EPUB
+- **EPUB pending.** Restoring a `.prosona.json` on a fresh phone shows each book with its saved progress and an *EPUB
   pending* badge; importing the same EPUB later reconnects all data in place by hash.
+- **Backups from Dinle.** A `.dinle.json` or `.dinle.zip` made by Dinle (v1.5.3 and earlier) uses the same format and
+  restores as it is. Restore tells JSON from ZIP by the file's first bytes, never by its name.
 
 </details>
 
@@ -294,7 +302,7 @@ libraries are prebuilt in `app/libs/`. Configure the SDK via `ANDROID_HOME` or `
 (`sdk.dir=/path/to/android-sdk`). Versions are pinned in `gradle/libs.versions.toml`.
 
 ```bash
-# Unit tests: 1,290 total (449 :core, 841 :app)
+# Unit tests: 1,298 total (453 :core, 845 :app)
 ./gradlew :core:test :app:testDebugUnitTest
 
 # Lint
@@ -335,11 +343,11 @@ BT=$ANDROID_HOME/build-tools/36.1.0
 $BT/zipalign -c -P 16 -v 4 "$APK"
 
 # Expect exactly FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, WAKE_LOCK, POST_NOTIFICATIONS
-# (plus app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION from AndroidX)
+# (plus app.prosona.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION from AndroidX)
 $BT/aapt2 dump permissions "$APK"
 
 # Sign with your own key before installing
-$BT/apksigner sign --ks your-release-key.jks --out dinle.apk "$APK"
+$BT/apksigner sign --ks your-release-key.jks --out prosona.apk "$APK"
 ```
 
 </details>
@@ -347,7 +355,7 @@ $BT/apksigner sign --ks your-release-key.jks --out dinle.apk "$APK"
 <details>
 <summary><b>Credits and licences</b></summary>
 
-Dinle stands on the work of others:
+Prosona stands on the work of others:
 
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) by k2-fsa (Apache-2.0), with Microsoft's
   [ONNX Runtime](https://github.com/microsoft/onnxruntime) inside (MIT).
@@ -355,7 +363,7 @@ Dinle stands on the work of others:
   (GPL-3.0), the phonemizer behind the Piper voices.
 - Reading fonts under the SIL Open Font License 1.1: [Literata](https://github.com/googlefonts/literata), Merriweather,
   Source Serif 4, Lora, Source Sans 3, PT Sans, Noto Sans, Atkinson Hyperlegible Next, OpenDyslexic, Roboto Mono,
-  Source Code Pro, Alice and Comfortaa. Roboto is the phone's own system font; Dinle bundles no copy.
+  Source Code Pro, Alice and Comfortaa. Roboto is the phone's own system font; Prosona bundles no copy.
 - Material Icons by Google (Apache-2.0), a subset redrawn as Android vector drawables.
 - AndroidX, Jetpack Compose, Media3, Room, DataStore, Kotlin and kotlinx.coroutines (Apache-2.0); jsoup (MIT); Apache
   Commons Compress (Apache-2.0).
@@ -363,7 +371,7 @@ Dinle stands on the work of others:
 Exact versions, sources and checksums are in [`app/src/main/assets/licenses.md`](app/src/main/assets/licenses.md),
 which the app also shows under **Settings → Licenses**.
 
-**Voices are not part of Dinle** and are not covered by its licence. Supertonic 3 (Supertone Inc.) is under the
+**Voices are not part of Prosona** and are not covered by its licence. Supertonic 3 (Supertone Inc.) is under the
 BigScience OpenRAIL-M licence, which forbids impersonating real people and asks you to disclose machine-generated
 speech when you share it. Each Piper voice carries its dataset's licence in its `MODEL_CARD`: `tr_TR-fettah-medium`
 is CC0, while `tr_TR-dfki-medium`, for example, is non-commercial only.
@@ -372,6 +380,7 @@ is CC0, while `tr_TR-dfki-medium`, for example, is non-commercial only.
 
 ## License
 
-Copyright © the Dinle contributors. Dinle is free software: you can redistribute it and/or modify it under the terms
-of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version. It comes with no warranty; see [`LICENSE`](LICENSE) for the full text.
+Copyright © the Prosona contributors (Prosona was called Dinle up to v1.5.3). Prosona is free software: you can
+redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version. It comes with no warranty; see
+[`LICENSE`](LICENSE) for the full text.

@@ -105,7 +105,7 @@ object PreferencesBackup {
 
     /**
      * Edge case 5: a font id this device cannot draw becomes Literata, silently. That is an unknown built-in, or a
-     * custom font whose file did not come along (a .dinle.json never carries fonts) and is not imported here either.
+     * custom font whose file did not come along (a .prosona.json never carries fonts) and is not imported here either.
      * Unlike other fields an unusable id is replaced rather than ignored: the backup did ask for a different font.
      */
     fun restoredFontId(fontId: String, customFontShas: Set<String>): String {

@@ -163,6 +163,6 @@ By using this model you agree to its use restrictions, including:
 • Use it only lawfully and not for the uses the licence forbids.
 
 Supertone Inc. has dissolved and the upstream project is archived: keep your own backup of the model archive.
-The sherpa-onnx runtime is Apache-2.0; Dinle itself is GPL-3.0-or-later."""
+The sherpa-onnx runtime is Apache-2.0; Prosona itself is GPL-3.0-or-later."""
     }
 }

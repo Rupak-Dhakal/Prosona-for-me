@@ -62,7 +62,7 @@ fun backupErrorText(error: BackupError): Int = when (error) {
 
 /**
  * The supporting text under "Include EPUB files": the size estimate when known, then (v1.4) the reminder that the
- * archive also carries the custom fonts, so the user knows what the .dinle.zip choice adds beyond the books.
+ * archive also carries the custom fonts, so the user knows what the .prosona.zip choice adds beyond the books.
  */
 fun includeEpubsDetail(sizeText: String?, fontsHint: String): String = listOfNotNull(sizeText, fontsHint).joinToString("\n")
 
@@ -86,5 +86,5 @@ fun backupFileNameRes(includeEpubs: Boolean): Int =
 const val BACKUP_JSON_MIME: String = "application/json"
 const val BACKUP_ZIP_MIME: String = "application/zip"
 
-/** OpenDocument types: providers label .dinle.json/.dinle.zip inconsistently; the service sniffs the header anyway. */
+/** OpenDocument types: providers label .prosona.* and Dinle-era .dinle.* files inconsistently; restore sniffs bytes. */
 val RESTORE_MIME_TYPES: Array<String> = arrayOf("application/json", "application/zip", "application/octet-stream", "*/*")

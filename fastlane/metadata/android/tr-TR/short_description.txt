@@ -1,1 +1,1 @@
-%100 çevrimdışı EPUB okuyucu ve nöral TTS sesli kitap oynatıcısı.
+Sakin, çevrimdışı EPUB okuyucu; isteğe bağlı cihaz içi nöral sesler.

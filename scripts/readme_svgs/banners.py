@@ -9,25 +9,25 @@ from svgkit import DARK, LIGHT, SANS, SERIF, esc, f, icon, rect, star_points, sv
 BANNER_COPY = {
     "en": dict(
         file="banner",
-        title="Dinle",
-        eyebrow="OFFLINE EPUB READER · NEURAL AUDIOBOOK PLAYER",
-        subtitle="Natural voices for English and Turkish books",
-        tagline=["Read with your eyes.", "Listen with natural offline voices.", "Zero internet."],
-        desc=("The Dinle emblem, an open book under a five-bar voice wave, beside the wordmark Dinle. Above it: offline "
-              "EPUB reader, neural audiobook player. Below it: natural voices for English and Turkish books. A page "
-              "with its spoken sentence highlighted and sound arcs sits on the right. Tagline: Read with your eyes. "
-              "Listen with natural offline voices. Zero internet."),
+        title="Prosona",
+        eyebrow="CALM EPUB READER · OPTIONAL OFFLINE NEURAL VOICES",
+        subtitle="Reading first, for English and Turkish books",
+        tagline=["Read with your eyes.", "Add natural offline voices when you want them.", "Zero internet."],
+        desc=("The Prosona emblem, an open book under a five-bar voice wave, beside the wordmark Prosona. Above it: "
+              "calm EPUB reader, optional offline neural voices. Below it: reading first, for English and Turkish "
+              "books. A page with its spoken sentence highlighted and sound arcs sits on the right. Tagline: Read "
+              "with your eyes. Add natural offline voices when you want them. Zero internet."),
     ),
     "tr": dict(
         file="banner-tr",
-        title="Dinle",
-        eyebrow="ÇEVRİMDIŞI EPUB OKUYUCU · SESLİ KİTAP OYNATICI",
-        subtitle="Türkçe ve İngilizce kitaplar için doğal sesler",
-        tagline=["Gözlerinizle okuyun.", "Doğal, çevrimdışı seslerle dinleyin.", "İnternet gerekmez."],
-        desc=("Dinle amblemi, beş çubuklu bir ses dalgasının altında açık bir kitap, yanında Dinle yazısı. Üstünde: "
-              "çevrimdışı EPUB okuyucu, sesli kitap oynatıcı. Altında: Türkçe ve İngilizce kitaplar için doğal sesler. "
-              "Sağda okunan cümlesi vurgulanmış bir sayfa ve ses halkaları. Slogan: Gözlerinizle okuyun. Doğal, "
-              "çevrimdışı seslerle dinleyin. İnternet gerekmez."),
+        title="Prosona",
+        eyebrow="SAKİN EPUB OKUYUCU · İSTEĞE BAĞLI ÇEVRİMDIŞI SESLER",
+        subtitle="Önce okuma: Türkçe ve İngilizce kitaplar için",
+        tagline=["Gözlerinizle okuyun.", "İsterseniz doğal, çevrimdışı seslerle dinleyin.", "İnternet gerekmez."],
+        desc=("Prosona amblemi, beş çubuklu bir ses dalgasının altında açık bir kitap, yanında Prosona yazısı. "
+              "Üstünde: sakin EPUB okuyucu, isteğe bağlı çevrimdışı sesler. Altında: önce okuma, Türkçe ve İngilizce "
+              "kitaplar için. Sağda okunan cümlesi vurgulanmış bir sayfa ve ses halkaları. Slogan: Gözlerinizle "
+              "okuyun. İsterseniz doğal, çevrimdışı seslerle dinleyin. İnternet gerekmez."),
     ),
 }
 
@@ -83,7 +83,7 @@ def banner(lang: str, t: dict) -> str:
     body += waveform(84, 1116, 300, t)
     body.append(icon(84, 74, 168))
     body.append(text(292, 92, esc(c["eyebrow"]), 13, t["ember_t"], weight="700", spacing=2))
-    body.append(text(284, 206, "Dinle", 112, t["ink"], family=SERIF, weight="600", spacing=-1.5))
+    body.append(text(284, 206, esc(c["title"]), 112, t["ink"], family=SERIF, weight="600", spacing=-1.5))
     body.append(text(292, 248, esc(c["subtitle"]), 20, t["ink2"]))
     body += page_card(t)
     a, b, z = (esc(s) for s in c["tagline"])
