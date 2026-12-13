@@ -14,11 +14,12 @@ screen (for example raw/04-reader-paper.png; .png, .jpg, .jpeg and .webp are rea
 A screen with no capture gets a wireframe placeholder drawn with the app's own palettes and bundled fonts and
 marked WIREFRAME, so the gallery keeps its shape until a real capture is dropped in. --no-placeholders skips them.
 
-With --hero it frames the README's three hero phones instead, from five captures in the raw folder:
+With --hero it frames the README's four theme showcase phones instead, from eight captures in the raw folder:
 
   * 04-reader-themes.png: raw-reader-paper, raw-reader-night and raw-reader-amoled (one reader page, three themes)
     stitched into equal vertical bands (left third Paper, middle Night, right AMOLED), with a thin divider and a
     round ◀ | ▶ handle at each band edge and a pill naming each band's theme;
+  * 01-now-themes.png: the same split of raw-now-paper, raw-now-night and raw-now-amoled (the Now tab);
   * 02-library-night.png and 07-voice-cast-amoled.png: raw-library-night and raw-voice-cast-amoled, framed as is.
 
 A hero whose captures are not all there yet is skipped, so its existing PNG is left as it is.
@@ -1000,16 +1001,21 @@ class Hero:
 HEROES: tuple[Hero, ...] = (
     Hero("04-reader-themes", ("raw-reader-paper", "raw-reader-night", "raw-reader-amoled"),
          ("Paper", "Night", "AMOLED"),
-         "Reader · Paper, Night, AMOLED", "One page, three themes",
-         "Okuyucu · Kâğıt, Gece, AMOLED", "Tek sayfa, üç tema",
+         "Reader · 3 Themes", "Paper, Night & AMOLED, synced highlight",
+         "Okuyucu · 3 Tema", "Kâğıt, Gece ve AMOLED, eşzamanlı vurgu",
          "the same reader page three times, only the theme changed: Paper, then Night, then AMOLED"),
+    Hero("01-now-themes", ("raw-now-paper", "raw-now-night", "raw-now-amoled"),
+         ("Paper", "Night", "AMOLED"),
+         "Now · 3 App Themes", "Continue reading or listening, daily goal",
+         "Şimdi · 3 Uygulama Teması", "Okumaya ve dinlemeye devam, günlük hedef",
+         "the same Now tab three times, only the app theme changed: Paper, then Night, then AMOLED"),
     Hero("02-library-night", ("raw-library-night",), (),
          "Library · Night", "Covers, shelves, status filters, mini-player",
          "Kitaplık · Gece", "Kapaklar, raflar, durum filtreleri, mini oynatıcı",
          "Library tab in the Night app theme, as covers, a book playing in the mini-player"),
     Hero("07-voice-cast-amoled", ("raw-voice-cast-amoled",), (),
-         "Voice cast · AMOLED", "Offline multi-voice audio for plays & novels",
-         "Ses kadrosu · AMOLED", "Oyunlar ve romanlar için çevrimdışı çok sesli dinleme",
+         "Voice cast · AMOLED", "Optional offline multi-voice audio",
+         "Ses kadrosu · AMOLED", "İsteğe bağlı çevrimdışı çok sesli okuma",
          "a play's Voice cast (Listening → Voice cast) in the AMOLED app theme"),
 )
 
@@ -1165,7 +1171,7 @@ def frame_heroes(args: argparse.Namespace) -> int:
 
 
 def print_hero_manifest(raw: Path) -> None:
-    print("The README hero: five captures make three phones. Capture each with the phone connected over adb:\n")
+    print("The README showcase: eight captures make four phones. Capture each with the phone connected over adb:\n")
     for hero in HEROES:
         print(f"{hero.name}.png  {hero.title_en} / {hero.title_tr}")
         print(f"    on screen: {hero.how}")
@@ -1211,8 +1217,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--shadow-blur", type=int, default=14, help="shadow blur radius, px")
     p.add_argument("--shadow-offset", type=int, default=10, help="shadow drop, px")
     p.add_argument("--colors", type=int, default=256, help="palette size for the PNG; 0 keeps full colour")
-    p.add_argument("--hero", action="store_true", help="frame the README hero instead of the gallery: a three-theme "
-                   "split of one reader page, Library · Night and Voice cast · AMOLED, from the raw-*.png captures")
+    p.add_argument("--hero", action="store_true", help="frame the README theme showcase instead of the gallery: "
+                   "three-theme splits of the reader and the Now tab, Library · Night and Voice cast · AMOLED, from "
+                   "the raw-*.png captures")
     p.add_argument("--labels", nargs=3, metavar=("LEFT", "MIDDLE", "RIGHT"),
                    help="hero split: the band pills (default: Paper Night AMOLED)")
     p.add_argument("--label-pos", choices=("auto", "top", "bottom"), default="auto",

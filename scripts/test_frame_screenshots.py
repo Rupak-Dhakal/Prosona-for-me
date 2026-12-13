@@ -130,8 +130,9 @@ class HeroModeTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
-    def write_all_five(self) -> None:
+    def write_all_eight(self) -> None:
         for name, bg in (("raw-reader-paper", PAPER), ("raw-reader-night", NIGHT), ("raw-reader-amoled", AMOLED),
+                         ("raw-now-paper", PAPER), ("raw-now-night", NIGHT), ("raw-now-amoled", AMOLED),
                          ("raw-library-night", NIGHT), ("raw-voice-cast-amoled", AMOLED)):
             capture(bg).save(self.raw / f"{name}.png")
 
@@ -139,15 +140,15 @@ class HeroModeTest(unittest.TestCase):
         return run("--hero", "--raw", str(self.raw), "--out", str(self.out),
                    "--crop-top", str(CROP_TOP), "--crop-bottom", str(CROP_BOTTOM))
 
-    def test_one_command_frames_three_phones_like_the_gallery(self) -> None:
-        self.write_all_five()
+    def test_one_command_frames_four_phones_like_the_gallery(self) -> None:
+        self.write_all_eight()
         self.assertEqual(0, self.hero())
         capture(PAPER).save(self.raw / "01-now.png")
         self.assertEqual(0, run("--raw", str(self.raw), "--out", str(self.out), "--only", "01-now",
                                 "--crop-top", str(CROP_TOP), "--crop-bottom", str(CROP_BOTTOM)))
         with Image.open(self.out / "01-now.png") as gallery:
             gallery_size = gallery.size
-        for name in ("04-reader-themes", "02-library-night", "07-voice-cast-amoled"):
+        for name in ("04-reader-themes", "01-now-themes", "02-library-night", "07-voice-cast-amoled"):
             with Image.open(self.out / f"{name}.png") as im:
                 self.assertEqual("PNG", im.format)
                 self.assertEqual(gallery_size, im.size, f"{name}: same bezel and shadow box as the gallery")
@@ -157,17 +158,18 @@ class HeroModeTest(unittest.TestCase):
                 self.assertEqual(255, rgba.getpixel((im.width // 2, im.height // 2))[3], "an opaque screen")
 
     def test_a_hero_waiting_for_captures_keeps_its_old_png(self) -> None:
-        self.write_all_five()
+        self.write_all_eight()
         (self.raw / "raw-reader-amoled.png").unlink()
         old = self.out / "04-reader-themes.png"
         old.write_bytes(b"existing framed image")
         self.assertEqual(0, self.hero())
         self.assertEqual(b"existing framed image", old.read_bytes())
+        self.assertTrue((self.out / "01-now-themes.png").is_file())
         self.assertTrue((self.out / "02-library-night.png").is_file())
         self.assertTrue((self.out / "07-voice-cast-amoled.png").is_file())
 
     def test_split_captures_of_different_sizes_fail(self) -> None:
-        self.write_all_five()
+        self.write_all_eight()
         capture(AMOLED, (1080, 2400)).save(self.raw / "raw-reader-amoled.png")
         self.assertEqual(1, self.hero())
         self.assertFalse((self.out / "04-reader-themes.png").exists())

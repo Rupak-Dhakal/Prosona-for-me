@@ -114,19 +114,20 @@ and dark pages. Other options:
 
 ## Hero showcase (v1.5.4)
 
-The three phones at the top of both READMEs come from five captures. The first phone is one reader page shown in
-three themes at once, as a before/after split: the left third is Paper, the middle third Night and the right third
-AMOLED. A thin divider with a round `◀ | ▶` handle marks each band edge, and a small pill names each band's theme.
-The other two phones are single captures, *Library · Night* and *Voice cast · AMOLED*. All three use the gallery's
-phone frame and shadow, so they line up with the rest of the screenshots.
+The four theme phones in both READMEs come from eight captures. Two of them are one screen shown in three themes at
+once, as a before/after split: the left third is Paper, the middle third Night and the right third AMOLED. A thin
+divider with a round `◀ | ▶` handle marks each band edge, and a small pill names each band's theme. The other two
+phones are single captures, *Library · Night* and *Voice cast · AMOLED*. All four use the gallery's phone frame and
+shadow, so they line up with the rest of the screenshots.
 
 | Output in `framed/` | Captures in `raw/` | What to have on screen |
 |---|---|---|
 | `04-reader-themes.png` | `raw-reader-paper.png`, `raw-reader-night.png`, `raw-reader-amoled.png` | The **same** reader page three times. Change only the theme between captures (*Text & theme*: Paper, then Night, then AMOLED/Black), and don't scroll, turn the page, or toggle the controls |
+| `01-now-themes.png` | `raw-now-paper.png`, `raw-now-night.png`, `raw-now-amoled.png` | The **same** Now tab three times, in the Paper, Night and AMOLED app themes (Settings → *App theme*), with the same book in *Continue listening* and the same goal ring. Don't scroll between captures |
 | `02-library-night.png` | `raw-library-night.png` | Library tab in the Night app theme, as covers, a book playing in the mini-player |
 | `07-voice-cast-amoled.png` | `raw-voice-cast-amoled.png` | A play's *Voice cast* (Listening → Voice cast) in the AMOLED app theme |
 
-Capture the five screens:
+Capture the eight screens:
 
 ```bash
 adb exec-out screencap -p > docs/screenshots/raw/raw-reader-paper.png
@@ -141,6 +142,18 @@ adb exec-out screencap -p > docs/screenshots/raw/raw-reader-amoled.png
 ```
 
 ```bash
+adb exec-out screencap -p > docs/screenshots/raw/raw-now-paper.png
+```
+
+```bash
+adb exec-out screencap -p > docs/screenshots/raw/raw-now-night.png
+```
+
+```bash
+adb exec-out screencap -p > docs/screenshots/raw/raw-now-amoled.png
+```
+
+```bash
 adb exec-out screencap -p > docs/screenshots/raw/raw-library-night.png
 ```
 
@@ -148,24 +161,25 @@ adb exec-out screencap -p > docs/screenshots/raw/raw-library-night.png
 adb exec-out screencap -p > docs/screenshots/raw/raw-voice-cast-amoled.png
 ```
 
-Then frame all three phones with one command:
+Then frame all four phones with one command:
 
 ```bash
 python3 scripts/frame_screenshots.py --hero --crop-top 130 --crop-bottom 140
 ```
 
-The script prints one line per phone and ends with `3 hero phones framed, 0 waiting for captures`. If a phone is
+The script prints one line per phone and ends with `4 hero phones framed, 0 waiting for captures`. If a phone is
 missing a capture, the script skips it and leaves that phone's PNG in `framed/` unchanged, so you can capture the
-screens a few at a time. The three reader captures must be the same size, because the bands are cut at the same
-pixels. Captures of different sizes stop the run with an error. `--hero --list` shows which of the five captures are
-present. These options adjust the split:
+screens a few at a time. The three captures of a split phone must be the same size, because the bands are cut at the
+same pixels. Captures of different sizes stop the run with an error. `--hero --list` shows which of the eight captures
+are present. These options adjust the splits:
 
 | Option | Effect |
 |---|---|
-| `--label-pos auto` / `top` / `bottom` | where the pills sit. `auto` (the default) finds the emptiest strip in the top or bottom fifth of the page, so the pills don't cover the reading text or a button |
+| `--label-pos auto` / `top` / `bottom` | where the pills sit. `auto` (the default) finds the emptiest strip in the top or bottom fifth of the screen, so the pills don't cover the reading text or a button |
 | `--handle-y 0.5` | height of the `◀ \| ▶` handles, as a fraction of the screen (default: centred) |
 | `--labels Kâğıt Gece AMOLED` | other pill names, for example Turkish ones (write them to another folder with `--out`) |
 | `--caption en` / `--caption tr` | the phone's title and subtitle under it, as for the gallery |
+| `--only 01-now-themes` | frame just one phone |
 
 The composer is tested on synthetic captures, which it writes to a temporary folder and nowhere in the repository:
 
@@ -173,23 +187,18 @@ The composer is tested on synthetic captures, which it writes to a temporary fol
 python3 scripts/test_frame_screenshots.py
 ```
 
-Once the three hero PNGs exist, point the first table in `README.md` at them. In `README.tr.md`, translate the
-captions:
-
-```html
-<td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-themes.png" width="260" alt="One reader page in three themes, split into vertical thirds: Paper on the left, Night in the middle, AMOLED on the right, with before/after handles on the dividers"><br><sub><b>Reader · Paper, Night, AMOLED</b><br>One page, three themes</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library-night.png" width="260" alt="The Library tab in the Night theme: book covers, status filters and the mini-player"><br><sub><b>Library · Night</b><br>Covers, shelves, status filters, mini-player</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast-amoled.png" width="260" alt="The voice cast of a play in the AMOLED theme: each character with its own voice"><br><sub><b>Voice cast · AMOLED</b><br>Offline multi-voice audio for plays & novels</sub></td>
-```
-
-Until then, both READMEs keep showing `04-reader-paper.png`, `02-library.png` and `07-voice-cast.png`.
+Both READMEs already point at the four hero PNGs: the top row shows `04-reader-themes.png`, `01-now-themes.png` and
+`07-voice-cast-amoled.png`, and `02-library-night.png` opens the *More screenshots* gallery. Commit the framed PNGs
+together with any README change, or the README shows broken images. The older single-theme `01-now.png`,
+`02-library.png`, `04-reader-paper.png` and `07-voice-cast.png` are no longer embedded; gallery mode still frames them.
 
 ## Embedding
 
-Both READMEs use a 3 × 3 table. Each image is set to `width="260"` and has a two-line caption:
+Both READMEs show a top row of three phones, then a collapsed `<details>` gallery of six more in two rows of three.
+Each image is set to `width="260"` and has a two-line caption:
 
 ```html
-<td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-paper.png" width="260" alt="…"><br><sub><b>Reader · Paper</b><br>Literata, highlighted sentence, page scrubber</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-themes.png" width="260" alt="…"><br><sub><b>Reader · 3 Themes</b><br>Paper, Night & AMOLED, synced highlight</sub></td>
 ```
 
 The captions are the titles and subtitles in the script's manifest. In `README.tr.md` captions, use the Turkish UI
