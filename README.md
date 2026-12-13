@@ -17,51 +17,177 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/order-afk/dinle/releases"><b>Download</b></a>
-  &nbsp;·&nbsp; <a href="#getting-started-in-three-steps">Getting started</a>
-  &nbsp;·&nbsp; <a href="#privacy-and-permissions">Privacy</a>
+  <a href="https://github.com/order-afk/Dinle/releases/latest"><b>Download Android APK</b></a>
+  &nbsp;·&nbsp; <a href="#install-and-get-started">Install & get started</a>
+  &nbsp;·&nbsp; <a href="#privacy-and-security">Privacy & security</a>
   &nbsp;·&nbsp; <a href="#under-the-hood">Under the hood</a>
 </p>
 
 ---
 
-## In one minute
+**Dinle** (Turkish for *listen*) is a free, open-source **Android EPUB reader** built for calm, distraction-free
+reading—enhanced with **optional on-device neural audio** when you want to rest your eyes, listen on the move, or
+follow along in English and Turkish. No account, no ads, and no internet connection required.
 
-**Dinle** (Turkish for *listen*) is a free Android app for reading EPUB books, and for listening to them. Open a
-book and read it like any e-reader, or press play: a natural-sounding voice reads it aloud while the sentence you hear
-is highlighted on the page. The voices run on your phone itself, so it all works in airplane mode, in English and in
-Turkish.
-
-> [!IMPORTANT]
-> **Does it come with books? Does it read my screen?** No, and no.
-> Dinle bundles no books and sells none. You bring your own DRM-free EPUB files, for example free classics from
-> Project Gutenberg. And it is not a screen reader like TalkBack: it reads aloud only the book you open in it.
-
-<table>
+<table align="center">
   <tr>
-    <th width="50%">Dinle is</th>
-    <th width="50%">Dinle is not</th>
-  </tr>
-  <tr>
-    <td valign="top">
-      ✅ an EPUB reader with pages or scrolling, fonts and themes<br>
-      ✅ an audiobook player whose voices run on the phone<br>
-      ✅ synced: the sentence you hear is highlighted<br>
-      ✅ free and open source (GPL v3), with no ads and no account<br>
-      ✅ offline by design: the app has no internet permission
-    </td>
-    <td valign="top">
-      ❌ a bookstore or a book subscription: no books are included<br>
-      ❌ a screen reader: it does not read other apps or your screen<br>
-      ❌ a cloud service: nothing is uploaded, nothing is synced<br>
-      ❌ a DRM unlocker: protected store books will not open<br>
-      ❌ a recorded audiobook: the voice is generated as you listen
-    </td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-paper.png" width="260" alt="The reader in the Paper theme: a Frankenstein passage in Literata with the spoken sentence highlighted, the page row and the listening bar"><br><sub><b>Reader · Paper</b><br>Literata, synced highlight, page scrubber</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library.png" width="260" alt="The Library tab: book covers with status filters, an Add book button and the mini-player"><br><sub><b>Library</b><br>Covers, shelves, status filters, mini-player</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast.png" width="260" alt="The voice cast for Hamlet: Multi-voice, Single voice and Use default, Skip spoken character names, and characters with gender, age and line badges, each with their own voice"><br><sub><b>Voice cast (optional)</b><br>Offline multi-voice audio for plays & novels</sub></td>
   </tr>
 </table>
 
-Think of it as fishing, in the spirit of Hemingway's *The Old Man and the Sea*: **Dinle is the fishing rod, you bring
-the bait, and the catch is yours.**
+<details>
+<summary><b>More screenshots (6 additional views)</b></summary>
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/01-now.png" width="260" alt="The Now tab: a Continue listening card for Hamlet with the time left, the Today goal ring at 20 of 20 minutes, and On your desk"><br><sub><b>Now</b><br>Continue reading or listening, daily goal</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/05-reader-black.png" width="260" alt="The reader in the Black theme: a Dorian Gray passage with the spoken sentence highlighted, the brightness strip with its sun toggle on Auto, and the page row"><br><sub><b>Reader · Black</b><br>True black, 1% brightness strip, Auto sun</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/06-contents.png" width="260" alt="The Contents sheet for Hamlet: Chapters, Bookmarks and Quotes tabs over the play's expandable table of contents"><br><sub><b>Contents</b><br>Expandable chapters, Bookmarks, Quotes</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/08-listening.png" width="260" alt="The Listening sheet: Quality or Eco, a voice picker, Multi-voice or Single voice, a voice cast of 33 characters, speed and sleep timer"><br><sub><b>Listening</b><br>Quality or Eco, voices, speed, sleep timer</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/09-quotes.png" width="260" alt="Bookmarks and Quotes: saved quotes from Frankenstein, Moby-Dick and Hamlet, each with a note and the date it was saved"><br><sub><b>Bookmarks & Quotes</b><br>Saved passages with your own notes</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/03-journal.png" width="260" alt="The Journal tab: current and longest streak, listening and reading time, the daily goal, Bookmarks and Quotes, and the December activity calendar"><br><sub><b>Journal</b><br>Reading & listening time, streaks, calendar</sub></td>
+  </tr>
+</table>
+
+</details>
+
+> [!NOTE]
+> **Standalone reader, not a bookstore or screen reader.** Dinle includes no preloaded books and sells none—you
+> open your own DRM-free EPUB files (see [free public-domain libraries below](#install-and-get-started)). Voice
+> models are completely optional; you can use Dinle purely as an e-reader without installing any audio package.
+
+---
+
+## Install and get started
+
+1. **Install the Android app.** Open the [latest release](https://github.com/order-afk/Dinle/releases/latest) and
+   download `dinle-*-release.apk` (~38 MB; requires Android 8.0 or later on 64-bit ARM). Tap the downloaded APK to
+   install.
+   *Because Dinle is distributed directly on GitHub rather than Google Play, Android will show its standard "Install
+   unknown apps" prompt once during setup. A `.sha256` checksum is published alongside every release for verification.*
+2. **Open your first book.** Tap **Add book** and select any DRM-free `.epub` file on your device—reading works
+   immediately with no extra setup.
+   *Need a book to try right away?* Free, legal, DRM-free classics in EPUB format are available from:
+   - [Standard Ebooks](https://standardebooks.org) — carefully typeset public-domain literature in English
+   - [Project Gutenberg](https://www.gutenberg.org) — 70,000+ free public-domain books (choose EPUB3)
+   - [Wikisource](https://wikisource.org) — multilingual literary works downloadable as EPUB
+3. ***(Optional)* Add an offline voice for listening.** If you want Dinle to read aloud, open **Settings → Manage
+   voice packages → Open download page** to visit the
+   [sherpa-onnx voice models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) page in your browser,
+   download a package, then tap **Add voice** back in Dinle:
+   - **Quality:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (10 natural voices, English and Turkish)
+   - **Eco:** a lighter Piper voice such as `vits-piper-tr_TR-fettah-medium.tar.bz2` (Turkish) or a `vits-piper-en_*`
+     voice (English)
+
+   *This is the only step that uses the internet, and it happens in your browser—never inside Dinle.*
+
+---
+
+## Reading first, listening when you want it
+
+### Calm, focused reading
+
+- **Pages or scroll, one clean page bar.** Flip pages horizontally or scroll vertically. Both share the same compact
+  row at the bottom (`‹ 12 ───●─── 42 / 158`): drag to scrub, tap the counter to jump to any page, or tap `‹ 12` to
+  return where you came from.
+- **Typography and accessibility.** Fourteen built-in reading fonts—including Literata, Merriweather, **Atkinson
+  Hyperlegible Next**, and **OpenDyslexic**—plus your own `.ttf` or `.otf` fonts (up to 15 MB each), adjustable text
+  size and line spacing, and proper line breaks for plays, cast lists, and poetry.
+- **App and reader themes.** Let the app theme follow your phone or set it yourself (**System, Paper, Night,
+  AMOLED**), and pick from five reader themes (**Auto, Paper, Sepia, Night, Black**). AMOLED and Black are true black
+  for OLED screens.
+- **In-reader brightness control.** One tap on the sun icon switches between automatic and manual brightness; manual
+  goes down to 1 % for night reading, and light and dark themes remember their own level—without ever asking for
+  system settings permissions.
+- **Structured navigation.** Expandable EPUB tables of contents, offline full-text search (with Turkish `İ/i`, `I/ı`
+  folding, so `isik` also finds `ışık`), bookmarks, and annotated quotes.
+
+### Listening as an enhancer & accessibility layer
+
+> *"I found that these people possessed a method of communicating their experience and feelings to one another
+> by articulate sounds."*\
+> — Mary Shelley, *Frankenstein* (Chapter 12)
+
+Audio in Dinle is designed to support reading, not replace it. Switch seamlessly from eyes to ears when your eyes are
+tired, keep reading while walking or commuting, or use synced read-along to deepen focus and language comprehension.
+
+- **Synced sentence highlighting.** The active highlight advances when you actually hear each sentence—Bluetooth
+  latency included—keeping eyes and ears aligned.
+- **Long-press any sentence** and choose *Listen from here* to start there. Scroll ahead freely and tap *Return to
+  audio* whenever you want to snap back.
+- **Flexible pacing (0.8×–1.5×).** Slow down narration when reading in a second language, or speed up familiar prose.
+- **English and Turkish care.** Handles abbreviations, Turkish numbers, and contextual Roman numerals cleanly, plus
+  a custom pronunciation dictionary (global or per-book) with built-in starter packs.
+- **Hands-free controls.** Full Bluetooth, lock-screen, and notification playback controls (skip by sentence) and a
+  sleep timer (5–60 minutes with gentle fade-out, or end of chapter).
+
+### Optional multi-voice cast
+
+> *"To be, or not to be, that is the question."*\
+> — William Shakespeare, *Hamlet* (Act III, Scene I)
+
+Open a play or novel and Dinle can assign each character a distinct voice while the narrator reads the rest—entirely
+offline. It detects speakers from play cues or dialogue attribution and matches them across ten voices by gender and
+age. You remain in control: lock any voice, merge aliases, or skip spoken character names in plays.
+
+- **Quality or Eco.** Quality (Supertonic 3) delivers ten natural EN/TR voices and powers multi-voice casts. Eco
+  (Piper) runs lighter for longer battery life in a single voice.
+- **Zero reloading between speakers.** Switching characters changes only the speaker ID on the loaded model, so
+  dialogue flows from line to line without stalls.
+
+### Your library, fully yours
+
+> *"Once you learn to read, you will be forever free."*\
+> — attributed to Frederick Douglass
+
+- **Organized shelves.** Cover or spine views, *Reading / Up Next / Finished* filters, and custom shelves.
+- **Reading & listening Journal.** Daily minutes, gentle goals, and activity history kept strictly on your device.
+- **Portable notes.** Export bookmarks and annotated quotes as plain text or Markdown anytime.
+- **Local backups you control.** Export everything as `.dinle.json` (or `.dinle.zip` including your EPUBs). Restoring
+  merges safely in a single transaction and never deletes existing data.
+
+---
+
+## Privacy and security
+
+Dinle's privacy does not rely on a toggle or a promise—it is enforced by Android itself.
+
+- **Cannot access the internet.** The app does not declare the `INTERNET` permission, and Media3's
+  `ACCESS_NETWORK_STATE` permission is explicitly stripped at build time. The operating system blocks any network
+  activity.
+- **No broad file access.** Dinle never requests storage permissions. Every EPUB, font, voice pack, or backup is
+  opened strictly through Android's system file picker (Storage Access Framework), so the app only sees the exact file
+  you pick.
+- **No trackers, ads, or Play telemetry.** Zero analytics or crash-reporting SDKs, Google Play's `dependenciesInfo`
+  signing block is disabled in release APKs, and Android cloud backup is off (`allowBackup="false"`).
+- **Verifiable open source.** Licensed under GNU GPL v3.0 or later—anyone can inspect the source code, build it from
+  scratch, or verify release APKs with their published SHA-256 checksums.
+
+These four permissions are all Dinle requests:
+
+| Permission | Why Dinle needs it |
+|---|---|
+| `FOREGROUND_SERVICE` | Keeps audio playback running as a media service while the screen is off. |
+| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Required service type on Android 14+ for media playback. |
+| `WAKE_LOCK` | Partial wake lock held only while playing, buffering, or preparing so sentences are not cut off. |
+| `POST_NOTIFICATIONS` | Displays the playback controls notification (Android 13+ asks before allowing). |
+
+Not requested: `INTERNET`, `ACCESS_NETWORK_STATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`,
+`MANAGE_EXTERNAL_STORAGE`, or `WRITE_SETTINGS`. Release builds also declare AndroidX's internal
+`app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which guards internal broadcasts and grants no external access.
+
+Read the full privacy policy in [`PRIVACY.md`](PRIVACY.md).
+
+---
+
+## The idea behind Dinle
+
+In the spirit of Hemingway's *The Old Man and the Sea*: **Dinle is the fishing rod, you bring the bait, and the catch
+is yours.**
 
 <p align="center">
   <picture>
@@ -71,139 +197,11 @@ the bait, and the catch is yours.**
   </picture>
 </p>
 
-## Screenshots
-
-<table align="center">
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/01-now.png" width="260" alt="The Now tab: a Continue listening card for Hamlet with the time left, the Today goal ring at 20 of 20 minutes, and On your desk"><br><sub><b>Now</b><br>Continue listening, daily goal, On your desk</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library.png" width="260" alt="The Library tab: book covers with status filters, an Add book button and the mini-player"><br><sub><b>Library</b><br>Covers, status and shelf filters, mini-player</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/03-journal.png" width="260" alt="The Journal tab: current and longest streak, listening and reading time, the daily goal, Bookmarks and Quotes, and the December activity calendar"><br><sub><b>Journal</b><br>Streaks, listening and reading time, calendar</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-paper.png" width="260" alt="The reader in the Paper theme: a Frankenstein passage in Literata with the spoken sentence highlighted, the page row and the listening bar"><br><sub><b>Reader · Paper</b><br>Literata, highlighted sentence, page scrubber</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/05-reader-black.png" width="260" alt="The reader in the Black theme: a Dorian Gray passage with the spoken sentence highlighted, the brightness strip with its sun toggle on Auto, and the page row"><br><sub><b>Reader · Black</b><br>AMOLED black, brightness strip, sun on Auto</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/06-contents.png" width="260" alt="The Contents sheet for Hamlet: Chapters, Bookmarks and Quotes tabs over the play's expandable table of contents"><br><sub><b>Contents</b><br>Chapters, Bookmarks, Quotes; expandable tree</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast.png" width="260" alt="The voice cast for Hamlet: Multi-voice, Single voice and Use default, Skip spoken character names, and characters with gender, age and line badges, each with their own voice"><br><sub><b>Voice cast</b><br>Multi-voice: a voice for every character</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/08-listening.png" width="260" alt="The Listening sheet: Quality or Eco, a voice picker, Multi-voice or Single voice, a voice cast of 33 characters, speed and sleep timer"><br><sub><b>Listening</b><br>Quality or Eco, voices, speed, sleep timer</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/09-quotes.png" width="260" alt="Bookmarks and Quotes: saved quotes from Frankenstein, Moby-Dick and Hamlet, each with a note and the date it was saved"><br><sub><b>Bookmarks &amp; Quotes</b><br>Saved quotes with your own notes</sub></td>
-  </tr>
-</table>
-
-## What makes Dinle feel different
-
-### Comfortable reading
-
-- **Pages or scroll, one page row.** Turn pages, or scroll one long column. Both share the same slim row at the
-  bottom, `‹ 12 ───●─── 42 / 158`: drag to jump, tap the counter to go to a page, tap `‹ 12` to go back to where
-  you were.
-- **Fourteen reading fonts**, including Literata, Merriweather, Atkinson Hyperlegible Next and OpenDyslexic, plus
-  your own `.ttf` or `.otf` files (up to 15 MB each). Text size and line spacing are yours to set.
-- **Five themes:** Auto, Paper, Sepia, Night and Black, a true black for OLED screens.
-- **A brightness sun.** One tap on the sun switches the reader between automatic and manual brightness; the slider
-  goes down to 1 % for reading in the dark, and light and dark themes remember their own level. Dinle never
-  asks to change your system settings.
-- **Contents that follow the book**: nested chapters you can fold open, next to your Bookmarks and Quotes.
-- **Search in book**, and *Go to page* for any page number.
-
-### Listening and a multi-voice cast
-
-> *"To be, or not to be, that is the question."*\
-> — William Shakespeare, *Hamlet* (Act III, Scene I)
-
-Open *Hamlet* and Dinle can stage it: every character gets a voice of their own while the narrator reads everything
-else. Dinle finds the speakers by itself, from the name cues in a play or the "she said" around dialogue in a
-novel, and matches each character to one of ten voices by gender and age. You stay the director: change any voice,
-keep your pick, merge two names that are one person, and in plays let the voice skip the spoken character names.
-
-- **Quality or Eco.** Quality (Supertonic 3) is the most natural voice: ten voices that speak English and Turkish.
-  Eco (Piper) is lighter, uses less battery and keeps the phone cool. A multi-voice cast needs Quality; Eco reads
-  in one voice.
-- **No reloading between voices.** A new speaker is only a different voice of the same loaded model, so the cast
-  changes from line to line without reloading anything.
-- **Sleep timer** from 5 to 60 minutes, with a gentle fade, or at the end of the chapter.
-- **Bluetooth and lock screen.** Play, pause and skip from your headphones, the notification or the lock screen;
-  next and previous move by sentence.
-- **Pronunciation dictionary.** Teach the voice a name once, for every book or for one; starter packs read common
-  English and Turkish abbreviations in full.
-
-### Read along, learn by ear
-
-> *"I found that these people possessed a method of communicating their experience and feelings to one another
-> by articulate sounds."*\
-> — Mary Shelley, *Frankenstein* (Chapter 12)
-
-Shelley's creature learns language by listening, hidden behind a cottage wall. Hearing a text while you follow it
-on the page is one of the oldest ways to learn, and Dinle is built for it.
-
-- **The highlight follows your ears.** The highlighted sentence moves when you actually hear it, Bluetooth delay
-  included, so eyes and ears stay together.
-- **Tap any sentence** to listen from there. If you scroll away, *Return to audio* brings you back.
-- **Set the pace.** Slow the voice to 0.8× for a language you are learning, or speed it up to 1.5×.
-- **English and Turkish**, read with care for numbers, Roman numerals and abbreviations, and with your own
-  pronunciation rules on top.
-- **Keep what you learn.** Long-press a sentence to save it as a quote and add a note: a word list that grows as
-  you read.
-
-### Your library, fully yours
-
-> *"Once you learn to read, you will be forever free."*\
-> — attributed to Frederick Douglass
-
-A book you own should stay yours, and so should everything you write in its margins.
-
-- **No internet, no account, no ads, no tracking.** The app cannot go online: it does not have the permission.
-- **Free software (GPL v3).** You can read the code, change it and share it.
-- **A real library.** Covers or spines, filters for *Reading*, *Up Next* and *Finished*, and shelves of your own.
-- **A Journal** of reading and listening minutes, with a daily goal and a forgiving streak.
-- **Bookmarks and Quotes** with notes, exported as plain text or Markdown whenever you like.
-- **Backups you hold.** One `.dinle.json` file, or a `.dinle.zip` that also carries your EPUBs, saved wherever you
-  choose. Restoring merges with what is on the phone and never deletes. Android's own cloud backup is switched off.
-
-## Getting started in three steps
-
-1. **Install Dinle.** From the [releases page](https://github.com/order-afk/dinle/releases), download the `.apk` and
-   its `.sha256` file. Check the download with `sha256sum -c *.apk.sha256` (it should print `OK`), then open the APK
-   on your phone. Dinle needs Android 8.0 or later on a 64-bit ARM phone (arm64-v8a); the APK is about 38 MB.
-2. **Add a voice, once.** In Dinle, open **Settings → Manage voice packages → Open download page**. Your browser opens
-   the [sherpa-onnx voice models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) page. Download
-   - **Quality:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (English and Turkish, ten voices), and/or
-   - **Eco:** a Piper voice such as `vits-piper-tr_TR-fettah-medium.tar.bz2` (Turkish) or a `vits-piper-en_*` one
-     (English).
-
-   Back in Dinle, tap **Add voice** and pick the file. This is the only step that needs the internet, and it is your
-   browser that goes online, not Dinle.
-3. **Open a book.** Tap **Add book** and choose any DRM-free EPUB. Free, legal places to start:
-   [Project Gutenberg](https://www.gutenberg.org), [Standard Ebooks](https://standardebooks.org) and
-   [Wikisource](https://wikisource.org), whose texts download as EPUB. Then press play.
-
-## Privacy and permissions
-
-Dinle is offline by construction, not by a setting you could forget. There is no network code to switch off: the app
-does not declare the `INTERNET` permission, and Media3's `ACCESS_NETWORK_STATE` is removed on purpose. These four
-permissions are all it asks for:
-
-| Permission | Why Dinle needs it |
-|---|---|
-| `FOREGROUND_SERVICE` | Keeps playback going as a media service while the screen is off. |
-| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | The service type Android 14 and later require for that media service. |
-| `WAKE_LOCK` | A partial wake lock, held only while playing, buffering or preparing, so a sentence is not cut off. |
-| `POST_NOTIFICATIONS` | The playback notification with its controls (Android 13 and later ask you first). |
-
-Not asked for: `INTERNET`, `ACCESS_NETWORK_STATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`,
-`MANAGE_EXTERNAL_STORAGE` or `WRITE_SETTINGS`. Books, voices, fonts and backups pass through the system file picker
-(the Storage Access Framework), so Dinle only ever sees the one file you choose. Android's cloud backup is off
-(`allowBackup="false"`): a backup exists only when you make one.
-
-The release build also lists `app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX defines for the app
-itself; it guards internal broadcasts and grants nothing.
-
-The full privacy policy is in [`PRIVACY.md`](PRIVACY.md).
+---
 
 ## Under the hood
 
-*For developers and the curious.*
+*For developers and technical reviewers.*
 
 <p align="center">
   <picture>
@@ -213,32 +211,30 @@ The full privacy policy is in [`PRIVACY.md`](PRIVACY.md).
   </picture>
 </p>
 
-The code is split into two modules:
+The codebase is split into two modules:
 
-- **`:core`** is plain Kotlin on the JVM, with no `android.*` code. It extracts text from the EPUB's XHTML
-  (`XhtmlBlockExtractor`), cleans and segments it (`TextCleaner`, `Segmenter`), prepares it for speech
-  (`SpeechNormalizer`: abbreviations, Turkish numbers, Roman numerals, the dotted and dotless I), applies your rules
-  (`PronunciationReplacer`) and finds who speaks (`BookCastAnalyzer`, `VoiceCastAssigner`). Normalisation writes only
-  a separate `speakText`, so the text on the page and every saved position stay put. The backup format
-  (`BackupJson`, merge rules, archive checks) lives here too.
-- **`:app`** is everything Android: Jetpack Compose and Material 3, Room and DataStore, sherpa-onnx behind a single
-  `EngineManager`, and an `AudioTrack` fed by Dinle's own pipeline and exposed through a Media3 session. One actor,
-  `PlaybackEngine`, owns playback; skip, speed and voice changes all go through the same restart path.
+- **`:core`** is pure Kotlin on the JVM with zero `android.*` dependencies. It parses EPUB XHTML with preserved
+  `<br/>` line breaks (`XhtmlBlockExtractor`), cleans and segments text deterministically (`TextCleaner`,
+  `Segmenter`), prepares speech (`SpeechNormalizer`, `PronunciationReplacer`), detects speakers (`BookCastAnalyzer`,
+  `VoiceCastAssigner`), performs offline search (`BookTextSearcher`), and implements the zero-dependency backup codec
+  (`BackupJson`). Normalisation writes only to a separate `speakText`, keeping page text and stored offsets invariant.
+- **`:app`** contains the Android layer: Jetpack Compose & Material 3, Room (`v5`), DataStore, `sherpa-onnx` behind a
+  single `EngineManager`, and an `AudioTrack` driven by the actor-based `PlaybackEngine` and exposed via Media3.
 
-| Checked for v1.5.1 | |
+| Verified for v1.5.3 | |
 |---|---|
-| Version | 1.5.1 (version code 8) |
-| Android | minSdk 26 (Android 8.0) · targetSdk 36 · compileSdk 37.1 |
-| ABI · APK size | arm64-v8a · about 38 MB (release, R8 on) |
-| Database | Room, schema version 5 (adds voice casts) |
-| Text pipeline | `TEXT_PIPELINE_VERSION` 1 |
+| Version | 1.5.3 (`versionCode = 10`) |
+| Android | `minSdk 26` (Android 8.0) · `targetSdk 36` · `compileSdk 37.1` |
+| ABI · APK size | `arm64-v8a` · ~38 MB (release, R8 enabled) |
+| Database | Room schema version 5 |
+| Text pipeline | `TEXT_PIPELINE_VERSION = 1` |
 | Unit tests | 1,290 passing: 449 in `:core`, 841 in `:app` |
-| Lint | 0 errors |
-| Native libraries | 16 KB page-aligned (`zipalign -c -P 16`) |
-| Speech runtime | sherpa-onnx 2.0.3 and piper-phonemize 1.6.1, vendored AARs |
-| Network permissions | none |
+| Android Lint | 0 errors |
+| Packaging | 16 KB page-aligned (`zipalign -c -P 16 4`), `dependenciesInfo` disabled |
+| Speech runtime | `sherpa-onnx 2.0.3` and `piper-phonemize 1.6.1`, vendored AARs |
+| Network permissions | None |
 
-The full design is in [`docs/PLAN.md`](docs/PLAN.md); each release's spec is in [`docs/specs/`](docs/specs/).
+Design notes live in [`docs/PLAN.md`](docs/PLAN.md), and per-release specifications live in [`docs/specs/`](docs/specs/).
 
 <details>
 <summary><b>Quality and Eco, side by side</b></summary>
@@ -247,29 +243,29 @@ The full design is in [`docs/PLAN.md`](docs/PLAN.md); each release's spec is in 
 |---|---|---|
 | Model | Supertonic 3 (int8, sherpa-onnx package) | Piper (VITS) |
 | Sample rate | 44.1 kHz | 22.05 kHz |
-| Voices | 10, in one model that speaks English and Turkish | one model per language, for example `tr_TR-fettah-medium` |
-| Multi-voice cast | yes | no, one voice |
+| Voices | 10, in one model that speaks English and Turkish | One model per language, e.g. `tr_TR-fettah-medium` |
+| Multi-voice cast | Yes | No (single voice) |
 | Threads | 2, fixed while the engine is loaded | 1, at background priority |
-| Speed on the reference phone | RTF 0.37–0.49 (2.0–2.7× faster than real time) | lighter; no device figure published |
+| Speed on reference phone | RTF 0.37–0.49 (2.0–2.7× faster than real time) | Lighter; no device figure published |
 | Read-ahead buffer | 20–60 s | 8–20 s |
-| Weights licence | BigScience OpenRAIL-M | the voice's own `MODEL_CARD` |
+| Weights licence | BigScience OpenRAIL-M | Each voice's own `MODEL_CARD` |
 
-RTF (real-time factor) is synthesis time divided by audio time; under 1 means the voice is ahead of you. Both engines
-run through sherpa-onnx and its bundled ONNX Runtime. `EngineManager` keeps one engine in memory at a time and runs
-every inference call on one dedicated thread. Switching between Quality and Eco loads the other engine; changing the
-speaker or the quality steps never does.
+RTF (real-time factor) is synthesis time divided by audio duration; below 1 means synthesis stays ahead of playback.
+Both engines run through `sherpa-onnx` and its bundled ONNX Runtime. `EngineManager` keeps one engine in memory at a
+time on a dedicated thread; changing speakers or flow steps never reloads the model.
 
 </details>
 
 <details>
-<summary><b>Staying cool without sounding worse: the ResourceGovernor</b></summary>
+<summary><b>Thermal stability without degrading audio: ResourceGovernor</b></summary>
 
-The read-ahead buffer is the thermal budget. The `ResourceGovernor` watches that buffer rather than the clock: when
-the phone is warm it paces synthesis (it rests between sentences while at least 30 s is buffered), which you cannot
-hear. It lowers the number of flow steps (5 → 4 → 3) only when the buffer is genuinely running dry, and changing steps
-never reloads the model. If the system reports a critical thermal state for 30 s and an Eco voice is installed, Dinle
-can switch to Eco at the next sentence (*Switch to Eco when hot*); it never switches back on its own. A separate,
-opt-in setting also lowers quality in battery saver, below 20 % battery, or when the phone is warm.
+The read-ahead buffer acts as the thermal budget. `ResourceGovernor` watches runway rather than a fixed timer: when
+the phone warms up, it inserts silent cooldown pauses between syntheses while at least 30 s is buffered, which is
+inaudible. It lowers flow steps (5 → 4 → 3) only if the buffer is genuinely draining, without reloading the
+model. Under sustained critical thermal load (30 s), or when Quality still cannot keep up at three steps, Dinle can
+switch to an installed Eco voice at the next sentence (*Switch to Eco when hot*); it never switches back on its own. A
+separate opt-in toggle (*Save battery by lowering quality*) also lowers quality in battery saver, below 20 % battery, or
+when the phone is warm.
 
 </details>
 
@@ -278,36 +274,33 @@ opt-in setting also lowers quality in battery saver, below 20 % battery, or when
 
 *Settings → General → Backup and restore.*
 
-- **`.dinle.json`** (default): library details, reading places, shelves and statuses, the Journal, bookmarks and
-  quotes, pronunciation rules, voice-cast picks (locks and merges) and preferences. Books are identified by the
-  SHA-256 of their EPUB file, so a backup moves between phones.
-- **`.dinle.zip`** (optional, *Include EPUB files*): the same, plus the EPUB files. Voice packages are never included.
-- **Restore merges; it never deletes.** A preview shows what the file holds before anything is written. For each kind
-  of record the newer copy wins and duplicates are recognised; the whole merge is one database transaction that rolls
-  back completely on any error. EPUBs from a `.dinle.zip` are checked against their hash and moved into place only
-  after that transaction commits.
-- **EPUB pending.** Restore a `.dinle.json` on a new phone and each book appears with its saved progress and an *EPUB
-  pending* badge. Add the same file and Dinle recognises it by its hash: position, shelves, bookmarks and book rules
-  come back.
+- **`.dinle.json`** (default): library metadata, reading positions, shelves and statuses, Journal history, bookmarks
+  and quotes, pronunciation rules, voice-cast locks/merges, and app/reader preferences. Books are matched across
+  devices by the SHA-256 hash of their EPUB file.
+- **`.dinle.zip`** (optional, *Include EPUB files*): everything above plus the EPUB files and your custom fonts
+  (stored without recompression). Voice packages are never included.
+- **Merge-first, never destructive.** A preview displays file contents before writing. Newer records win and
+  duplicates are recognised, all inside a single Room transaction that rolls back atomically on error.
+- **EPUB pending.** Restoring a `.dinle.json` on a fresh phone shows each book with its saved progress and an *EPUB
+  pending* badge; importing the same EPUB later reconnects all data in place by hash.
 
 </details>
 
 <details>
 <summary><b>Build and test</b></summary>
 
-You need JDK 17 or later (21 is tested), the Android SDK with platform `android-37.1` and build-tools `36.1.0`, and no
-NDK: native code comes prebuilt in the vendored AARs in `app/libs/`. Point Gradle at the SDK with `ANDROID_HOME` or a
-`local.properties` file containing `sdk.dir=/path/to/android-sdk`. Dependency versions are pinned in
-`gradle/libs.versions.toml`, so the same commit builds the same app.
+Requires JDK 17+ (tested on 21) and the Android SDK (`android-37.1`, build-tools `36.1.0`). No NDK is needed—native
+libraries are prebuilt in `app/libs/`. Configure the SDK via `ANDROID_HOME` or `local.properties`
+(`sdk.dir=/path/to/android-sdk`). Versions are pinned in `gradle/libs.versions.toml`.
 
 ```bash
-# Unit tests: 1,290 in total, 449 in :core and 841 in :app
+# Unit tests: 1,290 total (449 :core, 841 :app)
 ./gradlew :core:test :app:testDebugUnitTest
 
 # Lint
 ./gradlew :app:lintDebug
 
-# A clean release build (R8 on)
+# Clean release build (R8 enabled)
 ./gradlew :app:clean :app:assembleRelease -Pksp.incremental=false
 ```
 
@@ -318,7 +311,8 @@ never commit them.
 The README's images are made from code. The SVGs in [`docs/assets/`](docs/assets/) are written by
 [`scripts/readme_svgs/build.py`](scripts/readme_svgs/build.py) (`python3 scripts/readme_svgs/build.py`; edit the copy in
 its modules, not in the SVGs), and the framed screenshots by [`scripts/frame_screenshots.py`](scripts/frame_screenshots.py)
-(see [`docs/screenshots/README.md`](docs/screenshots/README.md)).
+(see [`docs/screenshots/README.md`](docs/screenshots/README.md)). The store images in `fastlane/metadata/android/` come
+from [`scripts/store_assets/build.py`](scripts/store_assets/build.py).
 
 </details>
 
