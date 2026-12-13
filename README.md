@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg">
-    <img alt="Prosona: calm EPUB reader with optional offline neural voices. Read with your eyes. Add natural offline voices when you want them. Zero internet." src="docs/assets/banner-light.svg" width="100%">
+    <img alt="Prosona: calm EPUB reader with optional offline neural voices. Read at your own pace. Add natural offline voices whenever you want. Zero internet." src="docs/assets/banner-light.svg" width="100%">
   </picture>
 </p>
 
@@ -25,9 +25,12 @@
 
 ---
 
-**Prosona** is a free, open-source **Android EPUB reader** with a calm, reading-first identity: the page comes first,
-quiet and distraction-free, and **optional on-device neural audio** is there when you want to rest your eyes, listen on
-the move, or follow along in English and Turkish. No account, no ads, and no internet connection required.
+**Prosona** is a free, open-source **Android EPUB reader** with a calm, reading-first identity. Its name says what it
+does: **prose** on a quiet, distraction-free page; **sona**, optional neural sound made on your device; and **persona**,
+an offline cast that can give each character in a play or novel a voice of its own. The page always comes first, and
+listening is there whenever it helps: for visual comfort, for reading with low vision or dyslexia, for hands-free
+listening on the move, or for following along in English and Turkish. No account, no ads, and no internet connection
+required.
 
 <table align="center">
   <tr>
@@ -117,11 +120,12 @@ the move, or follow along in English and Turkish. No account, no ads, and no int
 > by articulate sounds."*\
 > — Mary Shelley, *Frankenstein* (Chapter 12)
 
-Audio in Prosona is designed to support reading, not replace it. Switch seamlessly from eyes to ears when your eyes are
-tired, keep reading while walking or commuting, or use synced read-along to deepen focus and language comprehension.
+Audio in Prosona is designed to support reading, not replace it. Switch effortlessly between reading and listening:
+take a break from the screen, pair the text with a voice for low-vision or dyslexia support, keep a book going while
+walking or commuting, or use synced read-along to deepen focus and language comprehension.
 
 - **Synced sentence highlighting.** The active highlight advances when you actually hear each sentence—Bluetooth
-  latency included—keeping eyes and ears aligned.
+  latency included—keeping text and audio in sync.
 - **Long-press any sentence** and choose *Listen from here* to start there. Scroll ahead freely and tap *Return to
   audio* whenever you want to snap back.
 - **Flexible pacing (0.8×–1.5×).** Slow down narration when reading in a second language, or speed up familiar prose.
@@ -194,6 +198,10 @@ Read the full privacy policy in [`PRIVACY.md`](PRIVACY.md).
 
 In the spirit of Hemingway's *The Old Man and the Sea*: **Prosona is the fishing rod, you bring the bait, and the catch
 is yours.**
+
+The name follows the same idea. *Prose* is the book you bring; *sona*, after the Latin *sonare* (to sound), is the voice
+the rod can add when you ask for it; and *persona*, the Latin word for the mask an actor spoke through, is the cast that
+lets each character speak for themselves. The tool stays in the background; what you take from the book is yours.
 
 <p align="center">
   <picture>

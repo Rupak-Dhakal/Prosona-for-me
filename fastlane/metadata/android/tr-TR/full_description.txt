@@ -1,4 +1,4 @@
-Prosona, gözlerinizi dinlendirmek ya da yolda dinlemek istediğinizde isteğe bağlı cihaz içi nöral seslerle desteklenen, önce okumayı öne alan sakin bir Android EPUB okuyucudur. Sıfır ağ izni ve sıfır ek depolama izniyle %100 çevrimdışı çalışır.
+Prosona, okumayı öne alan sakin bir Android EPUB okuyucudur. Görsel rahatlık, az görme ya da disleksiyle okurken destek veya yolda eller serbest dinleme için isteğe bağlı, cihaz içi nöral sesler sunar. Sıfır ağ izni ve sıfır ek depolama izniyle %100 çevrimdışı çalışır.
 
 Kendi EPUB kitaplarınızı ekleyin (Prosona içinde hazır kitap bulunmaz) ve kendi hızınızda okuyun. Bir ses paketi eklerseniz Prosona, cümle bazlı canlı vurgu senkronizasyonuyla sesli de okuyabilir.
 

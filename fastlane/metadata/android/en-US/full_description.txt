@@ -1,4 +1,4 @@
-Prosona is a calm, reading-first EPUB reader for Android, with optional on-device neural voices when you want to rest your eyes or listen on the move. It works 100% offline: zero network permissions, zero telemetry, and zero cloud dependencies.
+Prosona is a calm, reading-first EPUB reader for Android, with optional on-device neural voices whenever listening helps: for visual comfort, for reading with low vision or dyslexia, or for hands-free listening on the move. It works 100% offline: zero network permissions, zero telemetry, and zero cloud dependencies.
 
 Bring your own EPUB files (Prosona does not include preloaded books) and read at your own pace. If you add a voice package, Prosona can read aloud with sentence-level synchronized highlighting.
 

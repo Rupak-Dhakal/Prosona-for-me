@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-tr-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-tr-light.svg">
-    <img alt="Prosona: isteğe bağlı çevrimdışı nöral seslere sahip sakin EPUB okuyucu. Gözlerinizle okuyun. İsterseniz doğal, çevrimdışı seslerle dinleyin. İnternet gerekmez." src="docs/assets/banner-tr-light.svg" width="100%">
+    <img alt="Prosona: isteğe bağlı çevrimdışı nöral seslere sahip sakin EPUB okuyucu. Kendi ritminizde okuyun. Dilediğinizde doğal, çevrimdışı sesler ekleyin. İnternet gerekmez." src="docs/assets/banner-tr-light.svg" width="100%">
   </picture>
 </p>
 
@@ -25,10 +25,12 @@
 
 ---
 
-**Prosona**, önce okumayı öne alan sakin kimliğiyle ücretsiz, açık kaynak bir **Android EPUB okuyucusudur**: sayfa
-her zaman önce gelir, sessiz ve dikkat dağıtmayan bir okuma sunar. Gözlerinizi dinlendirmek, hareket hâlindeyken
-okumaya devam etmek ya da Türkçe ve İngilizce metinleri sesli takip etmek istediğinizde **isteğe bağlı, cihaz üzerinde
-çalışan nöral seslendirme** ile okumayı güçlendirir. Hesap yok, reklam yok ve internet gerekmez.
+**Prosona**, okumayı öne alan sakin kimliğiyle ücretsiz, açık kaynak bir **Android EPUB okuyucusudur**. Adı, ne
+yaptığını anlatır: **prose** (İngilizcede düzyazı), sessiz ve dikkat dağıtmayan bir sayfada okuma; **sona**,
+cihazınızda üretilen isteğe bağlı nöral ses; **persona** ise bir oyunda ya da romanda her karaktere kendi sesini
+verebilen çevrimdışı kadro. Sayfa her zaman önce gelir; dinleme ise ihtiyaç duyduğunuz her an hazırdır: görsel rahatlık
+için, az görme ya da disleksiyle okurken destek olarak, hareket hâlindeyken eller serbest dinlemek ya da Türkçe ve
+İngilizce metinleri sesli takip etmek için. Hesap yok, reklam yok ve internet gerekmez.
 
 <table align="center">
   <tr>
@@ -120,12 +122,12 @@ okumaya devam etmek ya da Türkçe ve İngilizce metinleri sesli takip etmek ist
 > fark ettim."*\
 > — Mary Shelley, *Frankenstein* (12. Bölüm; serbest çeviri)
 
-Prosona'da ses, okumanın yerini almak için değil, onu desteklemek için vardır. Uzun ekran okumalarında gözleriniz
-yorulduğunda, yürürken ya da yolculukta okumayı sürdürmek istediğinizde veya yabancı dilde eşzamanlı takip yaparak
-anlamayı güçlendirmek için tek dokunuşla devreye girer.
+Prosona'da ses, okumanın yerini almak için değil, onu desteklemek için vardır. Okuma ile dinleme arasında zahmetsizce
+geçiş yapın: ekrana ara verin, az görme ya da disleksi için metni bir sesle destekleyin, yürürken ya da yolculukta
+kitabınızı sürdürün veya eşzamanlı takiple odağınızı ve yabancı dildeki anlamanızı güçlendirin.
 
 - **Eşzamanlı cümle vurgusu.** Vurgulanan cümle, onu gerçekten duyduğunuz anda ilerler (Bluetooth gecikmesi dâhil);
-  gözünüz ve kulağınız her zaman birlikte kalır.
+  metin ve ses her zaman eşzamanlı kalır.
 - **Herhangi bir cümleye uzun basın** ve *Buradan dinle*'yi seçerek oradan dinlemeye başlayın. Sayfayı kaydırıp
   uzaklaşırsanız *Sese dön* sizi anında geri getirir.
 - **Esnek okuma hızı (0.8×–1.5×).** Yeni öğrendiğiniz bir dilde yavaşlatın ya da akıcı metinlerde hızlandırın.
@@ -197,6 +199,11 @@ Gizlilik politikasının tamamı [`PRIVACY.md`](PRIVACY.md) dosyasındadır (İn
 ## Prosona'nın arkasındaki fikir
 
 Hemingway'in *Yaşlı Adam ve Deniz*'inin ruhuyla: **Prosona oltadır, yemi siz getirirsiniz, av da sizindir.**
+
+Ad da aynı fikirden doğdu. *Prose* (düzyazı) sizin getirdiğiniz kitaptır; Latince *sonare*'den (ses vermek) esinlenen
+*sona*, oltanın siz istediğinizde ekleyebildiği sestir; Latincede oyuncunun sahnede taktığı maske anlamına gelen
+*persona* ise her karakterin kendi sesiyle konuşmasını sağlayan kadrodur. Araç geri planda kalır; kitaptan aldığınız
+anlam ise sizindir.
 
 <p align="center">
   <picture>
