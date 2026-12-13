@@ -1,0 +1,1 @@
+F-Droid için kaynaktan yerel derleme betikleri eklendi (ONNX Runtime, sherpa-onnx ve piper-phonemize sabitlenmiş kaynaklardan derlenir) ve mağaza metaverileri güncellendi.

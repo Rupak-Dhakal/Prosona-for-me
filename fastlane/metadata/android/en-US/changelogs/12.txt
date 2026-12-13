@@ -1,0 +1,1 @@
+Add from-source native build scripts for F-Droid (ONNX Runtime, sherpa-onnx and piper-phonemize built from pinned upstream sources) and update store metadata.

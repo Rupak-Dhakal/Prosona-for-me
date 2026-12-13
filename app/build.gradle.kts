@@ -19,8 +19,8 @@ android {
         applicationId = "app.prosona"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.5.4"
+        versionCode = 12
+        versionName = "1.5.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += "arm64-v8a" }
     }

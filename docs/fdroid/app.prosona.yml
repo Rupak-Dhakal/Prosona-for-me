@@ -1,17 +1,7 @@
-# fdroiddata recipe for Prosona (metadata/app.prosona.yml). Draft kept in this repo; submit a copy to
-# https://gitlab.com/fdroid/fdroiddata once .github/workflows/fdroid-source-build.yml is green on the tagged commit.
-#
-# Everything native is built from source: prebuild deletes app/libs/*.aar and fetches pinned sources (onnxruntime
-# 1.28.2, sherpa-onnx 2.0.3, piper-phonemize 1.6.1 + espeak-ng, their CMake dependencies) into third_party_src/,
-# stripped of every binary before `fdroid scanner` runs; build compiles arm64-v8a libraries with the NDK below and
-# repackages the two AARs under their original names, then gradle builds the app unchanged.
-#
-# Before submitting: set versionName/versionCode/commit to the release tag cut after CI verification (the build block
-# below still names v1.5.4/11 only as a placeholder: that tag predates scripts/fdroid-*.sh).
-
 Categories:
   - Reading
 License: GPL-3.0-or-later
+AuthorName: Emir Can
 SourceCode: https://github.com/order-afk/Prosona
 IssueTracker: https://github.com/order-afk/Prosona/issues
 Changelog: https://github.com/order-afk/Prosona/releases
@@ -22,9 +12,9 @@ RepoType: git
 Repo: https://github.com/order-afk/Prosona.git
 
 Builds:
-  - versionName: 1.5.4
-    versionCode: 11
-    commit: v1.5.4
+  - versionName: 1.5.5
+    versionCode: 12
+    commit: v1.5.5
     subdir: app
     sudo:
       - apt-get update
@@ -39,5 +29,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.5.4
-CurrentVersionCode: 11
+CurrentVersion: 1.5.5
+CurrentVersionCode: 12

@@ -1,1 +1,1 @@
-Sakin, çevrimdışı EPUB okuyucu; isteğe bağlı cihaz içi nöral sesler.
+Sakin, çevrimdışı EPUB okuyucu; isteğe bağlı cihaz içi nöral sesler

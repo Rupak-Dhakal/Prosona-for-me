@@ -1,1 +1,1 @@
-Calm, offline EPUB reader with optional on-device neural voices.
+Calm, offline EPUB reader with optional on-device neural voices
