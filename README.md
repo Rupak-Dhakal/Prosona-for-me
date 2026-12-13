@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg">
-    <img alt="Prosona: calm EPUB reader with optional offline neural voices. Read at your own pace. Add natural offline voices whenever you want. Zero internet." src="docs/assets/banner-light.svg" width="100%">
+    <img alt="Prosona: calm EPUB and PDF reader with optional offline neural voices. Read at your own pace. Add natural offline voices whenever you want. Zero internet." src="docs/assets/banner-light.svg" width="100%">
   </picture>
 </p>
 
@@ -25,7 +25,7 @@
 
 ---
 
-**Prosona** is a free, open-source **Android EPUB reader** with a calm, reading-first identity. Its name says what it
+**Prosona** is a free, open-source **Android EPUB & PDF reader** with a calm, reading-first identity. Its name says what it
 does: **prose** on a quiet, distraction-free page; **sona**, optional neural sound made on your device; and **persona**,
 an offline cast that can give each character in a play or novel a voice of its own. The page always comes first, and
 listening is there whenever it helps: for visual comfort, for reading with low vision or dyslexia, for hands-free
@@ -60,7 +60,7 @@ required.
 
 > [!NOTE]
 > **Standalone reader, not a bookstore or screen reader.** Prosona includes no preloaded books and sells none—you
-> open your own DRM-free EPUB files (see [free public-domain libraries below](#install-and-get-started)). Voice
+> open your own DRM-free EPUB and text-based PDF files (see [free public-domain libraries below](#install-and-get-started)). Voice
 > models are completely optional; you can use Prosona purely as an e-reader without installing any audio package.
 
 ---
@@ -77,7 +77,7 @@ required.
    installs next to Dinle instead of updating it. In Dinle, export a backup (**Settings → General → Backup and
    restore**), then restore that `.dinle.json` or `.dinle.zip` in Prosona; once everything is there, you can uninstall
    Dinle.
-2. **Open your first book.** Tap **Add book** and select any DRM-free `.epub` file on your device—reading works
+2. **Open your first book.** Tap **Add book** and select any DRM-free `.epub` or text-based `.pdf` file on your device—reading works
    immediately with no extra setup.
    *Need a book to try right away?* Free, legal, DRM-free classics in EPUB format are available from:
    - [Standard Ebooks](https://standardebooks.org) — carefully typeset public-domain literature in English
@@ -111,7 +111,7 @@ required.
 - **In-reader brightness control.** One tap on the sun icon switches between automatic and manual brightness; manual
   goes down to 1 % for night reading, and light and dark themes remember their own level—without ever asking for
   system settings permissions.
-- **Structured navigation.** Expandable EPUB tables of contents, offline full-text search (with Turkish `İ/i`, `I/ı`
+- **Structured navigation.** Expandable EPUB tables of contents and PDF outlines (or 15-page sections), offline full-text search (with Turkish `İ/i`, `I/ı`
   folding, so `isik` also finds `ışık`), bookmarks, and annotated quotes.
 
 ### Listening as an enhancer & accessibility layer
@@ -156,7 +156,7 @@ age. You remain in control: lock any voice, merge aliases, or skip spoken charac
 - **Organized shelves.** Cover or spine views, *Reading / Up Next / Finished* filters, and custom shelves.
 - **Reading & listening Journal.** Daily minutes, gentle goals, and activity history kept strictly on your device.
 - **Portable notes.** Export bookmarks and annotated quotes as plain text or Markdown anytime.
-- **Local backups you control.** Export everything as `.prosona.json` (or `.prosona.zip` including your EPUBs).
+- **Local backups you control.** Export everything as `.prosona.json` (or `.prosona.zip` including your EPUB and PDF files).
   Restoring merges safely in a single transaction and never deletes existing data; Dinle's `.dinle.*` backups restore
   too.
 
@@ -169,7 +169,7 @@ Prosona's privacy does not rely on a toggle or a promise—it is enforced by And
 - **Cannot access the internet.** The app does not declare the `INTERNET` permission, and Media3's
   `ACCESS_NETWORK_STATE` permission is explicitly stripped at build time. The operating system blocks any network
   activity.
-- **No broad file access.** Prosona never requests storage permissions. Every EPUB, font, voice pack, or backup is
+- **No broad file access.** Prosona never requests storage permissions. Every EPUB, PDF, font, voice pack, or backup is
   opened strictly through Android's system file picker (Storage Access Framework), so the app only sees the exact file
   you pick.
 - **No trackers, ads, or Play telemetry.** Zero analytics or crash-reporting SDKs, Google Play's `dependenciesInfo`
@@ -227,7 +227,7 @@ lets each character speak for themselves. The tool stays in the background; what
 
 The codebase is split into two modules:
 
-- **`:core`** is pure Kotlin on the JVM with zero `android.*` dependencies. It parses EPUB XHTML with preserved
+- **`:core`** is pure Kotlin on the JVM with zero `android.*` dependencies. It cleans text-based PDFs (de-hyphenation, headers/footers, outlines) and parses EPUB XHTML with preserved
   `<br/>` line breaks (`XhtmlBlockExtractor`), cleans and segments text deterministically (`TextCleaner`,
   `Segmenter`), prepares speech (`SpeechNormalizer`, `PronunciationReplacer`), detects speakers (`BookCastAnalyzer`,
   `VoiceCastAssigner`), performs offline search (`BookTextSearcher`), and implements the zero-dependency backup codec
@@ -290,13 +290,13 @@ when the phone is warm.
 
 - **`.prosona.json`** (default): library metadata, reading positions, shelves and statuses, Journal history, bookmarks
   and quotes, pronunciation rules, voice-cast locks/merges, and app/reader preferences. Books are matched across
-  devices by the SHA-256 hash of their EPUB file.
-- **`.prosona.zip`** (optional, *Include EPUB files*): everything above plus the EPUB files and your custom fonts
+  devices by the SHA-256 hash of their EPUB or PDF file.
+- **`.prosona.zip`** (optional, *Include book files*): everything above plus the EPUB/PDF files and your custom fonts
   (stored without recompression). Voice packages are never included.
 - **Merge-first, never destructive.** A preview displays file contents before writing. Newer records win and
   duplicates are recognised, all inside a single Room transaction that rolls back atomically on error.
 - **EPUB pending.** Restoring a `.prosona.json` on a fresh phone shows each book with its saved progress and an *EPUB
-  pending* badge; importing the same EPUB later reconnects all data in place by hash.
+  pending* badge; importing the same EPUB or PDF later reconnects all data in place by hash.
 - **Backups from Dinle.** A `.dinle.json` or `.dinle.zip` made by Dinle (v1.5.3 and earlier) uses the same format and
   restores as it is. Restore tells JSON from ZIP by the file's first bytes, never by its name.
 
