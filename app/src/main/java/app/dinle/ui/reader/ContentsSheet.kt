@@ -325,7 +325,8 @@ private fun SavedList(
                 )
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(
-                        item.sentenceText,
+                        // v1.5.3: a verse sentence keeps its <br> breaks; a two-line preview reads them as spaces.
+                        oneLine(item.sentenceText),
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

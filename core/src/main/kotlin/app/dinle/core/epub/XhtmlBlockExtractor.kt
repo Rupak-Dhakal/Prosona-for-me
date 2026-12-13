@@ -1,11 +1,10 @@
 package app.dinle.core.epub
 
 import app.dinle.core.model.BlockKind
-import app.dinle.core.text.TextCleaner
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
 
-/** One cleaned, non-empty block of display text. */
+/** One cleaned, non-empty block of display text. v1.5.3: a `<br>` inside it is a '\n' (see [LineBreaks]). */
 data class RawBlock(val kind: BlockKind, val text: String)
 
 /** XHTML → display blocks (§3.2). Only text survives: no CSS, images or tables layout (Phase 2 non-goals). */
@@ -58,14 +57,14 @@ object XhtmlBlockExtractor {
      */
     private fun walk(container: Element, kind: BlockKind, out: MutableList<RawBlock>, sink: AnchorSink?) {
         sink?.enter(container)
-        val buffer = StringBuilder()
+        val buffer = InlineBuffer()
         fun flush() {
-            val text = TextCleaner.clean(buffer.toString())
+            val text = buffer.cleaned()
             if (text.isNotEmpty()) {
                 out += RawBlock(kind, text)
                 sink?.emitted(out.size - 1)
             }
-            buffer.setLength(0)
+            buffer.clear()
         }
         for (node in container.childNodes()) {
             when (node) {
@@ -84,10 +83,10 @@ object XhtmlBlockExtractor {
         flush()
     }
 
-    private fun appendInline(el: Element, buffer: StringBuilder, sink: AnchorSink?) {
+    private fun appendInline(el: Element, buffer: InlineBuffer, sink: AnchorSink?) {
         sink?.enter(el)
         if (el.name() == "br") {
-            buffer.append(' ')
+            buffer.lineBreak()
             return
         }
         for (node in el.childNodes()) {
@@ -116,6 +115,31 @@ object XhtmlBlockExtractor {
     }
 
     private fun Element.name(): String = localName.lowercase()
+
+    /**
+     * One block's inline text as it is walked, with where its `<br>` elements fell. Each `<br>` is still written as
+     * the one space it was up to v1.5.2, so [cleaned] can keep every offset ([LineBreaks]).
+     */
+    private class InlineBuffer {
+        private val text = StringBuilder()
+        private val breaks = ArrayList<Int>()
+
+        fun append(s: String) {
+            text.append(s)
+        }
+
+        fun lineBreak() {
+            breaks += text.length
+            text.append(' ')
+        }
+
+        fun cleaned(): String = LineBreaks.clean(text.toString(), breaks)
+
+        fun clear() {
+            text.setLength(0)
+            breaks.clear()
+        }
+    }
 
     /**
      * Ids wait in [pending] until the walk emits its next block: an element entered before (or while) a block's

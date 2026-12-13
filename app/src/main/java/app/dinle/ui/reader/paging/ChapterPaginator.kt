@@ -98,11 +98,15 @@ class ChapterPaginator(private val measurer: BlockMeasurer) {
                     hasContent = true
                     return true
                 }
-                newPage(cut)
-                s = cut
+                // v1.5.3: a cut on a <br>'s '\n' moves past it, so the next page never opens on an empty line.
+                val next = pastLineBreak(cut)
+                newPage(next)
+                s = next
             }
             return true
         }
+
+        private fun pastLineBreak(cut: Int): Int = if (cut < text.length && text[cut] == '\n') cut + 1 else cut
 
         /**
          * The longest fragment `text[s, s + lineStart(k))` that, measured alone, fits under [limit]; backs off one line
@@ -117,7 +121,8 @@ class ChapterPaginator(private val measurer: BlockMeasurer) {
             while (k >= 1) {
                 val cut = wordSafe(s, s + m.lineStart(k))
                 if (cut > s) {
-                    val fragment = measurer.measure(text.substring(s, cut), kind, width)
+                    // Measured as drawn: without the '\n' a line start after a <br> leaves at the cut (drawnEnd).
+                    val fragment = measurer.measure(text.substring(s, drawnEnd(text, s, cut)), kind, width)
                     if (fragment.height <= limit) return cut
                 }
                 k = if (attempt < LINEAR_REFITS) k - 1 else k / 2

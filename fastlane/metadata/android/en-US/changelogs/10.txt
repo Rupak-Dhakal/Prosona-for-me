@@ -1,0 +1,2 @@
+- Line breaks (<br/>) in EPUB text are kept: cast lists (Dramatis Personæ), speaker cues and the speech under them, and lines of poetry now show on their own lines instead of running together.
+- Reading positions, bookmarks, quotes and voice casts from earlier versions stay exactly where they were.

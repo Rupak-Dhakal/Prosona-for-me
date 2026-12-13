@@ -240,7 +240,7 @@ Kod iki modüle ayrılır:
 | ABI · APK boyutu | arm64-v8a · yaklaşık 38 MB (yayın derlemesi, R8 açık) |
 | Veritabanı | Room, şema sürümü 5 (ses kadrolarını ekler) |
 | Metin hattı | `TEXT_PIPELINE_VERSION` 1 |
-| Birim testleri | 1.273 test geçiyor: `:core` içinde 436, `:app` içinde 837 |
+| Birim testleri | 1.290 test geçiyor: `:core` içinde 449, `:app` içinde 841 |
 | Lint | 0 hata |
 | Yerel kütüphaneler | 16 KB sayfa hizalı (`zipalign -c -P 16`) |
 | Konuşma altyapısı | sherpa-onnx 2.0.3 ve piper-phonemize 1.6.1, depoya eklenmiş AAR'lar |
@@ -311,7 +311,7 @@ ya da `sdk.dir=/path/to/android-sdk` satırını içeren bir `local.properties` 
 `gradle/libs.versions.toml` içinde sabitlenmiştir; aynı commit, aynı uygulamayı derler.
 
 ```bash
-# Birim testleri: toplam 1.273; :core içinde 436, :app içinde 837
+# Birim testleri: toplam 1.290; :core içinde 449, :app içinde 841
 ./gradlew :core:test :app:testDebugUnitTest
 
 # Lint

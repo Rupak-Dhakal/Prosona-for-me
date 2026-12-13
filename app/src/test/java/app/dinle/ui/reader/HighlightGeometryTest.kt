@@ -37,6 +37,15 @@ class HighlightGeometryTest {
         assertEquals(listOf(HighlightRect(0f, 30f, 100f, 60f)), highlightRects(10..19, g, 0f, 0f))
     }
 
+    @Test fun aSentenceOverAVerseLineBreakIsHighlightedOnBothLinesButNotOnTheBreak() {
+        // v1.5.3 "cold,\nAnd I am": line 0 is 9 chars then the '\n' at 9 (not visible), line 1 starts at 10.
+        val verse = FakeGeometry(listOf(9, 20, 30))
+        assertEquals(
+            listOf(HighlightRect(0f, 0f, 90f, 30f), HighlightRect(0f, 30f, 90f, 60f)),
+            highlightRects(0..18, verse, 0f, 0f),
+        )
+    }
+
     @Test fun emptyRangeGivesNoRects() {
         assertTrue(highlightRects(IntRange.EMPTY, g, 2f, 1f).isEmpty())
         assertTrue(highlightRects(5..4, g, 2f, 1f).isEmpty())

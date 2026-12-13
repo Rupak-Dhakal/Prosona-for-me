@@ -9,7 +9,8 @@ import org.junit.Assert.assertTrue
 /**
  * A fixed grid: every char is [charWidthPx] wide, every line [lineHeightPx] tall (HEADING lines
  * [headingLineHeightPx]). Lines break greedily after a space (the space hangs at the line end); a word longer than a
- * line is cut at the line width. Counts calls and measured chars so tests can check the paginator's cost.
+ * line is cut at the line width; a '\n' always breaks. Counts calls and measured chars so tests can check the
+ * paginator's cost.
  */
 open class FakeMeasurer(
     private val charWidthPx: Int = 10,
@@ -31,18 +32,33 @@ open class FakeMeasurer(
     /** Extra px added below the last line; lets a subclass make substrings break differently. */
     protected open fun extraHeight(text: String): Float = 0f
 
+    /**
+     * A '\n' ends its line and the next line starts after it, so a trailing '\n' opens an empty last line (as a
+     * Compose layout does); each hard line wraps on its own.
+     */
     private fun lineStarts(text: String, charsPerLine: Int): IntArray {
         val starts = ArrayList<Int>()
-        starts += 0
-        var pos = 0
+        var from = 0
+        while (true) {
+            val newline = text.indexOf('\n', from)
+            wrap(text, from, if (newline < 0) text.length else newline, charsPerLine, starts)
+            if (newline < 0) break
+            from = newline + 1
+        }
+        return starts.toIntArray()
+    }
+
+    private fun wrap(text: String, from: Int, end: Int, charsPerLine: Int, starts: MutableList<Int>) {
+        starts += from
+        var pos = from
         // Trailing spaces hang past the line end (as in a real layout), so they never open an empty last line.
-        val visibleEnd = text.trimEnd(' ').length
+        var visibleEnd = end
+        while (visibleEnd > from && text[visibleEnd - 1] == ' ') visibleEnd--
         while (visibleEnd - pos > charsPerLine) {
             val space = text.lastIndexOf(' ', pos + charsPerLine)
             pos = if (space > pos) space + 1 else pos + charsPerLine
             starts += pos
         }
-        return starts.toIntArray()
     }
 }
 
