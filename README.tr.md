@@ -17,52 +17,180 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/order-afk/dinle/releases"><b>İndir</b></a>
-  &nbsp;·&nbsp; <a href="#üç-adımda-başlayın">Başlarken</a>
-  &nbsp;·&nbsp; <a href="#gizlilik-ve-izinler">Gizlilik</a>
+  <a href="https://github.com/order-afk/Dinle/releases/latest"><b>Android APK İndir</b></a>
+  &nbsp;·&nbsp; <a href="#kurulum-ve-başlangıç">Kurulum ve başlangıç</a>
+  &nbsp;·&nbsp; <a href="#gizlilik-ve-güvenlik">Gizlilik ve güvenlik</a>
   &nbsp;·&nbsp; <a href="#kaputun-altında">Kaputun altında</a>
 </p>
 
 ---
 
-## Bir dakikada
+**Dinle**, sakin ve dikkat dağıtmayan bir okuma deneyimi için geliştirilmiş ücretsiz, açık kaynak bir **Android EPUB
+okuyucusudur**. Gözlerinizi dinlendirmek, hareket hâlindeyken okumaya devam etmek ya da Türkçe ve İngilizce metinleri
+sesli takip etmek istediğinizde **isteğe bağlı, cihaz üzerinde çalışan nöral seslendirme** ile okumayı güçlendirir.
+Hesap yok, reklam yok ve internet gerekmez.
 
-**Dinle**, adından da anlaşılacağı gibi, EPUB kitapları hem okumak hem de dinlemek için yapılmış ücretsiz bir Android
-uygulamasıdır. Bir kitap açın ve herhangi bir e-okuyucudaki gibi okuyun ya da oynat düğmesine basın: doğal bir ses
-kitabı yüksek sesle okurken, duyduğunuz cümle sayfada vurgulanır. Sesler doğrudan telefonunuzda çalışır; bu yüzden
-her şey uçak modunda da çalışır, Türkçede de İngilizcede de.
-
-> [!IMPORTANT]
-> **İçinde kitap var mı? Ekranımı mı okuyor?** Hayır ve hayır.
-> Dinle kitap içermez, kitap da satmaz. Kendi DRM'siz EPUB dosyalarınızı siz getirirsiniz; örneğin Project
-> Gutenberg'deki ücretsiz klasikler. TalkBack gibi bir ekran okuyucu da değildir: yalnızca içinde açtığınız kitabı
-> sesli okur.
-
-<table>
+<table align="center">
   <tr>
-    <th width="50%">Dinle nedir?</th>
-    <th width="50%">Dinle ne değildir?</th>
-  </tr>
-  <tr>
-    <td valign="top">
-      ✅ sayfa ya da kaydırma düzeni, fontları ve temalarıyla bir EPUB okuyucu<br>
-      ✅ sesleri telefonda çalışan bir sesli kitap oynatıcı<br>
-      ✅ eşzamanlı: duyduğunuz cümle vurgulanır<br>
-      ✅ özgür ve açık kaynak (GPL v3); reklam da hesap da yok<br>
-      ✅ tasarımı gereği çevrimdışı: uygulamanın internet izni yok
-    </td>
-    <td valign="top">
-      ❌ bir kitapçı ya da kitap aboneliği: içinde kitap yoktur<br>
-      ❌ bir ekran okuyucu: başka uygulamaları ya da ekranınızı okumaz<br>
-      ❌ bir bulut hizmeti: hiçbir şey yüklenmez, hiçbir şey eşitlenmez<br>
-      ❌ bir DRM kırıcı: korumalı mağaza kitapları açılmaz<br>
-      ❌ önceden kaydedilmiş bir sesli kitap: ses, siz dinlerken üretilir
-    </td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-paper.png" width="260" alt="Kâğıt temasında okuyucu: Literata ile Frankenstein'dan bir bölüm, okunan cümle vurgulu, sayfa satırı ve dinleme çubuğu"><br><sub><b>Okuyucu · Kâğıt</b><br>Literata, eşzamanlı vurgu, sayfa kaydırıcısı</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library.png" width="260" alt="Kitaplık sekmesi: durum filtreleri, Kitap ekle düğmesi ve mini oynatıcıyla kitap kapakları"><br><sub><b>Kitaplık</b><br>Kapaklar, raflar, durum filtreleri, mini oynatıcı</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast.png" width="260" alt="Hamlet için ses kadrosu: Çok sesli, Tek ses ve Varsayılan seçenekleri, Konuşmacı adlarını okuma ayarı ve cinsiyet, yaş ve konuşma sayısı rozetleriyle her biri kendi sesine sahip karakterler"><br><sub><b>Ses kadrosu (isteğe bağlı)</b><br>Oyunlar ve romanlar için çevrimdışı çok sesli okuma</sub></td>
   </tr>
 </table>
 
-Bunu, Hemingway'in *Yaşlı Adam ve Deniz*'inin ruhuyla bir balık avı gibi düşünün: **Dinle oltadır, yemi siz
-getirirsiniz, av da sizindir.**
+<details>
+<summary><b>Diğer ekran görüntüleri (6 görünüm daha)</b></summary>
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/01-now.png" width="260" alt="Şimdi sekmesi: Hamlet için kalan süreyle Dinlemeye devam edin kartı, hedefe ulaşmış Bugün halkası ve Masanızda bölümü"><br><sub><b>Şimdi</b><br>Okumaya ve dinlemeye devam edin, günlük hedef</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/05-reader-black.png" width="260" alt="Siyah temada okuyucu: Dorian Gray'den bir bölüm, okunan cümle vurgulu, güneş düğmesi Otomatik konumunda olan parlaklık şeridi ve sayfa satırı"><br><sub><b>Okuyucu · Siyah</b><br>Gerçek siyah, %1 parlaklık şeridi, Otomatik güneş</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/06-contents.png" width="260" alt="Hamlet için İçindekiler paneli: oyunun açılıp kapanan içindekiler ağacı üzerinde Bölümler, Yer İmleri ve Alıntılar sekmeleri"><br><sub><b>İçindekiler</b><br>Açılır bölümler, Yer İmleri, Alıntılar</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/08-listening.png" width="260" alt="Dinleme paneli: Kalite ya da Eko, ses seçici, Çok sesli ya da Tek ses, 33 karakterlik ses kadrosu, hız ve uyku zamanlayıcısı"><br><sub><b>Dinleme</b><br>Kalite ya da Eko, sesler, hız, uyku zamanlayıcısı</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/09-quotes.png" width="260" alt="Yer İmleri ve Alıntılar: Frankenstein, Moby-Dick ve Hamlet'ten, her biri notlu ve kayıt tarihli alıntılar"><br><sub><b>Yer İmleri ve Alıntılar</b><br>Kendi notlarınızla saklanan pasajlar</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/03-journal.png" width="260" alt="Günlük sekmesi: şu anki ve en uzun seri, dinleme ve okuma süresi, günlük hedef, Yer İmleri ve Alıntılar ile Aralık ayının etkinlik takvimi"><br><sub><b>Günlük</b><br>Okuma ve dinleme süresi, seriler, takvim</sub></td>
+  </tr>
+</table>
+
+</details>
+
+> [!NOTE]
+> **Bağımsız bir okuyucudur; kitap mağazası ya da ekran okuyucu değildir.** Dinle hazır kitap içermez ve kitap satmaz;
+> kendi DRM'siz EPUB dosyalarınızı açar (hemen denemek için [aşağıdaki ücretsiz kamu malı kütüphanelere](#kurulum-ve-başlangıç)
+> bakabilirsiniz). Ses paketleri tamamen isteğe bağlıdır; hiçbir ses paketi kurmadan da uygulamayı yalnızca e-okuyucu
+> olarak kullanabilirsiniz.
+
+---
+
+## Kurulum ve başlangıç
+
+1. **Android uygulamasını kurun.** [Son sürüm sayfasından](https://github.com/order-afk/Dinle/releases/latest)
+   `dinle-*-release.apk` dosyasını indirin (~38 MB; 64 bit ARM işlemcili Android 8.0 ve üstü cihazlar için). İndirdiğiniz
+   APK dosyasına dokunup kurun.
+   *Dinle, Google Play yerine doğrudan GitHub üzerinden dağıtıldığı için Android kurulum sırasında bir kez standart
+   "Bilinmeyen uygulamaları yükle" onayını gösterir. Her sürümde doğrulama için `.sha256` özeti birlikte paylaşılır.*
+2. **İlk kitabınızı açın.** **Kitap ekle**'ye dokunup cihazınızdaki herhangi bir DRM'siz `.epub` dosyasını seçin;
+   ek kurulum gerekmeden hemen okumaya başlayabilirsiniz.
+   *Hemen denemek için elinizde EPUB yok mu?* Ücretsiz, yasal ve DRM'siz klasiklere ulaşabileceğiniz güvenilir adresler:
+   - [Standard Ebooks](https://standardebooks.org) — özenle dizilmiş ücretsiz İngilizce klasikler
+   - [Project Gutenberg](https://www.gutenberg.org) — 70.000+ ücretsiz kamu malı kitap (EPUB3 biçimini seçin)
+   - [Vikikaynak](https://tr.wikisource.org) — EPUB olarak indirilebilen Türkçe ve çok dilli edebiyat eserleri
+3. ***(İsteğe bağlı)* Dinlemek için çevrimdışı ses ekleyin.** Dinle'nin kitapları sesli okumasını isterseniz
+   **Ayarlar → Ses paketlerini yönet → İndirme sayfasını aç** yolunu izleyin. Tarayıcınızda açılan
+   [sherpa-onnx ses modelleri](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) sayfasından bir paket
+   indirip Dinle'de **Ses ekle**'ye dokunun:
+   - **Kalite:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (Türkçe ve İngilizce, 10 doğal ses)
+   - **Eko:** daha hafif bir Piper sesi, örneğin `vits-piper-tr_TR-fettah-medium.tar.bz2` (Türkçe) ya da bir
+     `vits-piper-en_*` sesi (İngilizce)
+
+   *İnternet gerektiren tek adım budur ve bağlantıyı kuran Dinle değil, tarayıcınızdır.*
+
+---
+
+## Önce okuma, dilediğinizde dinleme
+
+### Sade ve odaklanmış okuma
+
+- **Sayfa ya da kaydırma, tek ince sayfa satırı.** Sayfaları yatay çevirin ya da dikey kaydırın. İki kip de altta aynı
+  kompakt satırı paylaşır (`‹ 12 ───●─── 42 / 158`): atlamak için sürükleyin, sayfaya gitmek için sayaca dokunun,
+  kaldığınız yere dönmek için `‹ 12`'ye dokunun.
+- **Tipografi ve erişilebilirlik.** Aralarında Literata, Merriweather, **Atkinson Hyperlegible Next** ve
+  **OpenDyslexic**'in bulunduğu on dört yerleşik okuma fontu, kendi `.ttf` / `.otf` fontlarınızı ekleme desteği (her
+  biri en fazla 15 MB), ayarlanabilir punto ve satır aralığı; oyunlar, oyuncu listeleri ve şiirler için korunan satır
+  sonları.
+- **Uygulama ve okuyucu temaları.** Uygulama teması telefonunuzu izleyebilir ya da onu kendiniz seçebilirsiniz
+  (**Sistem, Kâğıt, Gece, AMOLED**); okuyucu için beş temadan birini kullanın (**Otomatik, Kâğıt, Sepya, Gece,
+  Siyah**). AMOLED ve Siyah, OLED ekranlar için gerçek siyahtır.
+- **Okuyucu içi parlaklık denetimi.** Güneş simgesine tek dokunuşla otomatik ve elle parlaklık arasında geçin; elle
+  ayar gece okumaları için %1'e kadar iner, açık ve koyu temalar kendi düzeylerini ayrı hatırlar. Sistem ayarlarını
+  değiştirme izni hiçbir zaman istenmez.
+- **Yapılandırılmış gezinme.** Açılır kapanır EPUB içindekiler ağacı, Türkçe `İ/i` ve `I/ı` farkını gözetmeyen
+  çevrimdışı kitap içi arama (`isik` yazınca `ışık` da bulunur), yer imleri ve notlu alıntılar.
+
+### Bir okuma destekleyicisi ve erişilebilirlik katmanı olarak dinleme
+
+> *"Bu insanların, deneyimlerini ve duygularını birbirlerine anlamlı seslerle aktarmanın bir yolunu bildiklerini
+> fark ettim."*\
+> — Mary Shelley, *Frankenstein* (12. Bölüm; serbest çeviri)
+
+Dinle'de ses, okumanın yerini almak için değil, onu desteklemek için vardır. Uzun ekran okumalarında gözleriniz
+yorulduğunda, yürürken ya da yolculukta okumayı sürdürmek istediğinizde veya yabancı dilde eşzamanlı takip yaparak
+anlamayı güçlendirmek için tek dokunuşla devreye girer.
+
+- **Eşzamanlı cümle vurgusu.** Vurgulanan cümle, onu gerçekten duyduğunuz anda ilerler (Bluetooth gecikmesi dâhil);
+  gözünüz ve kulağınız her zaman birlikte kalır.
+- **Herhangi bir cümleye uzun basın** ve *Buradan dinle*'yi seçerek oradan dinlemeye başlayın. Sayfayı kaydırıp
+  uzaklaşırsanız *Sese dön* sizi anında geri getirir.
+- **Esnek okuma hızı (0.8×–1.5×).** Yeni öğrendiğiniz bir dilde yavaşlatın ya da akıcı metinlerde hızlandırın.
+- **Türkçe ve İngilizce özeni.** Kısaltmalar, Türkçe sayılar ve bağlamsal Romen rakamları doğal biçimde okunur; genel
+  veya kitaba özel telaffuz sözlüğü ile başlangıç paketleri eklenir.
+- **Eller serbest denetim.** Oynatmayı Bluetooth kulaklıktan, kilit ekranından ve bildirimden yönetin (ileri ve geri
+  cümle cümle atlar); 5–60 dakika sonra sesi yavaşça kısarak ya da bölüm sonunda duran uyku zamanlayıcısını kurun.
+
+### İsteğe bağlı çok sesli kadro
+
+> *"Olmak ya da olmamak, işte bütün mesele bu."*\
+> — William Shakespeare, *Hamlet* (III. Perde, 1. Sahne)
+
+Bir tiyatro oyunu ya da roman açtığınızda Dinle her karaktere ayrı bir ses atarken anlatıcı geri kalan metni okur —
+tamamen çevrimdışı. Konuşanları oyun başlıklarından veya diyalog ipuçlarından belirleyip cinsiyet ve yaşa göre on
+sesten biriyle eşleştirir. Yönetmen yine sizsiniz: istediğiniz sesi sabitleyin, eş adları birleştirin ve oyunlarda
+konuşmacı adlarının okunmasını kapatın.
+
+- **Kalite ya da Eko.** Kalite (Supertonic 3), Türkçe ve İngilizce konuşan on doğal sesle çok sesli kadroyu çalıştırır.
+  Eko (Piper), daha uzun pil ömrü için tek sesle hafif çalışır.
+- **Sesler arasında yeniden yükleme yok.** Karakter değiştiğinde yüklü model üzerinde yalnızca konuşmacı kimliği
+  değişir; diyaloglar duraksamadan akar.
+
+### Kitaplığınız, tamamen sizin
+
+> *"Bir kez okumayı öğrendiğinde, sonsuza dek özgürsün."*\
+> — Frederick Douglass'a atfedilir
+
+- **Düzenli raflar.** Kapak veya kitap sırtı görünümü, *Okunuyor / Sırada / Bitti* filtreleri ve kendi özel raflarınız.
+- **Okuma ve dinleme Günlüğü.** Günlük dakikalar, esnek hedefler ve yalnızca cihazınızda tutulan etkinlik geçmişi.
+- **Taşınabilir notlar.** Yer imleri ve notlu alıntılar dilediğiniz zaman düz metin ya da Markdown olarak dışa aktarılır.
+- **Kontrolü sizde yerel yedekler.** Tüm verinizi `.dinle.json` (veya EPUB'lar dâhil `.dinle.zip`) olarak yedekleyin.
+  Geri yükleme tek bir veritabanı işleminde güvenle birleştirir ve mevcut verilerinizi silmez.
+
+---
+
+## Gizlilik ve güvenlik
+
+Dinle'nin gizliliği unutulabilecek bir ayara ya da söze değil, doğrudan Android'in kendi izin mimarisine dayanır.
+
+- **İnternete çıkamaz.** Uygulama `INTERNET` iznini talep etmez; Media3'ün getirdiği `ACCESS_NETWORK_STATE` izni de
+  derleme sırasında özellikle kaldırılmıştır. İşletim sistemi uygulamanın herhangi bir sunucuya bağlanmasını engeller.
+- **Geniş dosya erişimi yoktur.** Depolama izni istemez. Tüm EPUB, font, ses paketi ve yedek dosyaları Android'in
+  sistem dosya seçicisinden (Storage Access Framework) geçer; uygulama yalnızca seçtiğiniz dosyayı görür.
+- **Takipçi, reklam veya Play telemetrisi yoktur.** Analitik veya çökme raporu SDK'sı bulunmaz; yayın APK'larında
+  Google Play'in `dependenciesInfo` bloğu kapalıdır ve Android bulut yedeklemesi devre dışıdır (`allowBackup="false"`).
+- **Denetlenebilir açık kaynak.** GNU GPL v3.0 ve sonrası ile lisanslıdır; kaynak kodu herkese açıktır, sıfırdan
+  derlenebilir ve yayınlanan APK'lar `.sha256` özetleriyle doğrulanabilir.
+
+Dinle'nin istediği izinler yalnızca şu dördüdür:
+
+| İzin | Dinle neden ister? |
+|---|---|
+| `FOREGROUND_SERVICE` | Ekran kapalıyken sesli oynatmayı bir medya hizmeti olarak sürdürür. |
+| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Android 14 ve üstünde medya oynatma hizmeti için zorunlu hizmet türüdür. |
+| `WAKE_LOCK` | Yalnızca oynatma, arabelleğe alma veya hazırlık sırasında tutulan kısmi uyanık kalma kilidi; cümleler yarıda kesilmez. |
+| `POST_NOTIFICATIONS` | Denetimleriyle birlikte oynatma bildirimini gösterir (Android 13+ önce onay ister). |
+
+İstemedikleri: `INTERNET`, `ACCESS_NETWORK_STATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`,
+`MANAGE_EXTERNAL_STORAGE` ve `WRITE_SETTINGS`. Yayın derlemesinde yer alan
+`app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` AndroidX'in uygulama içi yayınlarını korumak için tanımladığı
+dahili bir izindir ve dışarıya hiçbir yetki vermez.
+
+Gizlilik politikasının tamamı [`PRIVACY.md`](PRIVACY.md) dosyasındadır (İngilizce).
+
+---
+
+## Dinle'nin arkasındaki fikir
+
+Hemingway'in *Yaşlı Adam ve Deniz*'inin ruhuyla: **Dinle oltadır, yemi siz getirirsiniz, av da sizindir.**
 
 <p align="center">
   <picture>
@@ -72,146 +200,11 @@ getirirsiniz, av da sizindir.**
   </picture>
 </p>
 
-## Ekran görüntüleri
-
-<table align="center">
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/01-now.png" width="260" alt="Şimdi sekmesi: Hamlet için kalan süreyle Dinlemeye devam edin kartı, hedefe ulaşmış Bugün halkası ve Masanızda bölümü"><br><sub><b>Şimdi</b><br>Dinlemeye devam edin, günlük hedef, Masanızda</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library.png" width="260" alt="Kitaplık sekmesi: durum filtreleri, Kitap ekle düğmesi ve mini oynatıcıyla kitap kapakları"><br><sub><b>Kitaplık</b><br>Kapaklar, durum ve raf filtreleri, mini oynatıcı</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/03-journal.png" width="260" alt="Günlük sekmesi: şu anki ve en uzun seri, dinleme ve okuma süresi, günlük hedef, Yer İmleri ve Alıntılar ile Aralık ayının etkinlik takvimi"><br><sub><b>Günlük</b><br>Seriler, dinleme ve okuma süresi, takvim</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-paper.png" width="260" alt="Kâğıt temasında okuyucu: Literata ile Frankenstein'dan bir bölüm, okunan cümle vurgulu, sayfa satırı ve dinleme çubuğu"><br><sub><b>Okuyucu · Kâğıt</b><br>Literata, vurgulanan cümle, sayfa kaydırıcısı</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/05-reader-black.png" width="260" alt="Siyah temada okuyucu: Dorian Gray'den bir bölüm, okunan cümle vurgulu, güneş düğmesi Otomatik konumunda olan parlaklık şeridi ve sayfa satırı"><br><sub><b>Okuyucu · Siyah</b><br>AMOLED siyahı, parlaklık şeridi, Otomatik güneş</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/06-contents.png" width="260" alt="Hamlet için İçindekiler paneli: oyunun açılıp kapanan içindekiler ağacı üzerinde Bölümler, Yer İmleri ve Alıntılar sekmeleri"><br><sub><b>İçindekiler</b><br>Bölümler, Yer İmleri, Alıntılar; açılır ağaç</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast.png" width="260" alt="Hamlet için ses kadrosu: Çok sesli, Tek ses ve Varsayılan seçenekleri, Konuşmacı adlarını okuma ayarı ve cinsiyet, yaş ve konuşma sayısı rozetleriyle her biri kendi sesine sahip karakterler"><br><sub><b>Ses kadrosu</b><br>Çok sesli: her karaktere ayrı bir ses</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/08-listening.png" width="260" alt="Dinleme paneli: Kalite ya da Eko, ses seçici, Çok sesli ya da Tek ses, 33 karakterlik ses kadrosu, hız ve uyku zamanlayıcısı"><br><sub><b>Dinleme</b><br>Kalite ya da Eko, sesler, hız, uyku zamanlayıcısı</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/09-quotes.png" width="260" alt="Yer İmleri ve Alıntılar: Frankenstein, Moby-Dick ve Hamlet'ten, her biri notlu ve kayıt tarihli alıntılar"><br><sub><b>Yer İmleri ve Alıntılar</b><br>Kaydedilen alıntılar ve kendi notlarınız</sub></td>
-  </tr>
-</table>
-
-## Dinle'yi farklı kılan ne?
-
-### Rahat okuma
-
-- **Sayfa ya da kaydırma, tek sayfa satırı.** Sayfaları çevirin ya da tek uzun bir sütunda kaydırın. İkisi de altta
-  aynı ince satırı paylaşır, `‹ 12 ───●─── 42 / 158`: atlamak için sürükleyin, bir sayfaya gitmek için sayaca
-  dokunun, kaldığınız yere dönmek için `‹ 12`'ye dokunun.
-- **On dört okuma fontu**; aralarında Literata, Merriweather, Atkinson Hyperlegible Next ve OpenDyslexic var.
-  Bunlara kendi `.ttf` ya da `.otf` dosyalarınızı da ekleyebilirsiniz (her biri en fazla 15 MB). Yazı boyutu ve satır
-  aralığı sizin elinizde.
-- **Beş tema:** Otomatik, Kâğıt, Sepya, Gece ve OLED ekranlar için gerçek siyah olan Siyah.
-- **Bir parlaklık güneşi.** Güneşe tek dokunuş, okuyucuyu otomatik ve elle ayarlanan parlaklık arasında geçirir;
-  karanlıkta okumak için kaydırıcı %1'e kadar iner, açık ve koyu temalar kendi düzeylerini ayrı ayrı hatırlar. Dinle
-  sistem ayarlarınızı değiştirmek için hiçbir zaman izin istemez.
-- **Kitabın yapısını izleyen içindekiler**: açıp kapatabileceğiniz iç içe bölümler, Yer İmleri ve Alıntılar'ınızın
-  hemen yanında.
-- **Kitapta ara** ve istediğiniz sayfa numarası için *Sayfaya git*.
-
-### Dinleme ve çok sesli kadro
-
-> *"Olmak ya da olmamak, işte bütün mesele bu."*\
-> — William Shakespeare, *Hamlet* (III. Perde, 1. Sahne)
-
-*Hamlet*'i açın, Dinle onu sahneye koyabilir: her karakter kendi sesini alırken anlatıcı geri kalan her şeyi okur.
-Dinle konuşanları kendisi bulur; bir oyunda satır başındaki karakter adlarından, bir romanda diyalogların etrafındaki
-"dedi"lerden yola çıkar ve her karakteri cinsiyetine ve yaşına göre on sesten biriyle eşleştirir. Yönetmen yine
-sizsiniz: istediğiniz sesi değiştirin, seçiminizi sabitleyin, aynı kişiye ait iki adı birleştirin; oyunlarda da
-konuşan karakterin adının sesli okunmasını kapatın.
-
-- **Kalite ya da Eko.** Kalite (Supertonic 3) en doğal sestir: Türkçe ve İngilizce konuşan on ses. Eko (Piper) daha
-  hafiftir, daha az pil harcar ve telefonu serin tutar. Çok sesli kadro Kalite ister; Eko tek sesle okur.
-- **Sesler arasında yeniden yükleme yok.** Yeni bir konuşmacı, yüklü olan aynı modelin yalnızca başka bir sesidir;
-  böylece kadro, hiçbir şey yeniden yüklenmeden satırdan satıra değişir.
-- **Uyku zamanlayıcısı** 5 ile 60 dakika arasında, sesi yavaşça kısarak ya da bölüm sonunda.
-- **Bluetooth ve kilit ekranı.** Kulaklığınızdan, bildirimden ya da kilit ekranından oynatın, duraklatın, atlayın;
-  ileri ve geri düğmeleri cümle cümle ilerler.
-- **Telaffuz sözlüğü.** Sese bir adı bir kez öğretin; tüm kitaplar için ya da yalnızca birisi için. Başlangıç
-  paketleri, yaygın Türkçe ve İngilizce kısaltmaları açık açık okur.
-
-### Okurken dinleyin, kulaktan öğrenin
-
-> *"Bu insanların, deneyimlerini ve duygularını birbirlerine anlamlı seslerle aktarmanın bir yolunu bildiklerini
-> fark ettim."*\
-> — Mary Shelley, *Frankenstein* (12. Bölüm; serbest çeviri)
-
-Shelley'nin yaratığı dili, bir kulübenin duvarının ardına saklanıp dinleyerek öğrenir. Bir metni sayfada izlerken
-duymak, öğrenmenin en eski yollarından biridir ve Dinle tam da bunun için yapıldı.
-
-- **Vurgu kulağınızı izler.** Vurgulanan cümle, onu gerçekten duyduğunuz anda ilerler; Bluetooth gecikmesi de hesaba
-  katılır. Böylece gözünüz ve kulağınız hep birlikte kalır.
-- **Herhangi bir cümleye dokunun**, oradan dinlemeye başlayın. Sayfayı kaydırıp uzaklaşırsanız *Sese dön* sizi geri
-  getirir.
-- **Hızı siz belirleyin.** Öğrendiğiniz bir dil için sesi 0.8×'e yavaşlatın ya da 1.5×'e hızlandırın.
-- **Türkçe ve İngilizce**; sayılar, Romen rakamları ve kısaltmalar özenle okunur, üstüne kendi telaffuz kurallarınız
-  eklenir.
-- **Öğrendiklerinizi saklayın.** Bir cümleye uzun basıp alıntı olarak kaydedin ve not ekleyin: okudukça büyüyen bir
-  kelime listesi.
-
-### Kitaplığınız, tamamen sizin
-
-> *"Bir kez okumayı öğrendiğinde, sonsuza dek özgürsün."*\
-> — Frederick Douglass'a atfedilir
-
-Sahip olduğunuz bir kitap sizin kalmalı; sayfa kenarlarına yazdığınız her şey de.
-
-- **İnternet yok, hesap yok, reklam yok, takip yok.** Uygulama çevrimiçi olamaz: buna izni yoktur.
-- **Özgür yazılım (GPL v3).** Kodu okuyabilir, değiştirebilir ve paylaşabilirsiniz.
-- **Gerçek bir kitaplık.** Kapak ya da sırt görünümü, *Okunuyor*, *Sırada* ve *Bitti* filtreleri ve kendi
-  raflarınız.
-- **Günlük**: okuma ve dinleme dakikalarınız, günlük hedefiniz ve hoşgörülü bir seri.
-- **Yer İmleri ve Alıntılar**, notlarıyla birlikte; dilediğiniz zaman düz metin ya da Markdown olarak dışa aktarılır.
-- **Elinizde tuttuğunuz yedekler.** Tek bir `.dinle.json` dosyası ya da EPUB'larınızı da taşıyan bir `.dinle.zip`,
-  nereye isterseniz oraya kaydedilir. Geri yükleme, telefondakilerle birleştirir ve hiçbir şeyi silmez. Android'in
-  kendi bulut yedeklemesi kapalıdır.
-
-## Üç adımda başlayın
-
-1. **Dinle'yi kurun.** [Sürümler sayfasından](https://github.com/order-afk/dinle/releases) `.apk` dosyasını ve onun
-   `.sha256` dosyasını indirin. İndirdiğinizi `sha256sum -c *.apk.sha256` ile denetleyin (`OK` yazmalı), sonra APK'yı
-   telefonunuzda açın. Dinle, 64 bit ARM işlemcili (arm64-v8a) ve Android 8.0 ya da üstü bir telefon ister; APK
-   yaklaşık 38 MB'tır.
-2. **Bir kez ses ekleyin.** Dinle'de **Ayarlar → Ses paketlerini yönet → İndirme sayfasını aç** yolunu izleyin.
-   Tarayıcınızda [sherpa-onnx ses modelleri](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) sayfası
-   açılır. Şunları indirin:
-   - **Kalite:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (Türkçe ve İngilizce, on ses) ve/veya
-   - **Eko:** `vits-piper-tr_TR-fettah-medium.tar.bz2` (Türkçe) gibi bir Piper sesi ya da bir `vits-piper-en_*`
-     sesi (İngilizce).
-
-   Dinle'ye dönüp **Ses ekle**'ye dokunun ve dosyayı seçin. İnternet gerektiren tek adım budur ve çevrimiçi olan
-   Dinle değil, tarayıcınızdır.
-3. **Bir kitap açın.** **Kitap ekle**'ye dokunun ve herhangi bir DRM'siz EPUB seçin. Başlamak için ücretsiz ve yasal
-   adresler: [Project Gutenberg](https://www.gutenberg.org), [Standard Ebooks](https://standardebooks.org) ve metinleri
-   EPUB olarak indirilebilen [Vikikaynak](https://tr.wikisource.org). Sonra oynat düğmesine basın.
-
-## Gizlilik ve izinler
-
-Dinle, unutulabilecek bir ayar sayesinde değil, yapısı gereği çevrimdışıdır. Kapatılacak bir ağ kodu yoktur:
-uygulama `INTERNET` iznini bildirmez, Media3'ün `ACCESS_NETWORK_STATE` izni de bilerek kaldırılmıştır. İstediği
-izinler yalnızca şu dördüdür:
-
-| İzin | Dinle neden ister? |
-|---|---|
-| `FOREGROUND_SERVICE` | Ekran kapalıyken oynatmayı bir medya hizmeti olarak sürdürür. |
-| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Android 14 ve üstünün bu medya hizmeti için istediği hizmet türüdür. |
-| `WAKE_LOCK` | Yalnızca oynatma, arabelleğe alma ya da hazırlık sırasında tutulan kısmi bir uyanık kalma kilidi; bir cümle yarıda kesilmesin diye. |
-| `POST_NOTIFICATIONS` | Denetimleriyle birlikte oynatma bildirimi (Android 13 ve üstü önce size sorar). |
-
-İstemedikleri: `INTERNET`, `ACCESS_NETWORK_STATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`,
-`MANAGE_EXTERNAL_STORAGE` ve `WRITE_SETTINGS`. Kitaplar, sesler, fontlar ve yedekler sistemin dosya seçicisinden
-(Storage Access Framework) geçer; böylece Dinle yalnızca sizin seçtiğiniz dosyayı görür. Android'in bulut yedeklemesi
-kapalıdır (`allowBackup="false"`): yedek, yalnızca siz aldığınızda vardır.
-
-Yayın derlemesinde ayrıca `app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` görünür; bunu AndroidX uygulamanın
-kendisi için tanımlar. Yalnızca uygulama içi yayınları korur ve hiçbir yetki vermez.
-
-Gizlilik politikasının tamamı [`PRIVACY.md`](PRIVACY.md) dosyasındadır (İngilizce).
+---
 
 ## Kaputun altında
 
-*Geliştiriciler ve meraklılar için.*
+*Geliştiriciler ve teknik denetçiler için.*
 
 <p align="center">
   <picture>
@@ -221,33 +214,31 @@ Gizlilik politikasının tamamı [`PRIVACY.md`](PRIVACY.md) dosyasındadır (İn
   </picture>
 </p>
 
-Kod iki modüle ayrılır:
+Kod tabanı iki modüle ayrılır:
 
-- **`:core`**, JVM üzerinde düz Kotlin'dir ve hiç `android.*` kodu içermez. EPUB'un XHTML'inden metni çıkarır
-  (`XhtmlBlockExtractor`), temizler ve cümlelere böler (`TextCleaner`, `Segmenter`), konuşmaya hazırlar
-  (`SpeechNormalizer`: kısaltmalar, Türkçe sayılar, Romen rakamları, noktalı ve noktasız I), kurallarınızı uygular
-  (`PronunciationReplacer`) ve kimin konuştuğunu bulur (`BookCastAnalyzer`, `VoiceCastAssigner`). Normalleştirme
-  yalnızca ayrı bir `speakText` yazar; böylece sayfadaki metin ve kayıtlı her konum yerinde kalır. Yedek biçimi de
-  (`BackupJson`, birleştirme kuralları, arşiv denetimleri) burada durur.
-- **`:app`**, Android'e ait her şeydir: Jetpack Compose ve Material 3, Room ve DataStore, tek bir `EngineManager`
-  arkasında sherpa-onnx ve Dinle'nin kendi hattıyla beslenip bir Media3 oturumuyla sunulan bir `AudioTrack`. Oynatmanın
-  sahibi tek bir aktördür, `PlaybackEngine`; atlama, hız ve ses değişiklikleri aynı yeniden başlatma yolundan geçer.
+- **`:core`**, hiç `android.*` bağımlılığı olmayan saf Kotlin JVM modülüdür. EPUB XHTML içeriğini `<br/>` satır
+  sonlarını koruyarak çıkarır (`XhtmlBlockExtractor`), metni deterministik biçimde temizleyip böler (`TextCleaner`,
+  `Segmenter`), konuşmaya hazırlar (`SpeechNormalizer`, `PronunciationReplacer`), karakterleri algılar
+  (`BookCastAnalyzer`, `VoiceCastAssigner`), çevrimdışı arama yapar (`BookTextSearcher`) ve harici bağımlılıksız yedek
+  kodlayıcıyı (`BackupJson`) barındırır. Normalleştirme yalnızca ayrı bir `speakText` üretir; sayfa metni ve kayıtlı
+  konumlar değişmez.
+- **`:app`**, Android katmanıdır: Jetpack Compose & Material 3, Room (`v5`), DataStore, tek bir `EngineManager`
+  arkasında `sherpa-onnx` ve aktör tabanlı `PlaybackEngine` ile Media3 üzerinden sunulan `AudioTrack` hattı.
 
-| v1.5.1 için denetlendi | |
+| v1.5.3 için doğrulandı | |
 |---|---|
-| Sürüm | 1.5.1 (sürüm kodu 8) |
-| Android | minSdk 26 (Android 8.0) · targetSdk 36 · compileSdk 37.1 |
-| ABI · APK boyutu | arm64-v8a · yaklaşık 38 MB (yayın derlemesi, R8 açık) |
-| Veritabanı | Room, şema sürümü 5 (ses kadrolarını ekler) |
-| Metin hattı | `TEXT_PIPELINE_VERSION` 1 |
+| Sürüm | 1.5.3 (`versionCode = 10`) |
+| Android | `minSdk 26` (Android 8.0) · `targetSdk 36` · `compileSdk 37.1` |
+| ABI · APK boyutu | `arm64-v8a` · ~38 MB (yayın derlemesi, R8 açık) |
+| Veritabanı | Room şema sürümü 5 |
+| Metin hattı | `TEXT_PIPELINE_VERSION = 1` |
 | Birim testleri | 1.290 test geçiyor: `:core` içinde 449, `:app` içinde 841 |
-| Lint | 0 hata |
-| Yerel kütüphaneler | 16 KB sayfa hizalı (`zipalign -c -P 16`) |
-| Konuşma altyapısı | sherpa-onnx 2.0.3 ve piper-phonemize 1.6.1, depoya eklenmiş AAR'lar |
-| Ağ izinleri | yok |
+| Android Lint | 0 hata |
+| Paketleme | 16 KB sayfa hizalı (`zipalign -c -P 16 4`), `dependenciesInfo` kapalı |
+| Konuşma altyapısı | `sherpa-onnx 2.0.3` ve `piper-phonemize 1.6.1`, depoya eklenmiş AAR'lar |
+| Ağ izinleri | Yok |
 
-Tasarımın tamamı [`docs/PLAN.md`](docs/PLAN.md) dosyasında, her sürümün belirtimi [`docs/specs/`](docs/specs/)
-klasöründedir.
+Tasarım notları [`docs/PLAN.md`](docs/PLAN.md), her sürümün spesifikasyonu [`docs/specs/`](docs/specs/) klasöründedir.
 
 <details>
 <summary><b>Kalite ve Eko, yan yana</b></summary>
@@ -256,29 +247,28 @@ klasöründedir.
 |---|---|---|
 | Model | Supertonic 3 (int8, sherpa-onnx paketi) | Piper (VITS) |
 | Örnekleme hızı | 44,1 kHz | 22,05 kHz |
-| Sesler | Türkçe ve İngilizce konuşan tek bir modelde 10 ses | dil başına bir model, örneğin `tr_TR-fettah-medium` |
-| Çok sesli kadro | evet | hayır, tek ses |
+| Sesler | Türkçe ve İngilizce konuşan tek modelde 10 ses | Dil başına bir model, örn. `tr_TR-fettah-medium` |
+| Çok sesli kadro | Evet | Hayır (tek ses) |
 | İş parçacıkları | 2, motor yüklü kaldıkça sabit | 1, arka plan önceliğinde |
-| Referans telefonda hız | RTF 0,37–0,49 (gerçek zamandan 2,0–2,7 kat hızlı) | daha hafif; cihaz ölçümü yayımlanmadı |
+| Referans telefonda hız | RTF 0,37–0,49 (gerçek zamandan 2,0–2,7 kat hızlı) | Daha hafif; cihaz ölçümü yayımlanmadı |
 | Önden okuma arabelleği | 20–60 sn | 8–20 sn |
-| Ağırlık lisansı | BigScience OpenRAIL-M | sesin kendi `MODEL_CARD` dosyası |
+| Ağırlık lisansı | BigScience OpenRAIL-M | Her sesin kendi `MODEL_CARD` dosyası |
 
-RTF (gerçek zaman katsayısı), sentez süresinin ses süresine bölümüdür; 1'in altı, sesin sizden önde gittiği
-anlamına gelir. İki motor da sherpa-onnx ve içindeki ONNX Runtime üzerinden çalışır. `EngineManager` bellekte aynı anda
-tek bir motor tutar ve her çıkarım çağrısını tek bir ayrılmış iş parçacığında çalıştırır. Kalite ile Eko arasında
-geçmek öbür motoru yükler; konuşmacıyı ya da kalite adımlarını değiştirmek hiçbir zaman yüklemez.
+RTF (gerçek zaman katsayısı), sentez süresinin ses süresine bölümüdür; 1'in altı, sentezin oynatmanın önünde gittiğini
+gösterir. İki motor da `sherpa-onnx` ve gömülü ONNX Runtime üzerinden çalışır. `EngineManager` bellekte aynı anda tek
+motor tutar ve çıkarımı ayrılmış bir iş parçacığında yürütür; konuşmacı veya adım değişikliği modeli yeniden yüklemez.
 
 </details>
 
 <details>
-<summary><b>Sesi kötüleştirmeden serin kalmak: ResourceGovernor</b></summary>
+<summary><b>Sesi bozmadan termal kararlılık: ResourceGovernor</b></summary>
 
-Önden okuma arabelleği, ısı bütçesidir. `ResourceGovernor` saate değil bu arabelleğe bakar: telefon ısındığında
-sentezi yavaşlatır (en az 30 sn arabellekte varken cümleler arasında dinlenir); bunu duymazsınız. Akış adımlarını
-(5 → 4 → 3) ancak arabellek gerçekten tükenmek üzereyken azaltır ve adım değiştirmek modeli hiçbir zaman yeniden
-yüklemez. Sistem 30 sn boyunca kritik ısı durumu bildirirse ve bir Eko sesi kuruluysa, Dinle bir sonraki cümlede
-Eko'ya geçebilir (*Isınınca Eko'ya geç*); kendiliğinden geri dönmez. İsteğe bağlı ayrı bir ayar da pil tasarrufunda,
-pil %20'nin altındayken ya da telefon ılıkken kaliteyi düşürür.
+Önden okuma arabelleği termal bütçe işlevi görür. `ResourceGovernor` sabit bir sayaç yerine bu arabelleği izler:
+telefon ısındığında en az 30 sn tampon doluyken sentezler arasına duyulmayan soğuma araları koyar. Akış adımlarını
+(5 → 4 → 3) yalnızca arabellek gerçekten erimeye başladığında ve modeli yeniden yüklemeden düşürür. 30 sn süren kritik
+ısınmada ya da Kalite üç adımda bile yetişemediğinde, kurulu bir Eko sesi varsa bir sonraki cümlede Eko'ya geçebilir
+(*Isınınca Eko'ya geç*); kendiliğinden geri dönmez. Ayrı, isteğe bağlı bir ayar (*Kaliteyi düşürerek pil tasarrufu
+yap*) pil tasarrufu modunda, pil %20'nin altındayken ya da telefon ısındığında da kaliteyi düşürür.
 
 </details>
 
@@ -287,37 +277,33 @@ pil %20'nin altındayken ya da telefon ılıkken kaliteyi düşürür.
 
 *Ayarlar → Genel → Yedekleme ve geri yükleme.*
 
-- **`.dinle.json`** (varsayılan): kitaplık bilgileri, okuma konumları, raflar ve durumlar, Günlük, yer imleri ve
-  alıntılar, telaffuz kuralları, ses kadrosu seçimleri (sabitlemeler ve birleştirmeler) ve tercihler. Kitaplar EPUB
-  dosyalarının SHA-256 özetiyle tanınır; böylece bir yedek telefonlar arasında taşınabilir.
-- **`.dinle.zip`** (isteğe bağlı, *EPUB dosyalarını da ekle*): aynısı, artı EPUB dosyaları. Ses paketleri hiçbir zaman
-  eklenmez.
-- **Geri yükleme birleştirir, hiçbir şeyi silmez.** Bir şey yazılmadan önce, dosyanın ne içerdiğini gösteren bir
-  önizleme görürsünüz. Her kayıt türünde yeni olan kopya kazanır ve yinelenenler tanınır; birleştirmenin tamamı tek
-  bir veritabanı işlemidir ve herhangi bir hatada bütünüyle geri alınır. `.dinle.zip` içindeki EPUB'lar özetleriyle
-  karşılaştırılır ve ancak bu işlem tamamlandıktan sonra yerlerine taşınır.
-- **EPUB bekleniyor.** Yeni bir telefonda bir `.dinle.json` geri yükleyin: her kitap, kayıtlı ilerlemesi ve bir *EPUB
-  bekleniyor* rozetiyle görünür. Aynı dosyayı eklediğinizde Dinle onu özetinden tanır: konum, raflar, yer imleri ve
-  kitap kuralları geri gelir.
+- **`.dinle.json`** (varsayılan): kitaplık bilgileri, okuma konumları, raflar ve durumlar, Günlük geçmişi, yer imleri
+  ve alıntılar, telaffuz kuralları, ses kadrosu sabitleme/birleştirmeleri ve uygulama/okuyucu tercihleri. Kitaplar
+  cihazlar arasında EPUB dosyasının SHA-256 özetiyle eşleştirilir.
+- **`.dinle.zip`** (isteğe bağlı, *EPUB dosyalarını da ekle*): yukarıdakilerin tamamı artı EPUB dosyaları ve özel
+  fontlarınız (yeniden sıkıştırılmadan saklanır). Ses paketleri hiçbir zaman eklenmez.
+- **Güvenli birleştirme, sıfır silme.** Yazmadan önce önizleme gösterilir. Daha yeni kayıt kazanır, yinelenenler
+  tekilleştirilir ve tüm işlem tek Room işleminde çalışır; herhangi bir hatada bütünüyle geri alınır.
+- **EPUB bekleniyor.** Yeni bir telefonda `.dinle.json` geri yüklendiğinde kitaplar kayıtlı ilerlemeleri ve *EPUB
+  bekleniyor* etiketiyle görünür; aynı EPUB sonradan eklendiğinde tüm veriler özet üzerinden yerinde bağlanır.
 
 </details>
 
 <details>
 <summary><b>Derleme ve test</b></summary>
 
-JDK 17 ya da üstü (21 ile denendi), `android-37.1` platformu ve `36.1.0` build-tools içeren Android SDK gerekir; NDK
-gerekmez: yerel kod, `app/libs/` içindeki AAR'larda hazır derlenmiş olarak gelir. Gradle'a SDK'yı `ANDROID_HOME` ile
-ya da `sdk.dir=/path/to/android-sdk` satırını içeren bir `local.properties` dosyasıyla gösterin. Bağımlılık sürümleri
-`gradle/libs.versions.toml` içinde sabitlenmiştir; aynı commit, aynı uygulamayı derler.
+JDK 17+ (21 ile test edildi) ve Android SDK (`android-37.1`, build-tools `36.1.0`) gerekir; NDK gerekmez (yerel
+kütüphaneler `app/libs/` altında hazır gelir). SDK yolunu `ANDROID_HOME` ya da `local.properties`
+(`sdk.dir=/path/to/android-sdk`) ile tanımlayın. Sürümler `gradle/libs.versions.toml` içinde sabitlenmiştir.
 
 ```bash
-# Birim testleri: toplam 1.290; :core içinde 449, :app içinde 841
+# Birim testleri: toplam 1.290 (449 :core, 841 :app)
 ./gradlew :core:test :app:testDebugUnitTest
 
 # Lint
 ./gradlew :app:lintDebug
 
-# Temiz bir yayın derlemesi (R8 açık)
+# Temiz yayın derlemesi (R8 açık)
 ./gradlew :app:clean :app:assembleRelease -Pksp.incremental=false
 ```
 
@@ -329,7 +315,8 @@ README'deki görseller koddan üretilir. [`docs/assets/`](docs/assets/) içindek
 [`scripts/readme_svgs/build.py`](scripts/readme_svgs/build.py) yazar (`python3 scripts/readme_svgs/build.py`; metinleri
 SVG'lerde değil, betiğin modüllerinde düzenleyin); ekran görüntülerini de
 [`scripts/frame_screenshots.py`](scripts/frame_screenshots.py) çerçeveler (bkz.
-[`docs/screenshots/README.md`](docs/screenshots/README.md)).
+[`docs/screenshots/README.md`](docs/screenshots/README.md)). `fastlane/metadata/android/` içindeki mağaza görsellerini
+[`scripts/store_assets/build.py`](scripts/store_assets/build.py) üretir.
 
 </details>
 
