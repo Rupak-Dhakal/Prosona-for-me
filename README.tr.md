@@ -32,9 +32,9 @@ okumaya devam etmek ya da Türkçe ve İngilizce metinleri sesli takip etmek ist
 
 <table align="center">
   <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-paper.png" width="260" alt="Kâğıt temasında okuyucu: Literata ile Frankenstein'dan bir bölüm, okunan cümle vurgulu, sayfa satırı ve dinleme çubuğu"><br><sub><b>Okuyucu · Kâğıt</b><br>Literata, eşzamanlı vurgu, sayfa kaydırıcısı</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library.png" width="260" alt="Kitaplık sekmesi: durum filtreleri, Kitap ekle düğmesi ve mini oynatıcıyla kitap kapakları"><br><sub><b>Kitaplık</b><br>Kapaklar, raflar, durum filtreleri, mini oynatıcı</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast.png" width="260" alt="Hamlet için ses kadrosu: Çok sesli, Tek ses ve Varsayılan seçenekleri, Konuşmacı adlarını okuma ayarı ve cinsiyet, yaş ve konuşma sayısı rozetleriyle her biri kendi sesine sahip karakterler"><br><sub><b>Ses kadrosu (isteğe bağlı)</b><br>Oyunlar ve romanlar için çevrimdışı çok sesli okuma</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-themes.png" width="260" alt="Kâğıt, Gece ve AMOLED temaları yan yana okuyucu ekranı: Literata ile Frankenstein'dan bir bölüm, eşzamanlı cümle vurgusu, parlaklık şeridi ve dinleme çubuğu"><br><sub><b>Okuyucu · 3 Tema</b><br>Kâğıt, Gece ve AMOLED, eşzamanlı vurgu</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/01-now-themes.png" width="260" alt="Kâğıt, Gece ve AMOLED uygulama temaları yan yana Şimdi sekmesi: Hamlet için dinlemeye devam kartı, günlük hedef halkası ve Masanızda listesi"><br><sub><b>Şimdi · 3 Uygulama Teması</b><br>Okumaya ve dinlemeye devam, günlük hedef</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast-amoled.png" width="260" alt="AMOLED temasında Hamlet ses kadrosu: Çok sesli, Tek ses ve Varsayılan seçenekleri, Konuşmacı adlarını okuma ayarı ve her biri kendi sesine sahip karakterler"><br><sub><b>Ses kadrosu · AMOLED</b><br>İsteğe bağlı çevrimdışı çok sesli okuma</sub></td>
   </tr>
 </table>
 
@@ -43,7 +43,7 @@ okumaya devam etmek ya da Türkçe ve İngilizce metinleri sesli takip etmek ist
 
 <table align="center">
   <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/01-now.png" width="260" alt="Şimdi sekmesi: Hamlet için kalan süreyle Dinlemeye devam edin kartı, hedefe ulaşmış Bugün halkası ve Masanızda bölümü"><br><sub><b>Şimdi</b><br>Okumaya ve dinlemeye devam edin, günlük hedef</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library-night.png" width="260" alt="Gece temasında Kitaplık sekmesi: durum filtreleri, Kitap ekle düğmesi ve Hamlet mini oynatıcısıyla kitap kapakları"><br><sub><b>Kitaplık · Gece</b><br>Kapaklar, raflar, durum filtreleri, mini oynatıcı</sub></td>
     <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/05-reader-black.png" width="260" alt="Siyah temada okuyucu: Dorian Gray'den bir bölüm, okunan cümle vurgulu, güneş düğmesi Otomatik konumunda olan parlaklık şeridi ve sayfa satırı"><br><sub><b>Okuyucu · Siyah</b><br>Gerçek siyah, %1 parlaklık şeridi, Otomatik güneş</sub></td>
     <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/06-contents.png" width="260" alt="Hamlet için İçindekiler paneli: oyunun açılıp kapanan içindekiler ağacı üzerinde Bölümler, Yer İmleri ve Alıntılar sekmeleri"><br><sub><b>İçindekiler</b><br>Açılır bölümler, Yer İmleri, Alıntılar</sub></td>
   </tr>

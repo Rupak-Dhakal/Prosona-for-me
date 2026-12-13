@@ -31,9 +31,9 @@ the move, or follow along in English and Turkish. No account, no ads, and no int
 
 <table align="center">
   <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-paper.png" width="260" alt="The reader in the Paper theme: a Frankenstein passage in Literata with the spoken sentence highlighted, the page row and the listening bar"><br><sub><b>Reader · Paper</b><br>Literata, synced highlight, page scrubber</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library.png" width="260" alt="The Library tab: book covers with status filters, an Add book button and the mini-player"><br><sub><b>Library</b><br>Covers, shelves, status filters, mini-player</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast.png" width="260" alt="The voice cast for Hamlet: Multi-voice, Single voice and Use default, Skip spoken character names, and characters with gender, age and line badges, each with their own voice"><br><sub><b>Voice cast (optional)</b><br>Offline multi-voice audio for plays & novels</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/04-reader-themes.png" width="260" alt="The reader in Paper, Night and AMOLED themes side by side: a Frankenstein passage in Literata with the spoken sentence highlighted, the brightness strip and the listening bar"><br><sub><b>Reader · 3 Themes</b><br>Paper, Night & AMOLED, synced highlight</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/01-now-themes.png" width="260" alt="The Now tab in Paper, Night and AMOLED app themes side by side: Continue listening for Hamlet, Today goal ring and On your desk"><br><sub><b>Now · 3 App Themes</b><br>Continue reading or listening, daily goal</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/07-voice-cast-amoled.png" width="260" alt="The voice cast for Hamlet in the AMOLED theme: Multi-voice, Single voice and Use default, Skip spoken character names, and characters with gender, age and line badges, each with their own voice"><br><sub><b>Voice cast · AMOLED</b><br>Optional offline multi-voice audio</sub></td>
   </tr>
 </table>
 
@@ -42,7 +42,7 @@ the move, or follow along in English and Turkish. No account, no ads, and no int
 
 <table align="center">
   <tr>
-    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/01-now.png" width="260" alt="The Now tab: a Continue listening card for Hamlet with the time left, the Today goal ring at 20 of 20 minutes, and On your desk"><br><sub><b>Now</b><br>Continue reading or listening, daily goal</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/02-library-night.png" width="260" alt="The Library tab in the Night theme: book covers with status filters, an Add book button and the Hamlet mini-player"><br><sub><b>Library · Night</b><br>Covers, shelves, status filters, mini-player</sub></td>
     <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/05-reader-black.png" width="260" alt="The reader in the Black theme: a Dorian Gray passage with the spoken sentence highlighted, the brightness strip with its sun toggle on Auto, and the page row"><br><sub><b>Reader · Black</b><br>True black, 1% brightness strip, Auto sun</sub></td>
     <td align="center" valign="top" width="33%"><img src="docs/screenshots/framed/06-contents.png" width="260" alt="The Contents sheet for Hamlet: Chapters, Bookmarks and Quotes tabs over the play's expandable table of contents"><br><sub><b>Contents</b><br>Expandable chapters, Bookmarks, Quotes</sub></td>
   </tr>
