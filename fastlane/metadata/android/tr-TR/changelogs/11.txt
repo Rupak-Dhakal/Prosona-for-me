@@ -1,0 +1,3 @@
+- Dinle artık Prosona: isteğe bağlı çevrimdışı seslere sahip, önce okumayı öne alan sakin bir EPUB okuyucu. Uygulama kimliği app.prosona; Dinle'yi güncellemez, yanına kurulur.
+- Geçiş: Dinle'de bir yedek alın (Ayarlar › Genel › Yedekleme ve geri yükleme), sonra Prosona'da geri yükleyin. Eski .dinle.json ve .dinle.zip dosyaları olduğu gibi yüklenir.
+- Yeni yedeklerin adı .prosona.json ve .prosona.zip.

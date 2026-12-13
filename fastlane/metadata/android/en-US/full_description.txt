@@ -1,12 +1,14 @@
-Dinle is a 100% offline Android EPUB reader and neural text-to-speech audiobook player. It has zero network permissions, zero telemetry, and zero cloud dependencies.
+Prosona is a calm, reading-first EPUB reader for Android, with optional on-device neural voices when you want to rest your eyes or listen on the move. It works 100% offline: zero network permissions, zero telemetry, and zero cloud dependencies.
 
-Bring your own EPUB files (Dinle does not include preloaded books) and read or listen at your own pace with sentence-level synchronized highlighting.
+Bring your own EPUB files (Prosona does not include preloaded books) and read at your own pace. If you add a voice package, Prosona can read aloud with sentence-level synchronized highlighting.
+
+Prosona was called Dinle up to version 1.5.3. Backups made with Dinle (.dinle.json, .dinle.zip) restore in Prosona as they are.
 
 Key Features:
-- 100% Offline Neural TTS: Run Supertonic 3 (high quality) or Piper VITS (battery-friendly Eco mode) locally on your device via sherpa-onnx. No internet required after importing voice models.
-- Offline Multi-Voice Cast: Automatically analyzes drama and prose books to assign distinct narrator and character voices with zero engine reloads.
 - Comfortable Reading Experience: Switch between horizontal Pages and vertical Scroll modes, choose from 14 bundled fonts or import your own .ttf/.otf fonts, adjust in-reader brightness without system settings permissions, and pick from Paper, Sepia, Night, and AMOLED Black themes.
+- Optional Offline Neural TTS: Run Supertonic 3 (high quality) or Piper VITS (battery-friendly Eco mode) locally on your device via sherpa-onnx. No internet required after importing voice models.
+- Offline Multi-Voice Cast: Automatically analyzes drama and prose books to assign distinct narrator and character voices with zero engine reloads.
 - Full Library & Journal: Organize books into custom shelves, track reading and listening time, save sentence bookmarks and annotated quotes, and export quotes to .txt or .md.
 - Pronunciation Dictionary: Fix how names, abbreviations, and foreign terms are spoken globally or per book, plus contextual Roman numeral normalization.
-- Local Backup & Restore: Export and restore your entire library state, quotes, stats, voice casts, and optionally EPUB files as .dinle.json or .dinle.zip.
+- Local Backup & Restore: Export and restore your entire library state, quotes, stats, voice casts, and optionally EPUB files as .prosona.json or .prosona.zip.
 - Privacy by Design: Zero INTERNET permission, zero broad storage permissions, and GNU GPL v3.0 open-source license.

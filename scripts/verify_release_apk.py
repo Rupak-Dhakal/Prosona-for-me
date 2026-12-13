@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Dinle release gate: after R8 and resource shrinking, every bundled font and the Media3 notification icon must still be
+Prosona release gate: after R8 and resource shrinking, every bundled font and the Media3 notification icon must still be
 in the APK with their real content.
 
 Resource shrinking may rename files (res/a1.ttf) and replaces unused files with tiny placeholders, so the check goes

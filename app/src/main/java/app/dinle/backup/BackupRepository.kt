@@ -5,7 +5,6 @@ import android.net.Uri
 import android.util.Log
 import androidx.room.withTransaction
 import app.dinle.core.backup.BackupArchiveException
-import app.dinle.core.backup.BackupArchiveReader
 import app.dinle.core.backup.BackupArchiveWriter
 import app.dinle.core.backup.BackupCodec
 import app.dinle.core.backup.BackupDecodeResult
@@ -34,11 +33,11 @@ import java.io.OutputStream
 import java.util.UUID
 
 /**
- * v1.3 backup and restore (spec §5–§7). Export snapshots Room and Settings into a .dinle.json or .dinle.zip; restore
- * stages and validates first ([prepareRestore], changing nothing), then merges in one Room transaction and links the
- * staged EPUBs ([applyRestore]). SAF only: every byte goes through [contentResolver] on the Uri the user picked.
- * One [mutex] serializes export, prepare, apply and discard. v1.4 (spec §7) adds the reader preferences and the custom
- * fonts of [fontRepository]: listed in every backup, their files carried in a .dinle.zip.
+ * v1.3 backup and restore (spec §5–§7). Export snapshots Room and Settings into a .prosona.json or .prosona.zip;
+ * restore stages and validates first ([prepareRestore], changing nothing), then merges in one Room transaction and
+ * links the staged EPUBs ([applyRestore]). SAF only: every byte goes through [contentResolver] on the Uri the user
+ * picked. One [mutex] serializes export, prepare, apply and discard. v1.4 (spec §7) adds the reader preferences and the
+ * custom fonts of [fontRepository]: listed in every backup, their files carried in a .prosona.zip.
  */
 class BackupRepository(
     private val contentResolver: ContentResolver,
@@ -60,9 +59,6 @@ class BackupRepository(
      * in `dir/fonts/`, so releasing [dir] (and the app-start cleanup of the staging root) covers them too.
      */
     private class Staged(val envelope: BackupEnvelope, val epubs: Map<String, File>, val fonts: Map<String, File>, val dir: File?)
-
-    /** What [prepareLocked] read from the chosen file, before it is decoded. */
-    private class Unpacked(val manifest: String, val epubs: Map<String, File>, val fonts: Map<String, File>)
 
     private val stagingRoot = File(cacheDir, STAGING_DIR)
     private val mutex = Mutex()
@@ -99,7 +95,7 @@ class BackupRepository(
             rows,
             PreferencesBackup.toBackup(settings),
             readerPreferences = PreferencesBackup.toReaderBackup(settings),
-            // Listed in both formats: a .dinle.json restore can then at least name the font it cannot bring.
+            // Listed in both formats: a .prosona.json restore can then at least name the font it cannot bring.
             customFonts = FontBackup.toBackup(fonts),
         )
         val epubs: List<Pair<String, File>> = if (!includeEpubs) {
@@ -183,17 +179,7 @@ class BackupRepository(
 
     private fun prepareLocked(source: Uri, newStagingDir: () -> File): PrepareResult {
         val input = contentResolver.openInputStream(source) ?: return PrepareResult.Rejected(BackupError.NOT_A_BACKUP)
-        var stagingDir: File? = null
-        val unpacked = BufferedInputStream(input).use { stream ->
-            val header = BackupIo.peek(stream, BackupSniff.HEADER_BYTES)
-            if (BackupSniff.isZip(header, header.size)) {
-                val dir = newStagingDir().also { stagingDir = it }
-                val archive = BackupArchiveReader.read(stream, dir)
-                Unpacked(archive.manifestJson, archive.epubs, archive.fonts)
-            } else {
-                Unpacked(BackupIo.readTextCapped(stream), emptyMap(), emptyMap())
-            }
-        }
+        val unpacked = BufferedInputStream(input).use { stream -> BackupIo.unpack(stream, newStagingDir) }
         val epubs = unpacked.epubs
         val envelope = when (val decoded = BackupCodec.decode(unpacked.manifest)) {
             is BackupDecodeResult.Rejected -> {
@@ -209,7 +195,7 @@ class BackupRepository(
         val token = UUID.randomUUID().toString()
         // Every staged font is kept, listed or not: it is a verified file the user chose to restore, and adoption
         // validates it again before it is used (an unlisted one gets a fallback name).
-        staged[token] = Staged(envelope, kept, unpacked.fonts, stagingDir)
+        staged[token] = Staged(envelope, kept, unpacked.fonts, unpacked.dir)
         val data = envelope.data
         return PrepareResult.Ready(
             RestorePreview(

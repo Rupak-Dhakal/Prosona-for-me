@@ -14,11 +14,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.dinle"
+        // v1.5.4 rebrand: the installed app is Prosona (app.prosona). The Kotlin namespace above stays app.dinle, so
+        // R, BuildConfig, packages and the relative component names in the manifest do not move.
+        applicationId = "app.prosona"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.5.3"
+        versionCode = 11
+        versionName = "1.5.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += "arm64-v8a" }
     }

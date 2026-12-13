@@ -15,10 +15,10 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /*
- * The `.dinle.zip` container (spec §7): manifest.json first, then books/<contentHash>.epub, then (v1.4 spec §7.2)
- * fonts/<sha256>.<ext>. The reader treats the file as hostile: a strict name whitelist (zip-slip), caps on bytes
- * actually decompressed (zip bombs: entry.size is the attacker's claim), and a streamed SHA-256 check of every EPUB
- * and font against its name.
+ * The `.prosona.zip` container, laid out like a Dinle-era `.dinle.zip` (spec §7): manifest.json first, then
+ * books/<contentHash>.epub, then (v1.4 spec §7.2) fonts/<sha256>.<ext>. The reader treats the file as hostile: a
+ * strict name whitelist (zip-slip), caps on bytes actually decompressed (zip bombs: entry.size is the attacker's
+ * claim), and a streamed SHA-256 check of every EPUB and font against its name.
  */
 
 object BackupArchiveRules {

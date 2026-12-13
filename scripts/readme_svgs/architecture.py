@@ -1,4 +1,4 @@
-"""Dinle's architecture at a glance, light and dark: files in, on-device pipeline, storage, zero network.
+"""Prosona's architecture at a glance, light and dark: files in, on-device pipeline, storage, zero network.
 
 Written to docs/assets/ by build.py.
 """
@@ -94,7 +94,7 @@ def build(t: dict) -> str:
     # Sandbox boundary and its label.
     b.append(rect(SB_X, SB_Y, SB_R - SB_X, SB_B - SB_Y, 20, "none", t["ember_t"], 1.5,
                   'stroke-dasharray="7 5"'))
-    lab = "APP.DINLE · PRIVATE APP SANDBOX · NO INTERNET PERMISSION"
+    lab = "APP.PROSONA · PRIVATE APP SANDBOX · NO INTERNET PERMISSION"
     lw = len(lab) * 8.1 + 24
     b.append(rect(SB_X + 22, SB_Y - 13, lw, 26, 13, t["bg"], t["ember_t"], 1.2))
     b.append(text(SB_X + 22 + lw / 2, SB_Y + 4.5, lab, 11.5, t["ember_t"], weight="700", anchor="middle", spacing=1.2))
@@ -106,7 +106,7 @@ def build(t: dict) -> str:
     files = [
         (ROW_Y + 100, 84, "EPUB books", ["DRM-free files", "that you open"]),
         (ST_Y, ST_H, "Voices, fonts", [".tar.bz2 · TTF / OTF", "imported once"]),
-        (BK_Y, BK_H, "Backups", [".dinle.json · .dinle.zip"]),
+        (BK_Y, BK_H, "Backups", [".prosona.json · .zip"]),
     ]
     for y, h, name, lines in files:
         b.append(card(LC_X, y, LC_W, h, t))
@@ -184,11 +184,11 @@ def build(t: dict) -> str:
     # Backup row.
     b.append(card(A_X, BK_Y, C_X + C_W - A_X, BK_H, t, fill=t["card2"]))
     b.append(text(A_X + 16, BK_Y + 24, esc("Backup & restore"), 14, t["ink"], weight="700"))
-    b.append(text(A_X + 16, BK_Y + 43, "A .dinle.json with your library data, or a .dinle.zip that also carries "
-                  "the EPUBs. Restoring merges; it never wipes.", 12, t["ink3"]))
+    b.append(text(A_X + 16, BK_Y + 43, "A .prosona.json with your library data, or a .prosona.zip with the EPUBs too. "
+                  "Dinle’s .dinle.* files still restore. Merges, never wipes.", 12, t["ink3"]))
 
     b.extend(perm_chips(H - 58, t))
-    return svg(W, H, "Dinle architecture",
+    return svg(W, H, "Prosona architecture",
                "Your EPUBs, voice packs, fonts and backups come in through Android's file picker. Inside the app "
                "sandbox, the :core text pipeline (XhtmlBlockExtractor, TextCleaner, Segmenter, SpeechNormalizer, "
                "PronunciationReplacer, BookCastAnalyzer) feeds an offline neural TTS stage (EngineManager with "

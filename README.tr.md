@@ -4,12 +4,12 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-tr-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-tr-light.svg">
-    <img alt="Dinle: çevrimdışı EPUB okuyucu ve sesli kitap oynatıcı. Gözlerinizle okuyun. Doğal, çevrimdışı seslerle dinleyin. İnternet gerekmez." src="docs/assets/banner-tr-light.svg" width="100%">
+    <img alt="Prosona: isteğe bağlı çevrimdışı nöral seslere sahip sakin EPUB okuyucu. Gözlerinizle okuyun. İsterseniz doğal, çevrimdışı seslerle dinleyin. İnternet gerekmez." src="docs/assets/banner-tr-light.svg" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/order-afk/Dinle/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/order-afk/Dinle?style=flat&labelColor=383029&color=9A3F24&label=s%C3%BCr%C3%BCm"></a>
+  <a href="https://github.com/order-afk/Prosona/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/order-afk/Prosona?style=flat&labelColor=383029&color=9A3F24&label=s%C3%BCr%C3%BCm"></a>
   <img alt="Android 8.0 ve üstü" src="https://img.shields.io/badge/Android-8.0%2B-4A6636?style=flat&labelColor=383029">
   <a href="LICENSE"><img alt="Lisans: GPL-3.0-or-later" src="https://img.shields.io/badge/lisans-GPL--3.0--or--later-6B5B4B?style=flat&labelColor=383029"></a>
   <img alt="INTERNET izni: yok" src="https://img.shields.io/badge/INTERNET%20izni-yok-4A6636?style=flat&labelColor=383029">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/order-afk/Dinle/releases/latest"><b>Android APK İndir</b></a>
+  <a href="https://github.com/order-afk/Prosona/releases/latest"><b>Android APK İndir</b></a>
   &nbsp;·&nbsp; <a href="#kurulum-ve-başlangıç">Kurulum ve başlangıç</a>
   &nbsp;·&nbsp; <a href="#gizlilik-ve-güvenlik">Gizlilik ve güvenlik</a>
   &nbsp;·&nbsp; <a href="#kaputun-altında">Kaputun altında</a>
@@ -25,10 +25,10 @@
 
 ---
 
-**Dinle**, sakin ve dikkat dağıtmayan bir okuma deneyimi için geliştirilmiş ücretsiz, açık kaynak bir **Android EPUB
-okuyucusudur**. Gözlerinizi dinlendirmek, hareket hâlindeyken okumaya devam etmek ya da Türkçe ve İngilizce metinleri
-sesli takip etmek istediğinizde **isteğe bağlı, cihaz üzerinde çalışan nöral seslendirme** ile okumayı güçlendirir.
-Hesap yok, reklam yok ve internet gerekmez.
+**Prosona**, önce okumayı öne alan sakin kimliğiyle ücretsiz, açık kaynak bir **Android EPUB okuyucusudur**: sayfa
+her zaman önce gelir, sessiz ve dikkat dağıtmayan bir okuma sunar. Gözlerinizi dinlendirmek, hareket hâlindeyken
+okumaya devam etmek ya da Türkçe ve İngilizce metinleri sesli takip etmek istediğinizde **isteğe bağlı, cihaz üzerinde
+çalışan nöral seslendirme** ile okumayı güçlendirir. Hesap yok, reklam yok ve internet gerekmez.
 
 <table align="center">
   <tr>
@@ -57,7 +57,7 @@ Hesap yok, reklam yok ve internet gerekmez.
 </details>
 
 > [!NOTE]
-> **Bağımsız bir okuyucudur; kitap mağazası ya da ekran okuyucu değildir.** Dinle hazır kitap içermez ve kitap satmaz;
+> **Bağımsız bir okuyucudur; kitap mağazası ya da ekran okuyucu değildir.** Prosona hazır kitap içermez ve kitap satmaz;
 > kendi DRM'siz EPUB dosyalarınızı açar (hemen denemek için [aşağıdaki ücretsiz kamu malı kütüphanelere](#kurulum-ve-başlangıç)
 > bakabilirsiniz). Ses paketleri tamamen isteğe bağlıdır; hiçbir ses paketi kurmadan da uygulamayı yalnızca e-okuyucu
 > olarak kullanabilirsiniz.
@@ -66,26 +66,31 @@ Hesap yok, reklam yok ve internet gerekmez.
 
 ## Kurulum ve başlangıç
 
-1. **Android uygulamasını kurun.** [Son sürüm sayfasından](https://github.com/order-afk/Dinle/releases/latest)
-   `dinle-*-release.apk` dosyasını indirin (~38 MB; 64 bit ARM işlemcili Android 8.0 ve üstü cihazlar için). İndirdiğiniz
+1. **Android uygulamasını kurun.** [Son sürüm sayfasından](https://github.com/order-afk/Prosona/releases/latest)
+   `prosona-*-release.apk` dosyasını indirin (~38 MB; 64 bit ARM işlemcili Android 8.0 ve üstü cihazlar için). İndirdiğiniz
    APK dosyasına dokunup kurun.
-   *Dinle, Google Play yerine doğrudan GitHub üzerinden dağıtıldığı için Android kurulum sırasında bir kez standart
+   *Prosona, Google Play yerine doğrudan GitHub üzerinden dağıtıldığı için Android kurulum sırasında bir kez standart
    "Bilinmeyen uygulamaları yükle" onayını gösterir. Her sürümde doğrulama için `.sha256` özeti birlikte paylaşılır.*
+
+   *Dinle'den mi geliyorsunuz?* Prosona, v1.5.3'e kadar Dinle adını taşıyordu. Uygulama kimliği yeni
+   (`app.prosona`) olduğu için Dinle'yi güncellemez, yanına kurulur. Dinle'de bir yedek alın (**Ayarlar → Genel →
+   Yedekleme ve geri yükleme**), ardından o `.dinle.json` ya da `.dinle.zip` dosyasını Prosona'da geri yükleyin; her
+   şey yerindeyse Dinle'yi kaldırabilirsiniz.
 2. **İlk kitabınızı açın.** **Kitap ekle**'ye dokunup cihazınızdaki herhangi bir DRM'siz `.epub` dosyasını seçin;
    ek kurulum gerekmeden hemen okumaya başlayabilirsiniz.
    *Hemen denemek için elinizde EPUB yok mu?* Ücretsiz, yasal ve DRM'siz klasiklere ulaşabileceğiniz güvenilir adresler:
    - [Standard Ebooks](https://standardebooks.org) — özenle dizilmiş ücretsiz İngilizce klasikler
    - [Project Gutenberg](https://www.gutenberg.org) — 70.000+ ücretsiz kamu malı kitap (EPUB3 biçimini seçin)
    - [Vikikaynak](https://tr.wikisource.org) — EPUB olarak indirilebilen Türkçe ve çok dilli edebiyat eserleri
-3. ***(İsteğe bağlı)* Dinlemek için çevrimdışı ses ekleyin.** Dinle'nin kitapları sesli okumasını isterseniz
+3. ***(İsteğe bağlı)* Dinlemek için çevrimdışı ses ekleyin.** Prosona'nın kitapları sesli okumasını isterseniz
    **Ayarlar → Ses paketlerini yönet → İndirme sayfasını aç** yolunu izleyin. Tarayıcınızda açılan
    [sherpa-onnx ses modelleri](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) sayfasından bir paket
-   indirip Dinle'de **Ses ekle**'ye dokunun:
+   indirip Prosona'da **Ses ekle**'ye dokunun:
    - **Kalite:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (Türkçe ve İngilizce, 10 doğal ses)
    - **Eko:** daha hafif bir Piper sesi, örneğin `vits-piper-tr_TR-fettah-medium.tar.bz2` (Türkçe) ya da bir
      `vits-piper-en_*` sesi (İngilizce)
 
-   *İnternet gerektiren tek adım budur ve bağlantıyı kuran Dinle değil, tarayıcınızdır.*
+   *İnternet gerektiren tek adım budur ve bağlantıyı kuran Prosona değil, tarayıcınızdır.*
 
 ---
 
@@ -115,7 +120,7 @@ Hesap yok, reklam yok ve internet gerekmez.
 > fark ettim."*\
 > — Mary Shelley, *Frankenstein* (12. Bölüm; serbest çeviri)
 
-Dinle'de ses, okumanın yerini almak için değil, onu desteklemek için vardır. Uzun ekran okumalarında gözleriniz
+Prosona'da ses, okumanın yerini almak için değil, onu desteklemek için vardır. Uzun ekran okumalarında gözleriniz
 yorulduğunda, yürürken ya da yolculukta okumayı sürdürmek istediğinizde veya yabancı dilde eşzamanlı takip yaparak
 anlamayı güçlendirmek için tek dokunuşla devreye girer.
 
@@ -134,7 +139,7 @@ anlamayı güçlendirmek için tek dokunuşla devreye girer.
 > *"Olmak ya da olmamak, işte bütün mesele bu."*\
 > — William Shakespeare, *Hamlet* (III. Perde, 1. Sahne)
 
-Bir tiyatro oyunu ya da roman açtığınızda Dinle her karaktere ayrı bir ses atarken anlatıcı geri kalan metni okur —
+Bir tiyatro oyunu ya da roman açtığınızda Prosona her karaktere ayrı bir ses atarken anlatıcı geri kalan metni okur —
 tamamen çevrimdışı. Konuşanları oyun başlıklarından veya diyalog ipuçlarından belirleyip cinsiyet ve yaşa göre on
 sesten biriyle eşleştirir. Yönetmen yine sizsiniz: istediğiniz sesi sabitleyin, eş adları birleştirin ve oyunlarda
 konuşmacı adlarının okunmasını kapatın.
@@ -152,14 +157,15 @@ konuşmacı adlarının okunmasını kapatın.
 - **Düzenli raflar.** Kapak veya kitap sırtı görünümü, *Okunuyor / Sırada / Bitti* filtreleri ve kendi özel raflarınız.
 - **Okuma ve dinleme Günlüğü.** Günlük dakikalar, esnek hedefler ve yalnızca cihazınızda tutulan etkinlik geçmişi.
 - **Taşınabilir notlar.** Yer imleri ve notlu alıntılar dilediğiniz zaman düz metin ya da Markdown olarak dışa aktarılır.
-- **Kontrolü sizde yerel yedekler.** Tüm verinizi `.dinle.json` (veya EPUB'lar dâhil `.dinle.zip`) olarak yedekleyin.
-  Geri yükleme tek bir veritabanı işleminde güvenle birleştirir ve mevcut verilerinizi silmez.
+- **Kontrolü sizde yerel yedekler.** Tüm verinizi `.prosona.json` (veya EPUB'lar dâhil `.prosona.zip`) olarak
+  yedekleyin. Geri yükleme tek bir veritabanı işleminde güvenle birleştirir ve mevcut verilerinizi silmez; Dinle'nin
+  `.dinle.*` yedekleri de yüklenir.
 
 ---
 
 ## Gizlilik ve güvenlik
 
-Dinle'nin gizliliği unutulabilecek bir ayara ya da söze değil, doğrudan Android'in kendi izin mimarisine dayanır.
+Prosona'nın gizliliği unutulabilecek bir ayara ya da söze değil, doğrudan Android'in kendi izin mimarisine dayanır.
 
 - **İnternete çıkamaz.** Uygulama `INTERNET` iznini talep etmez; Media3'ün getirdiği `ACCESS_NETWORK_STATE` izni de
   derleme sırasında özellikle kaldırılmıştır. İşletim sistemi uygulamanın herhangi bir sunucuya bağlanmasını engeller.
@@ -170,9 +176,9 @@ Dinle'nin gizliliği unutulabilecek bir ayara ya da söze değil, doğrudan Andr
 - **Denetlenebilir açık kaynak.** GNU GPL v3.0 ve sonrası ile lisanslıdır; kaynak kodu herkese açıktır, sıfırdan
   derlenebilir ve yayınlanan APK'lar `.sha256` özetleriyle doğrulanabilir.
 
-Dinle'nin istediği izinler yalnızca şu dördüdür:
+Prosona'nın istediği izinler yalnızca şu dördüdür:
 
-| İzin | Dinle neden ister? |
+| İzin | Prosona neden ister? |
 |---|---|
 | `FOREGROUND_SERVICE` | Ekran kapalıyken sesli oynatmayı bir medya hizmeti olarak sürdürür. |
 | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Android 14 ve üstünde medya oynatma hizmeti için zorunlu hizmet türüdür. |
@@ -181,22 +187,22 @@ Dinle'nin istediği izinler yalnızca şu dördüdür:
 
 İstemedikleri: `INTERNET`, `ACCESS_NETWORK_STATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`,
 `MANAGE_EXTERNAL_STORAGE` ve `WRITE_SETTINGS`. Yayın derlemesinde yer alan
-`app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` AndroidX'in uygulama içi yayınlarını korumak için tanımladığı
+`app.prosona.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` AndroidX'in uygulama içi yayınlarını korumak için tanımladığı
 dahili bir izindir ve dışarıya hiçbir yetki vermez.
 
 Gizlilik politikasının tamamı [`PRIVACY.md`](PRIVACY.md) dosyasındadır (İngilizce).
 
 ---
 
-## Dinle'nin arkasındaki fikir
+## Prosona'nın arkasındaki fikir
 
-Hemingway'in *Yaşlı Adam ve Deniz*'inin ruhuyla: **Dinle oltadır, yemi siz getirirsiniz, av da sizindir.**
+Hemingway'in *Yaşlı Adam ve Deniz*'inin ruhuyla: **Prosona oltadır, yemi siz getirirsiniz, av da sizindir.**
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/metaphor-tr-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/metaphor-tr-light.svg">
-    <img alt="Üç kart. Olta: Dinle, çevrimdışı nöral ses motoruna sahip bir EPUB okuyucu. Artı yem: DRM'siz EPUB'larınız ve bir kez içe aktarılan ses paketleri. Sonuç av: eşzamanlı okuma ve çok sesli dinlemeyle anlam. Dinle kitap içermez ve satmaz, ekran okuyucu da değildir." src="docs/assets/metaphor-tr-light.svg" width="100%">
+    <img alt="Üç kart. Olta: Prosona, isteğe bağlı çevrimdışı nöral seslere sahip sakin bir EPUB okuyucu. Artı yem: DRM'siz EPUB'larınız ve yalnızca dinlemek isterseniz ses paketleri. Sonuç av: odaklı okuma ve istediğinizde eşzamanlı dinlemeyle anlam. Prosona kitap içermez ve satmaz, ekran okuyucu da değildir." src="docs/assets/metaphor-tr-light.svg" width="100%">
   </picture>
 </p>
 
@@ -210,7 +216,7 @@ Hemingway'in *Yaşlı Adam ve Deniz*'inin ruhuyla: **Dinle oltadır, yemi siz ge
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg">
-    <img alt="Dinle'nin mimarisi. EPUB'larınız, ses paketleriniz, fontlarınız ve yedekleriniz Android'in dosya seçicisinden gelir. Uygulama korumalı alanında :core metin hattı çevrimdışı nöral TTS'yi besler (Supertonic 3 Kalite ve Piper Eko ile EngineManager, ResourceGovernor'ın hız ayarıyla); o da oynatmayı besler (PlaybackEngine'den AudioTrack'e, eşzamanlı vurgu, medya oturumu, uyku zamanlayıcısı). Veriler filesDir, DataStore ve Room v5'te durur. İnternet dışarıdadır: uygulamanın INTERNET izni yoktur." src="docs/assets/architecture-light.svg" width="100%">
+    <img alt="Prosona'nın mimarisi. EPUB'larınız, ses paketleriniz, fontlarınız ve yedekleriniz Android'in dosya seçicisinden gelir. Uygulama korumalı alanında :core metin hattı çevrimdışı nöral TTS'yi besler (Supertonic 3 Kalite ve Piper Eko ile EngineManager, ResourceGovernor'ın hız ayarıyla); o da oynatmayı besler (PlaybackEngine'den AudioTrack'e, eşzamanlı vurgu, medya oturumu, uyku zamanlayıcısı). Veriler filesDir, DataStore ve Room v5'te durur. İnternet dışarıdadır: uygulamanın INTERNET izni yoktur." src="docs/assets/architecture-light.svg" width="100%">
   </picture>
 </p>
 
@@ -225,14 +231,14 @@ Kod tabanı iki modüle ayrılır:
 - **`:app`**, Android katmanıdır: Jetpack Compose & Material 3, Room (`v5`), DataStore, tek bir `EngineManager`
   arkasında `sherpa-onnx` ve aktör tabanlı `PlaybackEngine` ile Media3 üzerinden sunulan `AudioTrack` hattı.
 
-| v1.5.3 için doğrulandı | |
+| v1.5.4 için doğrulandı | |
 |---|---|
-| Sürüm | 1.5.3 (`versionCode = 10`) |
+| Sürüm | 1.5.4 (`versionCode = 11`) · uygulama kimliği `app.prosona` |
 | Android | `minSdk 26` (Android 8.0) · `targetSdk 36` · `compileSdk 37.1` |
 | ABI · APK boyutu | `arm64-v8a` · ~38 MB (yayın derlemesi, R8 açık) |
 | Veritabanı | Room şema sürümü 5 |
 | Metin hattı | `TEXT_PIPELINE_VERSION = 1` |
-| Birim testleri | 1.290 test geçiyor: `:core` içinde 449, `:app` içinde 841 |
+| Birim testleri | 1.298 test geçiyor: `:core` içinde 453, `:app` içinde 845 |
 | Android Lint | 0 hata |
 | Paketleme | 16 KB sayfa hizalı (`zipalign -c -P 16 4`), `dependenciesInfo` kapalı |
 | Konuşma altyapısı | `sherpa-onnx 2.0.3` ve `piper-phonemize 1.6.1`, depoya eklenmiş AAR'lar |
@@ -277,15 +283,17 @@ yap*) pil tasarrufu modunda, pil %20'nin altındayken ya da telefon ısındığ�
 
 *Ayarlar → Genel → Yedekleme ve geri yükleme.*
 
-- **`.dinle.json`** (varsayılan): kitaplık bilgileri, okuma konumları, raflar ve durumlar, Günlük geçmişi, yer imleri
+- **`.prosona.json`** (varsayılan): kitaplık bilgileri, okuma konumları, raflar ve durumlar, Günlük geçmişi, yer imleri
   ve alıntılar, telaffuz kuralları, ses kadrosu sabitleme/birleştirmeleri ve uygulama/okuyucu tercihleri. Kitaplar
   cihazlar arasında EPUB dosyasının SHA-256 özetiyle eşleştirilir.
-- **`.dinle.zip`** (isteğe bağlı, *EPUB dosyalarını da ekle*): yukarıdakilerin tamamı artı EPUB dosyaları ve özel
+- **`.prosona.zip`** (isteğe bağlı, *EPUB dosyalarını da ekle*): yukarıdakilerin tamamı artı EPUB dosyaları ve özel
   fontlarınız (yeniden sıkıştırılmadan saklanır). Ses paketleri hiçbir zaman eklenmez.
 - **Güvenli birleştirme, sıfır silme.** Yazmadan önce önizleme gösterilir. Daha yeni kayıt kazanır, yinelenenler
   tekilleştirilir ve tüm işlem tek Room işleminde çalışır; herhangi bir hatada bütünüyle geri alınır.
-- **EPUB bekleniyor.** Yeni bir telefonda `.dinle.json` geri yüklendiğinde kitaplar kayıtlı ilerlemeleri ve *EPUB
+- **EPUB bekleniyor.** Yeni bir telefonda `.prosona.json` geri yüklendiğinde kitaplar kayıtlı ilerlemeleri ve *EPUB
   bekleniyor* etiketiyle görünür; aynı EPUB sonradan eklendiğinde tüm veriler özet üzerinden yerinde bağlanır.
+- **Dinle yedekleri.** Dinle'nin (v1.5.3 ve öncesi) aldığı `.dinle.json` ya da `.dinle.zip` aynı biçimi kullanır ve
+  olduğu gibi geri yüklenir. Geri yükleme JSON ile ZIP'i dosya adından değil, dosyanın ilk baytlarından ayırt eder.
 
 </details>
 
@@ -297,7 +305,7 @@ kütüphaneler `app/libs/` altında hazır gelir). SDK yolunu `ANDROID_HOME` ya 
 (`sdk.dir=/path/to/android-sdk`) ile tanımlayın. Sürümler `gradle/libs.versions.toml` içinde sabitlenmiştir.
 
 ```bash
-# Birim testleri: toplam 1.290 (449 :core, 841 :app)
+# Birim testleri: toplam 1.298 (453 :core, 845 :app)
 ./gradlew :core:test :app:testDebugUnitTest
 
 # Lint
@@ -340,11 +348,11 @@ BT=$ANDROID_HOME/build-tools/36.1.0
 $BT/zipalign -c -P 16 -v 4 "$APK"
 
 # Tam olarak FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, WAKE_LOCK, POST_NOTIFICATIONS beklenir
-# (artı AndroidX'ten app.dinle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)
+# (artı AndroidX'ten app.prosona.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)
 $BT/aapt2 dump permissions "$APK"
 
 # Kurmadan önce kendi anahtarınızla imzalayın
-$BT/apksigner sign --ks your-release-key.jks --out dinle.apk "$APK"
+$BT/apksigner sign --ks your-release-key.jks --out prosona.apk "$APK"
 ```
 
 </details>
@@ -352,7 +360,7 @@ $BT/apksigner sign --ks your-release-key.jks --out dinle.apk "$APK"
 <details>
 <summary><b>Emeği geçenler ve lisanslar</b></summary>
 
-Dinle, başkalarının emeği üzerinde durur:
+Prosona, başkalarının emeği üzerinde durur:
 
 - k2-fsa'nın [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) kütüphanesi (Apache-2.0), içinde Microsoft'un
   [ONNX Runtime](https://github.com/microsoft/onnxruntime)'ı ile (MIT).
@@ -360,7 +368,7 @@ Dinle, başkalarının emeği üzerinde durur:
   [espeak-ng](https://github.com/espeak-ng/espeak-ng) (GPL-3.0).
 - SIL Open Font License 1.1 altındaki okuma fontları: [Literata](https://github.com/googlefonts/literata),
   Merriweather, Source Serif 4, Lora, Source Sans 3, PT Sans, Noto Sans, Atkinson Hyperlegible Next, OpenDyslexic,
-  Roboto Mono, Source Code Pro, Alice ve Comfortaa. Roboto telefonun kendi sistem fontudur; Dinle onun bir kopyasını
+  Roboto Mono, Source Code Pro, Alice ve Comfortaa. Roboto telefonun kendi sistem fontudur; Prosona onun bir kopyasını
   içermez.
 - Google'ın Material Icons'ı (Apache-2.0); bir alt kümesi Android vektör çizimleri olarak yeniden çizildi.
 - AndroidX, Jetpack Compose, Media3, Room, DataStore, Kotlin ve kotlinx.coroutines (Apache-2.0); jsoup (MIT); Apache
@@ -369,7 +377,7 @@ Dinle, başkalarının emeği üzerinde durur:
 Tam sürümler, kaynaklar ve sağlama toplamları [`app/src/main/assets/licenses.md`](app/src/main/assets/licenses.md)
 dosyasındadır; uygulama bunu **Ayarlar → Lisanslar** altında da gösterir.
 
-**Sesler Dinle'nin parçası değildir** ve onun lisansı kapsamında değildir. Supertonic 3 (Supertone Inc.), BigScience
+**Sesler Prosona'nın parçası değildir** ve onun lisansı kapsamında değildir. Supertonic 3 (Supertone Inc.), BigScience
 OpenRAIL-M lisansı altındadır; bu lisans gerçek kişilerin taklit edilmesini yasaklar ve makineyle üretilmiş konuşmayı
 paylaştığınızda bunu belirtmenizi ister. Her Piper sesi, veri kümesinin lisansını kendi `MODEL_CARD` dosyasında
 taşır: `tr_TR-fettah-medium` CC0'dır, buna karşılık örneğin `tr_TR-dfki-medium` yalnızca ticari olmayan kullanım
@@ -379,6 +387,7 @@ içindir.
 
 ## Lisans
 
-Telif hakkı © Dinle katkıcıları. Dinle özgür yazılımdır: Özgür Yazılım Vakfı'nın yayımladığı GNU Genel Kamu
-Lisansı'nın 3. sürümü ya da (dilerseniz) daha sonraki herhangi bir sürümünün koşulları altında yeniden dağıtabilir
-ve/veya değiştirebilirsiniz. Hiçbir garanti olmadan sunulur; tam metin için [`LICENSE`](LICENSE) dosyasına bakın.
+Telif hakkı © Prosona katkıcıları (Prosona, v1.5.3'e kadar Dinle adını taşıyordu). Prosona özgür yazılımdır: Özgür
+Yazılım Vakfı'nın yayımladığı GNU Genel Kamu Lisansı'nın 3. sürümü ya da (dilerseniz) daha sonraki herhangi bir
+sürümünün koşulları altında yeniden dağıtabilir ve/veya değiştirebilirsiniz. Hiçbir garanti olmadan sunulur; tam metin
+için [`LICENSE`](LICENSE) dosyasına bakın.

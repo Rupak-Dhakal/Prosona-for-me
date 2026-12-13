@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="664" viewBox="0 0 1200 664" role="img" aria-labelledby="title desc">
-  <title id="title">Dinle, explained in one picture</title>
-  <desc id="desc">Three cards. The fishing rod is Dinle, the app. The bait is your own EPUB books plus voice packs you import once. The catch is meaning: synced reading and multi-voice listening. Dinle bundles and sells no books and is not a screen reader.</desc>
+  <title id="title">Prosona, explained in one picture</title>
+  <desc id="desc">Three cards. The fishing rod is Prosona, the app: a calm EPUB reader with optional offline voices. The bait is your own EPUB books, plus voice packs if you want to listen. The catch is meaning: focused reading first, synced listening when you want it. Prosona bundles and sells no books and is not a screen reader.</desc>
   <defs><clipPath id="panel0"><rect width="280" height="150" rx="12"/></clipPath><clipPath id="panel1"><rect width="280" height="150" rx="12"/></clipPath><clipPath id="panel2"><rect width="280" height="150" rx="12"/></clipPath></defs>
   <rect x="0.5" y="0.5" width="1199" height="663" rx="24" fill="#16130F" stroke="#3E372F" stroke-width="1"/>
-  <text x="600" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="2" fill="#F0A889">HOW DINLE WORKS</text>
-  <text x="600" y="102" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="34" font-weight="600" text-anchor="middle" fill="#ECE4D8">Dinle is the fishing rod. You bring the bait.</text>
+  <text x="600" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="2" fill="#F0A889">HOW PROSONA WORKS</text>
+  <text x="600" y="102" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="34" font-weight="600" text-anchor="middle" fill="#ECE4D8">Prosona is the fishing rod. You bring the bait.</text>
   <text x="600" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="17" text-anchor="middle" fill="#C2B7A7"><tspan>After Hemingway’s </tspan><tspan font-style="italic">The Old Man and the Sea</tspan><tspan>: the rod is ours, the books are yours, the catch is meaning.</tspan></text>
   <rect x="60" y="176" width="320" height="416" rx="18" fill="#221E19" stroke="#3E372F" stroke-width="1"/>
   <text x="220" y="214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1.8" fill="#F0A889">THE FISHING ROD</text>
@@ -24,9 +24,9 @@
   <circle cx="238" cy="104" r="5" fill="#9A3F24" stroke="#221E19" stroke-width="1.5"/>
   <path d="M238,109 V132 q0,9 -7,9 q-6,0 -6,-6" fill="none" stroke="#C2B7A7" stroke-width="1.6" stroke-linecap="round"/>
   </g>
-  <text x="220" y="426" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="26" font-weight="600" text-anchor="middle" fill="#ECE4D8">Dinle</text>
-  <text x="220" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">The app: an EPUB reader with an</text>
-  <text x="220" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">offline neural voice engine.</text>
+  <text x="220" y="426" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="26" font-weight="600" text-anchor="middle" fill="#ECE4D8">Prosona</text>
+  <text x="220" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">The app: a calm EPUB reader with</text>
+  <text x="220" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">optional offline neural voices.</text>
   <text x="220" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">It brings the craft, not the books.</text>
   <text x="220" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">Free and open source (GPL v3).</text>
   <rect x="123.4" y="548" width="193.2" height="28" rx="14" fill="#354C26"/><text x="220" y="566.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#CFEAB4">No internet permission</text>
@@ -52,8 +52,8 @@
   <text x="600" y="426" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="26" font-weight="600" text-anchor="middle" fill="#ECE4D8">Your EPUBs + voices</text>
   <text x="600" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">DRM-free EPUBs you own, or free</text>
   <text x="600" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">classics from Project Gutenberg</text>
-  <text x="600" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">and Standard Ebooks, plus voice</text>
-  <text x="600" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">packs imported once, offline.</text>
+  <text x="600" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">and Standard Ebooks; voice packs</text>
+  <text x="600" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">only if you want to listen.</text>
   <rect x="495.8" y="548" width="208.4" height="28" rx="14" fill="#6B2D18"/><text x="600" y="566.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#FFDBCC">No books bundled or sold</text>
   <rect x="820" y="176" width="320" height="416" rx="18" fill="#221E19" stroke="#F0A889" stroke-width="1.5"/>
   <text x="980" y="214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1.8" fill="#F0A889">THE CATCH</text>
@@ -78,14 +78,14 @@
   <circle cx="170" cy="86" r="1.8" fill="#4E6175"/>
   </g>
   <text x="980" y="426" font-family="Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif" font-size="26" font-weight="600" text-anchor="middle" fill="#ECE4D8">Meaning</text>
-  <text x="980" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">Synced reading and multi-voice</text>
-  <text x="980" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">listening: follow the highlight</text>
-  <text x="980" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">as natural voices read aloud.</text>
+  <text x="980" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">Focused reading first; synced</text>
+  <text x="980" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">listening when you want it,</text>
+  <text x="980" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">following the highlight aloud.</text>
   <text x="980" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#C2B7A7">Immersion, meaning and joy.</text>
   <rect x="883.4" y="548" width="193.2" height="28" rx="14" fill="#4B3C1C"/><text x="980" y="566.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#ECE4D8">Yours to keep, offline</text>
   <circle cx="410" cy="307.0" r="21" fill="#16130F" stroke="#F0A889" stroke-width="2"/>
   <path d="M402,307.0 h16 M410,299.0 v16" stroke="#F0A889" stroke-width="3" stroke-linecap="round"/>
   <circle cx="790" cy="307.0" r="21" fill="#16130F" stroke="#F0A889" stroke-width="2"/>
   <path d="M781,307.0 h17 M792,300.0 l7,7 l-7,7" fill="none" stroke="#F0A889" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="600" y="632" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#8F8577">Dinle bundles and sells no books, and it is not a screen reader: it reads only the EPUB files you open in it.</text>
+  <text x="600" y="632" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="15" text-anchor="middle" fill="#8F8577">Prosona bundles and sells no books, and it is not a screen reader: it reads only the EPUB files you open in it.</text>
 </svg>

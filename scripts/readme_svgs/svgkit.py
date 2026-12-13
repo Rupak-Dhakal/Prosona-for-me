@@ -1,4 +1,4 @@
-"""Shared helpers for Dinle's README SVGs: palettes, font stacks, escaping and small drawing primitives."""
+"""Shared helpers for Prosona's README SVGs: palettes, font stacks, escaping and small drawing primitives."""
 from __future__ import annotations
 
 import math
@@ -8,7 +8,7 @@ SERIF = "Literata, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'T
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
 
-# Paper, Ink, Ember. Light uses the brand Paper/Ink; dark uses the app's Night palette, so both read as Dinle.
+# Paper, Ink, Ember. Light uses the brand Paper/Ink; dark uses the app's Night palette, so both read as Prosona.
 LIGHT = dict(
     name="light", bg="#F7F3EC", card="#FFFDF9", card2="#F0EADF", line="#DDD4C6",
     ink="#1E1B18", ink2="#5C544A", ink3="#857C70",

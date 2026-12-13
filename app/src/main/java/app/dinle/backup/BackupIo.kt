@@ -1,5 +1,6 @@
 package app.dinle.backup
 
+import app.dinle.core.backup.BackupArchiveReader
 import app.dinle.core.backup.BackupArchiveRules
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -9,8 +10,14 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** A plain .dinle.json over [BackupArchiveRules.MAX_MANIFEST_BYTES]: refused before it is parsed. */
+/** A plain .prosona.json over [BackupArchiveRules.MAX_MANIFEST_BYTES]: refused before it is parsed. */
 class ManifestTooLargeException(limit: Long) : Exception("backup JSON over $limit bytes")
+
+/**
+ * What restore read from the chosen file, before it is decoded. [dir] is the staging dir a zip was unpacked into (its
+ * EPUBs and fonts live there); null for a plain JSON file.
+ */
+class UnpackedBackup(val manifest: String, val epubs: Map<String, File>, val fonts: Map<String, File>, val dir: File?)
 
 /** Small stream and time helpers for BackupRepository; pure JVM so they are unit-tested. */
 object BackupIo {
@@ -62,5 +69,20 @@ object BackupIo {
             out.write(buf, 0, n)
         }
         return String(out.toByteArray(), Charsets.UTF_8)
+    }
+
+    /**
+     * Reads a chosen backup by its header bytes, never by its name or MIME type: a `.prosona.json`/`.prosona.zip` and a
+     * Dinle-era `.dinle.json`/`.dinle.zip` take the same path. [newStagingDir] is called only for a zip, before
+     * anything is written, so the caller can clean it up if reading fails. [stream] must support mark/reset.
+     */
+    fun unpack(stream: InputStream, newStagingDir: () -> File): UnpackedBackup {
+        val header = peek(stream, BackupSniff.HEADER_BYTES)
+        if (!BackupSniff.isZip(header, header.size)) {
+            return UnpackedBackup(readTextCapped(stream), emptyMap(), emptyMap(), dir = null)
+        }
+        val dir = newStagingDir()
+        val archive = BackupArchiveReader.read(stream, dir)
+        return UnpackedBackup(archive.manifestJson, archive.epubs, archive.fonts, dir)
     }
 }

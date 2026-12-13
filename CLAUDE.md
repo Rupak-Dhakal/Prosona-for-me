@@ -34,8 +34,8 @@ Two engines sit behind one `TtsEngine`: QUALITY = Supertonic 3, ECO = Piper/VITS
 - Fast loop, after every `:core` change: `./gradlew :core:test`
 - App: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
 - R8 check: `./gradlew :app:assembleRelease`
-- Device tests: `./gradlew :app:connectedDebugAndroidTest`; cold restart: `adb shell am force-stop app.dinle`
-- Memory: `adb shell dumpsys meminfo app.dinle` · Wake locks: `adb shell dumpsys power | grep -i dinle`
+- Device tests: `./gradlew :app:connectedDebugAndroidTest`; cold restart: `adb shell am force-stop app.prosona`
+- Memory: `adb shell dumpsys meminfo app.prosona` · Wake locks: `adb shell dumpsys power | grep -i dinle` (the wake lock tag stays `dinle:tts`)
 - Doze: `adb shell dumpsys deviceidle force-idle` · Thermal: `adb shell cmd thermalservice override-status 3`, then `reset`
 
 ## Testing

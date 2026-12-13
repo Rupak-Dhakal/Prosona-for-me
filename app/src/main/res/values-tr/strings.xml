@@ -133,7 +133,7 @@
     <string name="settings_default_engine">Varsayılan ses motoru</string>
     <string name="settings_default_engine_help">Kalite en iyi sesi verir; Eko daha az pil harcar ve daha serin kalır.</string>
     <string name="settings_auto_eco">Isınınca Eko\'ya geç</string>
-    <string name="settings_auto_eco_help">Telefon aşırı ısınırsa ya da Kalite yetişemezse Dinle bir sonraki cümlede Eko\'ya geçer. Kendiliğinden geri dönmez.</string>
+    <string name="settings_auto_eco_help">Telefon aşırı ısınırsa ya da Kalite yetişemezse Prosona bir sonraki cümlede Eko\'ya geçer. Kendiliğinden geri dönmez.</string>
     <string name="settings_save_battery">Kaliteyi düşürerek pil tasarrufu yap</string>
     <string name="settings_save_battery_help" formatted="false">Pil tasarrufu modunda, pil %20\'nin altındayken veya telefon ısındığında da ses kalitesini düşürür. Kapalıyken, telefon aşırı ısınmadıkça ya da yetişemedikçe kalite tam kalır.</string>
     <string name="settings_pause">Cümleler arası duraklama</string>
@@ -146,15 +146,15 @@
     <string name="settings_battery_help">Ekran kapanınca oynatma duruyor</string>
     <string name="settings_battery_help_sub">Bazı telefonlarda pil ayarları</string>
     <string name="settings_battery_dialog_title">Ekran kapalıyken oynatmaya devam</string>
-    <string name="settings_battery_intro">Dinle, Android\'in ekran kapalıyken de çalışır tuttuğu bir medya hizmeti olarak oynatır. Bazı telefonlar pil tasarrufu için onu yine de durdurur. Oynatma kendiliğinden duruyorsa:</string>
-    <string name="settings_battery_xiaomi">Xiaomi / Poco / Redmi (HyperOS, MIUI): Ayarlar › Uygulamalar › Dinle › Pil tasarrufu › Kısıtlama yok; ayrıca Otomatik başlatma seçeneğini açın.</string>
-    <string name="settings_battery_samsung">Samsung (One UI): Ayarlar › Uygulamalar › Dinle › Pil › Kısıtlanmamış; Dinle\'yi Uyuyan uygulamalar listesinden çıkarın.</string>
-    <string name="settings_battery_huawei">Huawei / Honor: Ayarlar › Pil › Uygulama başlatma › Dinle › Manuel olarak yönet; tüm anahtarları açın.</string>
-    <string name="settings_battery_oneplus">OnePlus / Oppo / Realme: Ayarlar › Pil › Dinle › Arka plan etkinliğine izin ver.</string>
-    <string name="settings_battery_other">Diğer telefonlar: Ayarlar › Uygulamalar › Dinle › Pil › Kısıtlanmamış (veya “Optimize etme”).</string>
+    <string name="settings_battery_intro">Prosona, Android\'in ekran kapalıyken de çalışır tuttuğu bir medya hizmeti olarak oynatır. Bazı telefonlar pil tasarrufu için onu yine de durdurur. Oynatma kendiliğinden duruyorsa:</string>
+    <string name="settings_battery_xiaomi">Xiaomi / Poco / Redmi (HyperOS, MIUI): Ayarlar › Uygulamalar › Prosona › Pil tasarrufu › Kısıtlama yok; ayrıca Otomatik başlatma seçeneğini açın.</string>
+    <string name="settings_battery_samsung">Samsung (One UI): Ayarlar › Uygulamalar › Prosona › Pil › Kısıtlanmamış; Prosona\'yı Uyuyan uygulamalar listesinden çıkarın.</string>
+    <string name="settings_battery_huawei">Huawei / Honor: Ayarlar › Pil › Uygulama başlatma › Prosona › Manuel olarak yönet; tüm anahtarları açın.</string>
+    <string name="settings_battery_oneplus">OnePlus / Oppo / Realme: Ayarlar › Pil › Prosona › Arka plan etkinliğine izin ver.</string>
+    <string name="settings_battery_other">Diğer telefonlar: Ayarlar › Uygulamalar › Prosona › Pil › Kısıtlanmamış (veya “Optimize etme”).</string>
     <string name="settings_battery_more">Diğer üreticiler için: dontkillmyapp.com</string>
     <string name="settings_licenses">Lisanslar</string>
-    <string name="settings_licenses_help">Dinle özgür yazılımdır (GPL-3.0-or-later)</string>
+    <string name="settings_licenses_help">Prosona özgür yazılımdır (GPL-3.0-or-later)</string>
     <string name="settings_version">Sürüm %1$s</string>
     <string name="settings_offline">Çevrimdışı çalışır: ağ erişimi, analiz ve hesap yok.</string>
 
@@ -192,7 +192,7 @@
 
     <!-- A.9 Licenses -->
     <string name="licenses_title">Lisanslar</string>
-    <string name="licenses_intro">Dinle, GPL-3.0-or-later lisanslı özgür yazılımdır. Aşağıda listelenen projeler, yazı tipleri ve sesler üzerine kuruludur.</string>
+    <string name="licenses_intro">Prosona, GPL-3.0-or-later lisanslı özgür yazılımdır. Aşağıda listelenen projeler, yazı tipleri ve sesler üzerine kuruludur.</string>
     <string name="licenses_english_note">Lisans metinleri yayımlandıkları dilde, İngilizce olarak gösterilir.</string>
 
     <!-- v1.1 tabs, shelves and journal (docs/specs/v1-1-tabs-and-stats.md Appendix A) -->
@@ -324,7 +324,7 @@
     <string name="contents_tab_bookmarks">Yer İmleri</string>
     <string name="contents_bookmarks_empty">Yer imi eklemek için bir cümleye uzun basın.</string>
     <string name="listening_pronunciation">Telaffuz</string>
-    <string name="listening_pronunciation_none">Henüz kural yok. Dinle\'ye bir adın nasıl okunacağını öğretin.</string>
+    <string name="listening_pronunciation_none">Henüz kural yok. Prosona\'ya bir adın nasıl okunacağını öğretin.</string>
     <string name="journal_quotes_title">Yer İmleri ve Alıntılar</string>
     <string name="journal_quotes_empty">Okurken bir cümleye uzun basın, burada saklansın.</string>
     <string name="settings_pronunciation">Telaffuz sözlüğü</string>
@@ -353,7 +353,7 @@
     <string name="quotes_open_in_book">Kitapta aç</string>
     <string name="quotes_edit_note">Notu düzenle</string>
     <string name="quotes_saved_on">Kayıt: %1$s</string>
-    <string name="export_document_title">Dinle: Yer İmleri ve Alıntılar</string>
+    <string name="export_document_title">Prosona: Yer İmleri ve Alıntılar</string>
     <string name="export_removed_book">kitaplıktan kaldırıldı</string>
     <string name="pron_title">Telaffuz sözlüğü</string>
     <string name="pron_tab_global">Genel</string>
@@ -434,13 +434,13 @@
     <string name="backup_title">Yedekleme ve geri yükleme</string>
     <string name="backup_export_heading">Dışa aktar</string>
     <string name="backup_export_body">Kitaplık bilgilerini, okuma yerlerini, rafları, Günlüğü, alıntıları, telaffuz kurallarını ve tercihleri kaydeder. Sesler dahil değildir.</string>
-    <string name="backup_include_epubs">EPUB dosyalarını da ekle (.dinle.zip)</string>
+    <string name="backup_include_epubs">EPUB dosyalarını da ekle (.prosona.zip)</string>
     <string name="backup_include_epubs_size">Yaklaşık %1$s</string>
     <string name="backup_export_action">Yedeği dışa aktar</string>
     <string name="backup_exporting">Dışa aktarılıyor…</string>
     <string name="backup_export_done">Yedek kaydedildi</string>
     <string name="backup_restore_heading">Geri yükle</string>
-    <string name="backup_restore_body">Bir .dinle.json ya da .dinle.zip dosyası seçin.</string>
+    <string name="backup_restore_body">Bir .prosona.json ya da .prosona.zip dosyası seçin. Dinle yedekleri (.dinle.json, .dinle.zip) de çalışır.</string>
     <string name="backup_restore_action">Yedekten geri yükle</string>
     <string name="backup_reading">Yedek okunuyor…</string>
     <string name="backup_restoring">Geri yükleniyor…</string>
@@ -461,8 +461,8 @@
     <string name="backup_result_sessions">Yeni Günlük oturumları</string>
     <string name="backup_result_rules">Yeni telaffuz kuralları</string>
     <string name="backup_result_done">Tamam</string>
-    <string name="backup_error_not_backup">Bu dosya bir Dinle yedeği değil.</string>
-    <string name="backup_error_schema_too_new">Bu yedek Dinle\'nin daha yeni bir sürümüyle oluşturulmuş. Geri yüklemek için uygulamayı güncelleyin.</string>
+    <string name="backup_error_not_backup">Bu dosya bir Prosona ya da Dinle yedeği değil.</string>
+    <string name="backup_error_schema_too_new">Bu yedek Prosona\'nın daha yeni bir sürümüyle oluşturulmuş. Geri yüklemek için uygulamayı güncelleyin.</string>
     <string name="backup_error_integrity">Bu yedek bozuk: içeriği sağlama toplamıyla eşleşmiyor.</string>
     <string name="backup_error_malformed">Bu yedek dosyası okunamadı.</string>
     <string name="backup_error_unsafe_archive">Bu arşiv beklenmeyen dosyalar içerdiği için geri yüklenmedi.</string>
@@ -470,8 +470,8 @@
     <string name="backup_error_epub_mismatch">Arşivdeki bir EPUB, adıyla eşleşmiyor.</string>
     <string name="backup_error_export">Yedek kaydedilemedi.</string>
     <string name="backup_error_restore">Geri yükleme başarısız oldu. Hiçbir şey değiştirilmedi.</string>
-    <string name="backup_file_name_json">dinle-yedek-%1$s.dinle.json</string>
-    <string name="backup_file_name_zip">dinle-yedek-%1$s.dinle.zip</string>
+    <string name="backup_file_name_json">prosona-yedek-%1$s.prosona.json</string>
+    <string name="backup_file_name_zip">prosona-yedek-%1$s.prosona.zip</string>
     <string name="library_epub_pending">EPUB bekleniyor</string>
     <string name="pending_sheet_body">Bu kitabın EPUB dosyası henüz bu telefonda yok. Kaldığınız yerden devam etmek için aynı dosyayı seçin.</string>
     <string name="pending_sheet_progress">%%%1$d okundu</string>
@@ -546,7 +546,7 @@
     <string name="cd_brightness_expand">Parlaklığı göster</string>
     <string name="backup_preview_fonts">Özel fontlar</string>
     <string name="backup_result_fonts">Eklenen özel fontlar</string>
-    <string name="backup_export_fonts">Özel fontlar .dinle.zip arşivine dahil edilir.</string>
+    <string name="backup_export_fonts">Özel fontlar .prosona.zip arşivine dahil edilir.</string>
     <string name="backup_error_font_mismatch">Arşivdeki bir font adıyla eşleşmiyor.</string>
     <!-- v1.5.0: çok sesli kadro -->
     <string name="listening_voice_mode">Sesler</string>
@@ -590,7 +590,7 @@
     <string name="cast_merge_help">Konuşmaları seçtiğiniz karaktere katılır ve onun sesiyle okunur.</string>
     <string name="cast_preview_busy">Bir sesi önizlemek için oynatmayı durdurun.</string>
     <string name="cast_preview_no_voice">Önizleme için bu dilde bir Kalite sesi gerekir.</string>
-    <string name="cast_empty_analyzing">Dinle, kimin konuştuğunu bulmak için kitabı okuyor. Bu işlem telefonunuzda yapılır ve biraz sürer.</string>
+    <string name="cast_empty_analyzing">Prosona, kimin konuştuğunu bulmak için kitabı okuyor. Bu işlem telefonunuzda yapılır ve biraz sürer.</string>
     <string name="cast_empty_none">Konuşan kimse bulunamadı. Kitabın tamamını anlatıcı okur.</string>
     <string name="cast_done">Tamam</string>
     <string name="settings_default_voice_mode">Varsayılan ses modu</string>

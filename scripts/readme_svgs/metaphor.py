@@ -16,56 +16,57 @@ WATER_Y = 106  # water surface inside a panel
 
 COPY = {
     "en": dict(
-        title="Dinle, explained in one picture",
-        desc=("Three cards. The fishing rod is Dinle, the app. The bait is your own EPUB books plus voice packs "
-              "you import once. The catch is meaning: synced reading and multi-voice listening. Dinle bundles "
-              "and sells no books and is not a screen reader."),
-        eyebrow="HOW DINLE WORKS",
-        heading="Dinle is the fishing rod. You bring the bait.",
+        title="Prosona, explained in one picture",
+        desc=("Three cards. The fishing rod is Prosona, the app: a calm EPUB reader with optional offline voices. "
+              "The bait is your own EPUB books, plus voice packs if you want to listen. The catch is meaning: "
+              "focused reading first, synced listening when you want it. Prosona bundles and sells no books and is "
+              "not a screen reader."),
+        eyebrow="HOW PROSONA WORKS",
+        heading="Prosona is the fishing rod. You bring the bait.",
         sub=[("After Hemingway’s ", None), ("The Old Man and the Sea", "italic"),
              (": the rod is ours, the books are yours, the catch is meaning.", None)],
         cards=[
-            dict(label="THE FISHING ROD", name="Dinle",
-                 body=["The app: an EPUB reader with an", "offline neural voice engine.",
+            dict(label="THE FISHING ROD", name="Prosona",
+                 body=["The app: a calm EPUB reader with", "optional offline neural voices.",
                        "It brings the craft, not the books.", "Free and open source (GPL v3)."],
                  chip="No internet permission", tone="moss"),
             dict(label="THE BAIT", name="Your EPUBs + voices",
                  body=["DRM-free EPUBs you own, or free", "classics from Project Gutenberg",
-                       "and Standard Ebooks, plus voice", "packs imported once, offline."],
+                       "and Standard Ebooks; voice packs", "only if you want to listen."],
                  chip="No books bundled or sold", tone="ember"),
             dict(label="THE CATCH", name="Meaning",
-                 body=["Synced reading and multi-voice", "listening: follow the highlight",
-                       "as natural voices read aloud.", "Immersion, meaning and joy."],
+                 body=["Focused reading first; synced", "listening when you want it,",
+                       "following the highlight aloud.", "Immersion, meaning and joy."],
                  chip="Yours to keep, offline", tone="hl"),
         ],
-        footer=("Dinle bundles and sells no books, and it is not a screen reader: "
+        footer=("Prosona bundles and sells no books, and it is not a screen reader: "
                 "it reads only the EPUB files you open in it."),
         epub="EPUB",
     ),
     "tr": dict(
-        title="Tek resimde Dinle",
-        desc=("Üç kart. Olta Dinle'nin kendisidir. Yem, kendi EPUB kitaplarınız ve bir kez içe aktardığınız "
-              "ses paketleridir. Av ise anlamdır: eşzamanlı okuma ve çok sesli dinleme. Dinle kitap içermez, "
-              "satmaz ve ekran okuyucu değildir."),
-        eyebrow="DİNLE NASIL ÇALIŞIR",
-        heading="Dinle oltadır. Yemi siz getirirsiniz.",
+        title="Tek resimde Prosona",
+        desc=("Üç kart. Olta Prosona'nın kendisidir: isteğe bağlı çevrimdışı seslere sahip sakin bir EPUB okuyucu. "
+              "Yem, kendi EPUB kitaplarınız ve dinlemek isterseniz ses paketleridir. Av ise anlamdır: önce odaklı "
+              "okuma, istediğinizde eşzamanlı dinleme. Prosona kitap içermez, satmaz ve ekran okuyucu değildir."),
+        eyebrow="PROSONA NASIL ÇALIŞIR",
+        heading="Prosona oltadır. Yemi siz getirirsiniz.",
         sub=[("Hemingway’in ", None), ("Yaşlı Adam ve Deniz", "italic"),
              ("’inden ilhamla: olta bizden, kitaplar sizden, av ise anlam.", None)],
         cards=[
-            dict(label="OLTA", name="Dinle",
-                 body=["Uygulama: çevrimdışı nöral ses", "motoruna sahip bir EPUB okuyucu.",
+            dict(label="OLTA", name="Prosona",
+                 body=["Uygulama: sakin bir EPUB okuyucu;", "çevrimdışı nöral sesler isteğe bağlı.",
                        "Zanaatı getirir, kitapları değil.", "Özgür ve açık kaynak (GPL v3)."],
                  chip="İnternet izni yok", tone="moss"),
             dict(label="YEM", name="EPUB’larınız + sesler",
                  body=["Sahip olduğunuz DRM’siz EPUB’lar", "ya da Project Gutenberg ve",
-                       "Vikikaynak’tan ücretsiz klasikler;", "sesler bir kez içe aktarılır."],
+                       "Vikikaynak’tan ücretsiz klasikler;", "sesler yalnızca dinlemek için."],
                  chip="Kitap içermez ve satmaz", tone="ember"),
             dict(label="AV", name="Anlam",
-                 body=["Eşzamanlı okuma ve çok sesli", "dinleme: doğal sesler okurken",
-                       "vurgulanan satırı izleyin.", "Dalın, anlayın, keyfini çıkarın."],
+                 body=["Önce odaklı okuma; istediğinizde", "eşzamanlı dinleme: doğal sesler",
+                       "okurken vurgulanan satırı izleyin.", "Dalın, anlayın, keyfini çıkarın."],
                  chip="Tamamen sizin, çevrimdışı", tone="hl"),
         ],
-        footer=("Dinle kitap içermez ve satmaz, ekran okuyucu da değildir: "
+        footer=("Prosona kitap içermez ve satmaz, ekran okuyucu da değildir: "
                 "yalnızca sizin açtığınız EPUB dosyalarını okur."),
         epub="EPUB",
     ),

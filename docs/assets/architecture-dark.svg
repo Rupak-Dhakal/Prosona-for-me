@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="824" viewBox="0 0 1200 824" role="img" aria-labelledby="title desc">
-  <title id="title">Dinle architecture</title>
+  <title id="title">Prosona architecture</title>
   <desc id="desc">Your EPUBs, voice packs, fonts and backups come in through Android's file picker. Inside the app sandbox, the :core text pipeline (XhtmlBlockExtractor, TextCleaner, Segmenter, SpeechNormalizer, PronunciationReplacer, BookCastAnalyzer) feeds an offline neural TTS stage (EngineManager with Supertonic 3 Quality and Piper Eco, paced by ResourceGovernor), which feeds playback (PlaybackEngine to AudioTrack, synced highlight, media session, sleep timer). Data lives in filesDir, DataStore and Room v5. The internet is outside the boundary: the app has no INTERNET permission.</desc>
   <rect x="0.5" y="0.5" width="1199" height="823" rx="24" fill="#16130F" stroke="#3E372F" stroke-width="1"/>
   <text x="48" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#F0A889">UNDER THE HOOD</text>
@@ -11,8 +11,8 @@
   <circle cx="1084" cy="136" r="11" fill="#16130F" stroke="#F0A889" stroke-width="2"/>
   <path d="M1079.5,131.5 l9,9 M1088.5,131.5 l-9,9" stroke="#F0A889" stroke-width="2.2" stroke-linecap="round"/>
   <rect x="250" y="172" width="910" height="578" rx="20" fill="none" stroke="#F0A889" stroke-width="1.5" stroke-dasharray="7 5"/>
-  <rect x="272" y="159" width="477.6" height="26" rx="13" fill="#16130F" stroke="#F0A889" stroke-width="1.2"/>
-  <text x="510.8" y="176.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="1.2" fill="#F0A889">APP.DINLE · PRIVATE APP SANDBOX · NO INTERNET PERMISSION</text>
+  <rect x="272" y="159" width="493.8" height="26" rx="13" fill="#16130F" stroke="#F0A889" stroke-width="1.2"/>
+  <text x="518.9" y="176.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="1.2" fill="#F0A889">APP.PROSONA · PRIVATE APP SANDBOX · NO INTERNET PERMISSION</text>
   <text x="40" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#8F8577">YOUR FILES</text>
   <text x="40" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" fill="#8F8577">picked with Android’s</text>
   <text x="40" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" fill="#8F8577">system file picker (SAF)</text>
@@ -26,7 +26,7 @@
   <text x="54" y="628" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" fill="#8F8577">imported once</text>
   <rect x="40" y="668" width="174" height="58" rx="14" fill="#221E19" stroke="#3E372F" stroke-width="1"/>
   <text x="54" y="692" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="14" font-weight="700" fill="#ECE4D8">Backups</text>
-  <text x="54" y="710" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" fill="#8F8577">.dinle.json · .dinle.zip</text>
+  <text x="54" y="710" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" fill="#8F8577">.prosona.json · .zip</text>
   <path d="M216,346 H265" stroke="#C2B7A7" stroke-width="2"/>
   <path d="M263,341 L272,346 L263,351 Z" fill="#C2B7A7"/>
   <path d="M216,607 H265" stroke="#C2B7A7" stroke-width="2"/>
@@ -99,7 +99,7 @@
   <text x="762" y="630" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" fill="#8F8577">pronunciation rules, voice casts, sessions</text>
   <rect x="274" y="668" width="862" height="58" rx="14" fill="#2C2721" stroke="#3E372F" stroke-width="1"/>
   <text x="290" y="692" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="14" font-weight="700" fill="#ECE4D8">Backup &amp; restore</text>
-  <text x="290" y="711" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" fill="#8F8577">A .dinle.json with your library data, or a .dinle.zip that also carries the EPUBs. Restoring merges; it never wipes.</text>
+  <text x="290" y="711" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="12" fill="#8F8577">A .prosona.json with your library data, or a .prosona.zip with the EPUBs too. Dinle’s .dinle.* files still restore. Merges, never wipes.</text>
   <text x="158.25" y="784" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="11" font-weight="700" letter-spacing="1.4" fill="#8F8577">PERMISSIONS</text>
   <rect x="262.25" y="766" width="150.5" height="28" rx="8" fill="#221E19" stroke="#3E372F" stroke-width="1"/>
   <text x="337.5" y="784.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" text-anchor="middle" fill="#C2B7A7">FOREGROUND_SERVICE</text>

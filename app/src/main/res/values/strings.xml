@@ -2,7 +2,7 @@
 <!-- docs/specs/ui-polish-v1.md Appendix A. Keys: screen prefix, snake_case. -->
 <resources>
     <!-- A.1 Common -->
-    <string name="app_name" translatable="false">Dinle</string>
+    <string name="app_name" translatable="false">Prosona</string>
     <string name="action_back">Back</string>
     <string name="action_close">Close</string>
     <string name="action_cancel">Cancel</string>
@@ -136,7 +136,7 @@
     <string name="settings_default_engine">Default voice engine</string>
     <string name="settings_default_engine_help">Quality sounds best; Eco uses less battery and stays cooler.</string>
     <string name="settings_auto_eco">Switch to Eco when hot</string>
-    <string name="settings_auto_eco_help">If the phone overheats or Quality can\'t keep up, Dinle switches to Eco at the next sentence. It never switches back on its own.</string>
+    <string name="settings_auto_eco_help">If the phone overheats or Quality can\'t keep up, Prosona switches to Eco at the next sentence. It never switches back on its own.</string>
     <string name="settings_save_battery">Save battery by lowering quality</string>
     <string name="settings_save_battery_help" formatted="false">Also lowers voice quality in battery saver, below 20% battery, or when the phone is warm. Off: full quality unless the phone overheats or can\'t keep up.</string>
     <string name="settings_pause">Pause between sentences</string>
@@ -150,15 +150,15 @@
     <string name="settings_battery_help">Playback stops with the screen off</string>
     <string name="settings_battery_help_sub">Battery settings on some phones</string>
     <string name="settings_battery_dialog_title">Keep playing with the screen off</string>
-    <string name="settings_battery_intro">Dinle plays as a media service, which Android keeps running with the screen off. Some phones stop it anyway to save battery. If playback stops by itself:</string>
-    <string name="settings_battery_xiaomi">Xiaomi / Poco / Redmi (HyperOS, MIUI): Settings › Apps › Dinle › Battery saver › No restrictions, and turn on Autostart.</string>
-    <string name="settings_battery_samsung">Samsung (One UI): Settings › Apps › Dinle › Battery › Unrestricted; remove Dinle from Sleeping apps.</string>
-    <string name="settings_battery_huawei">Huawei / Honor: Settings › Battery › App launch › Dinle › Manage manually, all switches on.</string>
-    <string name="settings_battery_oneplus">OnePlus / Oppo / Realme: Settings › Battery › Dinle › Allow background activity.</string>
-    <string name="settings_battery_other">Other phones: Settings › Apps › Dinle › Battery › Unrestricted (or “Don\'t optimise”).</string>
+    <string name="settings_battery_intro">Prosona plays as a media service, which Android keeps running with the screen off. Some phones stop it anyway to save battery. If playback stops by itself:</string>
+    <string name="settings_battery_xiaomi">Xiaomi / Poco / Redmi (HyperOS, MIUI): Settings › Apps › Prosona › Battery saver › No restrictions, and turn on Autostart.</string>
+    <string name="settings_battery_samsung">Samsung (One UI): Settings › Apps › Prosona › Battery › Unrestricted; remove Prosona from Sleeping apps.</string>
+    <string name="settings_battery_huawei">Huawei / Honor: Settings › Battery › App launch › Prosona › Manage manually, all switches on.</string>
+    <string name="settings_battery_oneplus">OnePlus / Oppo / Realme: Settings › Battery › Prosona › Allow background activity.</string>
+    <string name="settings_battery_other">Other phones: Settings › Apps › Prosona › Battery › Unrestricted (or “Don\'t optimise”).</string>
     <string name="settings_battery_more">dontkillmyapp.com lists more vendors.</string>
     <string name="settings_licenses">Licenses</string>
-    <string name="settings_licenses_help">Dinle is free software (GPL-3.0-or-later)</string>
+    <string name="settings_licenses_help">Prosona is free software (GPL-3.0-or-later)</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_offline">Works offline: no network access, no analytics, no accounts.</string>
 
@@ -197,7 +197,7 @@
 
     <!-- A.9 Licenses -->
     <string name="licenses_title">Licenses</string>
-    <string name="licenses_intro">Dinle is free software under GPL-3.0-or-later. It is built on the projects, fonts and voices listed below.</string>
+    <string name="licenses_intro">Prosona is free software under GPL-3.0-or-later. It is built on the projects, fonts and voices listed below.</string>
     <string name="licenses_english_note">License texts are shown in English, as published.</string>
 
     <!-- v1.1 tabs, shelves and journal (docs/specs/v1-1-tabs-and-stats.md Appendix A) -->
@@ -331,7 +331,7 @@
     <string name="contents_tab_bookmarks">Bookmarks</string>
     <string name="contents_bookmarks_empty">Long-press any sentence to bookmark it.</string>
     <string name="listening_pronunciation">Pronunciation</string>
-    <string name="listening_pronunciation_none">No rules yet. Teach Dinle how to say a name.</string>
+    <string name="listening_pronunciation_none">No rules yet. Teach Prosona how to say a name.</string>
     <string name="journal_quotes_title">Bookmarks &amp; Quotes</string>
     <string name="journal_quotes_empty">Long-press a sentence while reading to keep it here.</string>
     <string name="settings_pronunciation">Pronunciation dictionary</string>
@@ -356,12 +356,12 @@
     <string name="quotes_export_saved">Saved</string>
     <string name="quotes_export_failed">Couldn\'t save the file</string>
     <string name="quotes_share_failed">Couldn\'t share. Try Save to file instead.</string>
-    <string name="quotes_export_file_name" translatable="false">dinle-quotes</string>
+    <string name="quotes_export_file_name" translatable="false">prosona-quotes</string>
     <string name="quotes_item_title">Saved sentence</string>
     <string name="quotes_open_in_book">Open in book</string>
     <string name="quotes_edit_note">Edit note</string>
     <string name="quotes_saved_on">Saved %1$s</string>
-    <string name="export_document_title">Dinle: Bookmarks &amp; Quotes</string>
+    <string name="export_document_title">Prosona: Bookmarks &amp; Quotes</string>
     <string name="export_removed_book">removed from library</string>
     <string name="pron_title">Pronunciation dictionary</string>
     <string name="pron_tab_global">Global</string>
@@ -444,13 +444,13 @@
     <string name="backup_title">Backup and restore</string>
     <string name="backup_export_heading">Export</string>
     <string name="backup_export_body">Saves library details, reading places, shelves, Journal, quotes, pronunciation rules and preferences. Voices are not included.</string>
-    <string name="backup_include_epubs">Include EPUB files (.dinle.zip)</string>
+    <string name="backup_include_epubs">Include EPUB files (.prosona.zip)</string>
     <string name="backup_include_epubs_size">About %1$s</string>
     <string name="backup_export_action">Export backup</string>
     <string name="backup_exporting">Exporting…</string>
     <string name="backup_export_done">Backup saved</string>
     <string name="backup_restore_heading">Restore</string>
-    <string name="backup_restore_body">Pick a .dinle.json or .dinle.zip file.</string>
+    <string name="backup_restore_body">Pick a .prosona.json or .prosona.zip file. Backups from Dinle (.dinle.json, .dinle.zip) work too.</string>
     <string name="backup_restore_action">Restore from backup</string>
     <string name="backup_reading">Reading backup…</string>
     <string name="backup_restoring">Restoring…</string>
@@ -471,8 +471,8 @@
     <string name="backup_result_sessions">New Journal sessions</string>
     <string name="backup_result_rules">New pronunciation rules</string>
     <string name="backup_result_done">Done</string>
-    <string name="backup_error_not_backup">This file is not a Dinle backup.</string>
-    <string name="backup_error_schema_too_new">This backup was made by a newer version of Dinle. Update the app to restore it.</string>
+    <string name="backup_error_not_backup">This file is not a Prosona or Dinle backup.</string>
+    <string name="backup_error_schema_too_new">This backup was made by a newer version of Prosona. Update the app to restore it.</string>
     <string name="backup_error_integrity">This backup is damaged: its contents do not match its checksum.</string>
     <string name="backup_error_malformed">This backup file could not be read.</string>
     <string name="backup_error_unsafe_archive">This archive contains unexpected files, so it was not restored.</string>
@@ -480,8 +480,8 @@
     <string name="backup_error_epub_mismatch">An EPUB in the archive does not match its name.</string>
     <string name="backup_error_export">The backup could not be saved.</string>
     <string name="backup_error_restore">Restore failed. Nothing was changed.</string>
-    <string name="backup_file_name_json">dinle-backup-%1$s.dinle.json</string>
-    <string name="backup_file_name_zip">dinle-backup-%1$s.dinle.zip</string>
+    <string name="backup_file_name_json">prosona-backup-%1$s.prosona.json</string>
+    <string name="backup_file_name_zip">prosona-backup-%1$s.prosona.zip</string>
     <string name="library_epub_pending">EPUB pending</string>
     <string name="pending_sheet_body">This book\'s EPUB is not on this phone yet. Select the same file to pick up where you left off.</string>
     <string name="pending_sheet_progress">%1$d%% read</string>
@@ -556,7 +556,7 @@
     <string name="cd_brightness_expand">Show brightness</string>
     <string name="backup_preview_fonts">Custom fonts</string>
     <string name="backup_result_fonts">Custom fonts added</string>
-    <string name="backup_export_fonts">Custom fonts are included in the .dinle.zip archive.</string>
+    <string name="backup_export_fonts">Custom fonts are included in the .prosona.zip archive.</string>
     <string name="backup_error_font_mismatch">A font in the archive does not match its name.</string>
     <!-- v1.5.0: multi-voice cast -->
     <string name="listening_voice_mode">Voices</string>
@@ -600,7 +600,7 @@
     <string name="cast_merge_help">Their lines join the character you pick and are read in that character\'s voice.</string>
     <string name="cast_preview_busy">Stop playback to preview a voice.</string>
     <string name="cast_preview_no_voice">Previews need a Quality voice for this language.</string>
-    <string name="cast_empty_analyzing">Dinle is reading the book to find who speaks. This happens on your phone and takes a moment.</string>
+    <string name="cast_empty_analyzing">Prosona is reading the book to find who speaks. This happens on your phone and takes a moment.</string>
     <string name="cast_empty_none">No speakers were found. The narrator reads the whole book.</string>
     <string name="cast_done">Done</string>
     <string name="settings_default_voice_mode">Default voice mode</string>

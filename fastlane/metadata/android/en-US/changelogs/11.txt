@@ -1,0 +1,3 @@
+- Dinle is now Prosona: a calm, reading-first EPUB reader with optional offline voices. New app id app.prosona, so it installs next to Dinle instead of updating it.
+- Moving over: in Dinle, export a backup (Settings › General › Backup and restore), then restore it in Prosona. Old .dinle.json and .dinle.zip files restore as they are.
+- New backups are named .prosona.json and .prosona.zip.
