@@ -12,6 +12,7 @@ import app.dinle.core.tts.PlaybackStatus
 import app.dinle.data.BookRepository
 import app.dinle.data.ChapterTextCache
 import app.dinle.data.ContentHashBackfill
+import app.dinle.data.AccentPalette
 import app.dinle.data.AppTheme
 import app.dinle.data.ModelRepository
 import app.dinle.data.PositionRepository
@@ -82,6 +83,11 @@ class AppContainer(context: Context) {
      */
     val appTheme: StateFlow<AppTheme?> by lazy {
         settingsRepository.settings.map { it.appTheme }.distinctUntilChanged().stateIn(appScope, SharingStarted.Eagerly, null)
+    }
+
+    /** v1.6.1: the accent palette, null until DataStore's first read and kept hot for the same reason as [appTheme]. */
+    val accentPalette: StateFlow<AccentPalette?> by lazy {
+        settingsRepository.settings.map { it.accentPalette }.distinctUntilChanged().stateIn(appScope, SharingStarted.Eagerly, null)
     }
     /** v1.4 spec §4.2: imported reader fonts; the import staging lives in the cache, emptied by DinleApp at start. */
     val customFontRepository: CustomFontRepository by lazy {

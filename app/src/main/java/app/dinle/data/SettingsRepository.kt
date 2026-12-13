@@ -34,6 +34,13 @@ enum class ReaderTheme { AUTO, PAPER, SEPIA, NIGHT, BLACK }
  */
 enum class AppTheme { SYSTEM, PAPER, NIGHT, AMOLED }
 
+/**
+ * v1.6.1: the accent on interactive UI (buttons, chips, sliders, rings), chosen apart from the surface theme and shown
+ * in both its light and dark tone. TERRACOTTA (the default, also for installs from before the key existed) is the
+ * exact pre-v1.6.1 look. Declaration order is the picker's order.
+ */
+enum class AccentPalette { TERRACOTTA, SLATE_BLUE, FOREST_GREEN, CLARET_RED, OCHRE_AMBER, MUTED_TEAL, DUSTY_PLUM, GRAPHITE_INK }
+
 /** v1.1 §3.3: how the Library shows books. */
 enum class LibraryViewMode { COVERS, SPINES }
 
@@ -55,6 +62,7 @@ data class Settings(
     val governorMode: GovernorMode = GovernorMode.PREFER_QUALITY,
     val readerTheme: ReaderTheme = ReaderTheme.AUTO,
     val appTheme: AppTheme = AppTheme.SYSTEM,
+    val accentPalette: AccentPalette = AccentPalette.TERRACOTTA,
     /** API < 33 only: the in-app language. On 33+ the framework's per-app locale is the source of truth. */
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     /** v1.1: minutes a day for the goal ring, always within 5..180 (StreakCalculator.clampGoal). */
@@ -123,6 +131,7 @@ private object Keys {
     val governorMode = stringPreferencesKey("governor_mode")
     val readerTheme = stringPreferencesKey("reader_theme")
     val appTheme = stringPreferencesKey("app_theme")
+    val accentPalette = stringPreferencesKey("accent_palette")
     val appLanguage = stringPreferencesKey("app_language")
     val dailyGoalMinutes = intPreferencesKey("daily_goal_minutes")
     val libraryViewMode = stringPreferencesKey("library_view_mode")
@@ -165,6 +174,7 @@ private fun Preferences.toSettings(): Settings {
         governorMode = GovernorMode.entries.firstOrNull { it.name == this[Keys.governorMode] } ?: d.governorMode,
         readerTheme = this[Keys.readerTheme]?.let { runCatching { ReaderTheme.valueOf(it) }.getOrNull() } ?: d.readerTheme,
         appTheme = AppTheme.entries.firstOrNull { it.name == this[Keys.appTheme] } ?: d.appTheme,
+        accentPalette = AccentPalette.entries.firstOrNull { it.name == this[Keys.accentPalette] } ?: d.accentPalette,
         appLanguage = AppLanguage.entries.firstOrNull { it.name == this[Keys.appLanguage] } ?: d.appLanguage,
         dailyGoalMinutes = StreakCalculator.clampGoal(this[Keys.dailyGoalMinutes] ?: d.dailyGoalMinutes),
         libraryViewMode = LibraryViewMode.entries.firstOrNull { it.name == this[Keys.libraryViewMode] } ?: d.libraryViewMode,
@@ -196,6 +206,7 @@ private fun MutablePreferences.write(s: Settings) {
     this[Keys.governorMode] = s.governorMode.name
     this[Keys.readerTheme] = s.readerTheme.name
     this[Keys.appTheme] = s.appTheme.name
+    this[Keys.accentPalette] = s.accentPalette.name
     this[Keys.appLanguage] = s.appLanguage.name
     this[Keys.dailyGoalMinutes] = StreakCalculator.clampGoal(s.dailyGoalMinutes)
     this[Keys.libraryViewMode] = s.libraryViewMode.name

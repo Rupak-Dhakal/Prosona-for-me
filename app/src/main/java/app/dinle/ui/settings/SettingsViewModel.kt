@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
+import app.dinle.data.AccentPalette
 import app.dinle.data.AppLanguage
 import app.dinle.data.AppTheme
 import app.dinle.data.GovernorMode
@@ -127,6 +128,9 @@ class SettingsViewModel(
 
     /** v1.5.2 §2.5: the whole app (and AUTO reader books) re-themes as soon as DataStore emits. */
     fun setAppTheme(theme: AppTheme) = update { it.copy(appTheme = theme) }
+
+    /** v1.6.1: like the app theme, the new accent shows everywhere on DataStore's next emission. */
+    fun setAccentPalette(accent: AccentPalette) = update { it.copy(accentPalette = accent) }
 
     private fun update(transform: (Settings) -> Settings) {
         viewModelScope.launch { repository.update(transform) }

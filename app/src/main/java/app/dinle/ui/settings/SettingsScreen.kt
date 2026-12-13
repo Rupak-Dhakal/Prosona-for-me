@@ -60,6 +60,7 @@ import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.ThemeSwatches
+import app.dinle.ui.common.label
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.library.languageName
 import app.dinle.ui.reader.EngineSegments
@@ -138,7 +139,12 @@ fun SettingsScreen(
             SettingsGroup(
                 listOf(
                     {
-                        LinkRow(stringResource(R.string.settings_app_theme), stringResource(appThemeName(s.appTheme))) {
+                        val themeValue = stringResource(
+                            R.string.settings_app_theme_value,
+                            stringResource(appThemeName(s.appTheme)),
+                            stringResource(s.accentPalette.label),
+                        )
+                        LinkRow(stringResource(R.string.settings_app_theme), themeValue) {
                             pickingAppTheme = true
                         }
                     },
@@ -324,10 +330,9 @@ fun SettingsScreen(
     if (pickingAppTheme) {
         AppThemeSheet(
             current = s.appTheme,
-            onPick = { theme ->
-                pickingAppTheme = false
-                vm.setAppTheme(theme)
-            },
+            accent = s.accentPalette,
+            onPick = vm::setAppTheme,
+            onPickAccent = vm::setAccentPalette,
             onDismiss = { pickingAppTheme = false },
         )
     }

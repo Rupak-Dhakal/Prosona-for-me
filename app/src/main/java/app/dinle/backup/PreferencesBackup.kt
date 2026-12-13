@@ -4,6 +4,7 @@ import app.dinle.core.backup.BackupPreferences
 import app.dinle.core.backup.BackupReaderPreferences
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
+import app.dinle.data.AccentPalette
 import app.dinle.data.AppTheme
 import app.dinle.data.GovernorMode
 import app.dinle.data.LibraryViewMode
@@ -18,8 +19,9 @@ import app.dinle.ui.reader.ReaderBrightness
 /**
  * Settings ↔ the backup's device-independent preferences (plan §2). Model ids and the app language stay on the phone:
  * voices are not in a backup, and the language belongs to the device. Restoring is forgiving: an unknown enum name or
- * an out-of-range number leaves that setting as it is instead of failing the restore. The one exception is the app
- * theme (v1.5.2 §2.6): an unknown name there resets it to SYSTEM, see [restoredAppTheme].
+ * an out-of-range number leaves that setting as it is instead of failing the restore. The exceptions are the app
+ * theme (v1.5.2 §2.6): an unknown name there resets it to SYSTEM, see [restoredAppTheme]; and the accent (v1.6.1),
+ * which a missing or unknown name resets to TERRACOTTA, see [restoredAccentPalette].
  */
 object PreferencesBackup {
     // The ranges the app itself enforces: SettingsViewModel's setters and PlaybackEngine.setSpeed.
@@ -48,6 +50,7 @@ object PreferencesBackup {
             ECO to s.ecoVoiceIds.mapKeys { it.key.tag },
         ),
         appTheme = s.appTheme.name,
+        accentPalette = s.accentPalette.name,
     )
 
     fun applyPreferences(settings: Settings, p: BackupPreferences): Settings {
@@ -66,6 +69,7 @@ object PreferencesBackup {
         p.libraryViewMode?.let { name -> LibraryViewMode.entries.firstOrNull { it.name == name } }?.let { s = s.copy(libraryViewMode = it) }
         p.engine?.let { name -> EngineKind.entries.firstOrNull { it.name == name } }?.let { s = s.copy(engine = it) }
         p.appTheme?.let { s = s.copy(appTheme = restoredAppTheme(it)) }
+        s = s.copy(accentPalette = restoredAccentPalette(p.accentPalette))
         s = s.copy(
             qualityVoiceIds = s.qualityVoiceIds + voicesFor(p.voices[QUALITY]),
             ecoVoiceIds = s.ecoVoiceIds + voicesFor(p.voices[ECO]),
@@ -78,6 +82,14 @@ object PreferencesBackup {
      * name this build does not know (a later version's theme) becomes SYSTEM, the theme every phone can show.
      */
     fun restoredAppTheme(name: String): AppTheme = AppTheme.entries.firstOrNull { it.name == name } ?: AppTheme.SYSTEM
+
+    /**
+     * v1.6.1. Every build that wrote a backup without the key (v1.3–v1.6.0) had only the terracotta accent, so a
+     * missing name restores the look the backup was made with, TERRACOTTA, rather than keeping this phone's. A name
+     * this build does not know (a later version's accent) becomes TERRACOTTA too.
+     */
+    fun restoredAccentPalette(name: String?): AccentPalette =
+        AccentPalette.entries.firstOrNull { it.name == name } ?: AccentPalette.TERRACOTTA
 
     /** v1.4 spec §6: the reader settings that travel. The strip's expanded state is a layout detail and stays here. */
     fun toReaderBackup(s: Settings): BackupReaderPreferences = BackupReaderPreferences(

@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import app.dinle.data.AccentPalette
 
 /**
  * Spec §4.1: every Material role of one palette. surface = background and onSurface = onBackground;
@@ -194,10 +195,17 @@ private val BlackRoles = Roles(
 )
 
 /**
+ * Spec §4.2, v1.6.1: [palette]'s scheme with [accent] on its interactive roles (see [withAccent]); the default
+ * TERRACOTTA is the palette's own table unchanged.
+ */
+fun colorSchemeFor(palette: Palette, accent: AccentPalette = AccentPalette.TERRACOTTA): ColorScheme =
+    baseColorSchemeFor(palette).withAccent(palette, accent)
+
+/**
  * Spec §4.2. Every role is passed, the `*Fixed` ones included (xFixed and xFixedDim = xContainer,
  * onXFixed and onXFixedVariant = onXContainer), so no baseline purple survives anywhere. Dynamic colour stays off.
  */
-fun colorSchemeFor(palette: Palette): ColorScheme {
+private fun baseColorSchemeFor(palette: Palette): ColorScheme {
     val r = when (palette) {
         Palette.PAPER -> PaperRoles
         Palette.SEPIA -> SepiaRoles
