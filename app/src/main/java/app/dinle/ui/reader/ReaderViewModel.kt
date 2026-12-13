@@ -139,6 +139,16 @@ class ReaderViewModel(
         if (count > 1) VoiceChoice(kind, language, count, s.voiceFor(kind, language).coerceIn(0, count - 1)) else null
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** v1.6.1: the listen bar's Eco switch; null unless this book's language has both a Quality and an Eco voice. */
+    val ecoToggle: StateFlow<EcoToggleState?> = combine(_state, settings, models, listen) { st, s, installed, l ->
+        val language = st.book?.language ?: return@combine null
+        EcoToggle.state(
+            engine = l.engine ?: s.engine,
+            qualityInstalled = ProfileResolver.profile(EngineKind.QUALITY, language, s, installed) != null,
+            ecoInstalled = ProfileResolver.profile(EngineKind.ECO, language, s, installed) != null,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** v1.2: this book's bookmarks and quotes, in reading order (Contents › Bookmarks and the margin marks). */
     val bookmarks: StateFlow<List<BookmarkEntity>> = bookmarkRepository.observeForBook(bookId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -603,6 +613,9 @@ class ReaderViewModel(
     fun useEngine(kind: EngineKind) {
         if ((listen.value.engine ?: settings.value.engine) != kind) controller.switchEngine(kind)
     }
+
+    /** v1.6.1: one tap on the listen bar's Eco switch. Same path as the sheet's engine row, so playback restarts in place. */
+    fun toggleEco() = useEngine(EcoToggle.next(listen.value.engine ?: settings.value.engine))
 
     fun setReaderTheme(theme: ReaderTheme) = updateSettings { it.copy(readerTheme = theme) }
 

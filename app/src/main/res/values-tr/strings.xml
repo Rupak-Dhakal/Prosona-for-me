@@ -68,6 +68,7 @@
     <string name="cd_resume">Sürdür</string>
     <string name="state_preparing_audio">Ses hazırlanıyor</string>
     <string name="cd_engine">Ses motoru: %1$s</string>
+    <string name="cd_eco_toggle">Eko: tek ve hafif ses</string>
     <string name="cd_engine_lowered">Ses motoru: Kalite, oynatma akıcı kalsın diye düşürüldü</string>
     <string name="cd_speed">Hız %1$s</string>
     <string name="dock_sleep">Uyku</string>
@@ -89,8 +90,8 @@
     <!-- A.5 Listening sheet -->
     <string name="listening_title">Dinleme</string>
     <string name="listening_engine">Ses motoru</string>
-    <string name="listening_quality_help">En doğal ses. Daha çok pil harcar ve telefonu ısıtır.</string>
-    <string name="listening_eco_help">Daha hafif bir ses. Daha az pil harcar, telefon serin kalır.</string>
+    <string name="listening_quality_help">İnsana yakın, doğal tonlama; romanlar, oyunlar ve çok sesli karakter kadroları için ideal.</string>
+    <string name="listening_eco_help">Net ve akıcı tek sesli okuma; kurgu dışı, çalışma ve düşük güçle uzun dinlemeler için birebir.</string>
     <string name="listening_lowered_help">Oynatma akıcı kalsın diye kalite şimdilik düşürüldü.</string>
     <string name="listening_voice">Ses</string>
     <string name="cd_previous_voice">Önceki ses</string>
@@ -132,10 +133,22 @@
     <string name="app_theme_paper">Kâğıt</string>
     <string name="app_theme_night">Gece</string>
     <string name="app_theme_amoled">AMOLED</string>
+    <!-- v1.6.1: vurgu paleti, Uygulama teması altında seçilir. -->
+    <string name="settings_app_theme_value">%1$s · %2$s</string>
+    <string name="settings_accent_color">Vurgu rengi</string>
+    <string name="accent_terracotta">Kiremit</string>
+    <string name="accent_slate_blue">Mavi</string>
+    <string name="accent_forest_green">Yeşil</string>
+    <string name="accent_claret_red">Kırmızı</string>
+    <string name="accent_ochre_amber">Kehribar</string>
+    <string name="accent_muted_teal">Petrol</string>
+    <string name="accent_dusty_plum">Mürdüm</string>
+    <string name="accent_graphite_ink">Grafit</string>
+    <string name="cd_accent_color">%1$s vurgu</string>
     <string name="settings_follow">Sesi takip et</string>
     <string name="settings_follow_help">Kitap açıldığında metin sesle birlikte kayar.</string>
     <string name="settings_default_engine">Varsayılan ses motoru</string>
-    <string name="settings_default_engine_help">Kalite en iyi sesi verir; Eko daha az pil harcar ve daha serin kalır.</string>
+    <string name="settings_default_engine_help">Etkileyici hikâye anlatımı için Kalite; uzun ve hafif tek sesli dinleme için Eko.</string>
     <string name="settings_auto_eco">Isınınca Eko\'ya geç</string>
     <string name="settings_auto_eco_help">Telefon aşırı ısınırsa ya da Kalite yetişemezse Prosona bir sonraki cümlede Eko\'ya geçer. Kendiliğinden geri dönmez.</string>
     <string name="settings_save_battery">Kaliteyi düşürerek pil tasarrufu yap</string>

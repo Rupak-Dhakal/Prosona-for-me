@@ -71,6 +71,7 @@
     <string name="cd_resume">Resume</string>
     <string name="state_preparing_audio">Preparing audio</string>
     <string name="cd_engine">Voice engine: %1$s</string>
+    <string name="cd_eco_toggle">Eco: one light voice</string>
     <string name="cd_engine_lowered">Voice engine: Quality, lowered to keep playback smooth</string>
     <string name="cd_speed">Speed %1$s</string>
     <string name="dock_sleep">Sleep</string>
@@ -92,8 +93,8 @@
     <!-- A.5 Listening sheet -->
     <string name="listening_title">Listening</string>
     <string name="listening_engine">Voice engine</string>
-    <string name="listening_quality_help">The most natural voice. Uses more battery and warms the phone.</string>
-    <string name="listening_eco_help">A lighter voice. Uses less battery and stays cool.</string>
+    <string name="listening_quality_help">Rich, human-like intonation—ideal for novels, plays, and multi-voice character casts.</string>
+    <string name="listening_eco_help">Crisp, responsive single-voice playback—great for non-fiction, study, and long sessions on light power.</string>
     <string name="listening_lowered_help">Quality is lowered for now to keep playback smooth.</string>
     <string name="listening_voice">Voice</string>
     <string name="cd_previous_voice">Previous voice</string>
@@ -135,10 +136,22 @@
     <string name="app_theme_paper">Paper</string>
     <string name="app_theme_night">Night</string>
     <string name="app_theme_amoled">AMOLED</string>
+    <!-- v1.6.1: the accent palette, picked under App theme. -->
+    <string name="settings_app_theme_value">%1$s · %2$s</string>
+    <string name="settings_accent_color">Accent color</string>
+    <string name="accent_terracotta">Terracotta</string>
+    <string name="accent_slate_blue">Blue</string>
+    <string name="accent_forest_green">Green</string>
+    <string name="accent_claret_red">Red</string>
+    <string name="accent_ochre_amber">Amber</string>
+    <string name="accent_muted_teal">Teal</string>
+    <string name="accent_dusty_plum">Plum</string>
+    <string name="accent_graphite_ink">Graphite</string>
+    <string name="cd_accent_color">%1$s accent</string>
     <string name="settings_follow">Follow the voice</string>
     <string name="settings_follow_help">Scroll along with the voice when a book opens.</string>
     <string name="settings_default_engine">Default voice engine</string>
-    <string name="settings_default_engine_help">Quality sounds best; Eco uses less battery and stays cooler.</string>
+    <string name="settings_default_engine_help">Quality for expressive storytelling; Eco for light, all-day single-voice listening.</string>
     <string name="settings_auto_eco">Switch to Eco when hot</string>
     <string name="settings_auto_eco_help">If the phone overheats or Quality can\'t keep up, Prosona switches to Eco at the next sentence. It never switches back on its own.</string>
     <string name="settings_save_battery">Save battery by lowering quality</string>

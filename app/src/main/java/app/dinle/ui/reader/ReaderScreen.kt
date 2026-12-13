@@ -242,6 +242,7 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
     val book = state.book
     val chapter = state.chapter
     val engine = listen.engine ?: settings.engine
+    val ecoToggle by vm.ecoToggle.collectAsStateWithLifecycle()
     // v1.4 §4.1: the chosen font; an id that no longer resolves (deleted custom font) reads as Literata.
     val fontRepository = container.customFontRepository
     val customFonts by fontRepository.fonts.collectAsStateWithLifecycle()
@@ -285,6 +286,8 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
                     onSkip = vm::skip,
                     onOpenListening = { sheet = ReaderSheet.Listening },
                     onOpenModels = onOpenModels,
+                    ecoToggle = ecoToggle,
+                    onToggleEco = vm::toggleEco,
                 )
             }
         },

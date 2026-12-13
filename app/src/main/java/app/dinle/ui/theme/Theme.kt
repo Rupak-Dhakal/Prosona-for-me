@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import app.dinle.data.AccentPalette
 import app.dinle.data.AppTheme
 import app.dinle.data.ReaderTheme
 
@@ -41,19 +42,29 @@ val LocalPalette = staticCompositionLocalOf { Palette.PAPER }
  */
 val LocalAppPalette = staticCompositionLocalOf { Palette.PAPER }
 
-/** v1.5.2 §2.2: the app's root theme. [appTheme] is resolved here, against the phone's setting only for SYSTEM. */
+/**
+ * v1.6.1: the accent chosen in Settings, provided once at the root. Every nested [DinleTheme] (the reader's own
+ * palette included) reads it, so the reader and its sheets take the accent without being handed it.
+ */
+val LocalAccentPalette = staticCompositionLocalOf { AccentPalette.TERRACOTTA }
+
+/**
+ * v1.5.2 §2.2: the app's root theme. [appTheme] is resolved here, against the phone's setting only for SYSTEM.
+ * v1.6.1: [accent] is applied on top of whichever palette that resolves to.
+ */
 @Composable
-fun DinleTheme(appTheme: AppTheme, content: @Composable () -> Unit) {
+fun DinleTheme(appTheme: AppTheme, accent: AccentPalette, content: @Composable () -> Unit) {
     val palette = appTheme.resolve(isSystemInDarkTheme())
-    CompositionLocalProvider(LocalAppPalette provides palette) {
+    CompositionLocalProvider(LocalAppPalette provides palette, LocalAccentPalette provides accent) {
         DinleTheme(palette, content)
     }
 }
 
-/** "Paper, ink, ember": the fixed palette is the identity, so dynamic colour stays off. */
+/** "Paper, ink, ember": the fixed palette is the identity, so dynamic colour stays off. The accent comes from above. */
 @Composable
 fun DinleTheme(palette: Palette, content: @Composable () -> Unit) {
-    val scheme = remember(palette) { colorSchemeFor(palette) }
+    val accent = LocalAccentPalette.current
+    val scheme = remember(palette, accent) { colorSchemeFor(palette, accent) }
     val readerColors = remember(palette, scheme) { readerColorsFor(palette, scheme) }
     CompositionLocalProvider(LocalReaderColors provides readerColors, LocalPalette provides palette) {
         MaterialTheme(colorScheme = scheme, typography = DinleTypography, shapes = DinleShapes, content = content)

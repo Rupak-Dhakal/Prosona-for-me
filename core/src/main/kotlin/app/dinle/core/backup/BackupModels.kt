@@ -188,6 +188,11 @@ data class BackupPreferences(
      * non-null, so older-shaped preferences keep their exact bytes and payloadSha256.
      */
     val appTheme: String? = null,
+    /**
+     * v1.6.1 AccentPalette.name ("TERRACOTTA", "SLATE_BLUE", ...); null for a file from before v1.6.1. Written only
+     * when non-null, like [appTheme].
+     */
+    val accentPalette: String? = null,
 )
 
 /**

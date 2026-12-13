@@ -2,6 +2,7 @@ package app.dinle.ui.reader
 
 import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
@@ -28,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -36,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +65,7 @@ private val CONTROLS_ROW_HEIGHT = 88.dp
  * The dock (spec §10.3): chapter progress, a status row (engine, speed, sleep; or an error with a way out) and the
  * transport. Its height is fixed in every playback and error state, so the reader's viewport never changes (I2).
  * Everything that changes a setting lives in the Listening sheet; the pills only show state and open it (D5).
+ * v1.6.1: the one exception is the Eco switch beside the transport, drawn when [ecoToggle] is non-null.
  */
 @Composable
 fun ListenBar(
@@ -71,6 +77,8 @@ fun ListenBar(
     onSkip: (Int) -> Unit,
     onOpenListening: () -> Unit,
     onOpenModels: () -> Unit,
+    ecoToggle: EcoToggleState? = null,
+    onToggleEco: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surfaceContainerLow) {
@@ -107,7 +115,7 @@ fun ListenBar(
                     StatusPills(listen, engine, speed, onOpenListening)
                 }
             }
-            Controls(listen, onPlayPause, onSkip)
+            Controls(listen, onPlayPause, onSkip, ecoToggle, onToggleEco)
         }
     }
 }
@@ -184,14 +192,74 @@ private fun RowScope.ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenMod
 }
 
 @Composable
-private fun Controls(listen: ListenState, onPlayPause: () -> Unit, onSkip: (Int) -> Unit) {
+private fun Controls(
+    listen: ListenState,
+    onPlayPause: () -> Unit,
+    onSkip: (Int) -> Unit,
+    ecoToggle: EcoToggleState?,
+    onToggleEco: () -> Unit,
+) {
     val view = LocalView.current
-    fun haptic() = view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+    val haptic: () -> Unit = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
+    // Equal weights either side keep the transport centred whether or not the Eco switch is drawn.
+    Row(
+        Modifier.fillMaxWidth().height(CONTROLS_ROW_HEIGHT).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (ecoToggle != null) EcoSwitch(ecoToggle.on) { haptic(); onToggleEco() }
+        }
+        Transport(listen, onPlayPause, onSkip, haptic)
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+/**
+ * v1.6.1: one tap between Eco (one light voice) and Quality (the book's cast). A switch for TalkBack, so it reads as
+ * on or off; Eco's leaf on its green container when on, as the engine pill shows it, and quiet when off.
+ */
+@Composable
+private fun EcoSwitch(on: Boolean, onToggle: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val description = stringResource(R.string.cd_eco_toggle)
+    Column(
+        Modifier
+            .widthIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .toggleable(value = on, role = Role.Switch, onValueChange = { onToggle() })
+            .semantics { contentDescription = description }
+            .padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .background(if (on) colors.tertiaryContainer else colors.surfaceContainerHigh, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_eco),
+                contentDescription = null,
+                tint = if (on) colors.onTertiaryContainer else colors.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Text(
+            stringResource(R.string.engine_eco),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (on) colors.onSurface else colors.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 2.dp).clearAndSetSemantics {},
+        )
+    }
+}
+
+@Composable
+private fun Transport(listen: ListenState, onPlayPause: () -> Unit, onSkip: (Int) -> Unit, haptic: () -> Unit) {
     val preparing = listen.status == PlaybackStatus.PREPARING || listen.status == PlaybackStatus.BUFFERING
     val light = LocalPalette.current.isLight
     Row(
-        Modifier.fillMaxWidth().height(CONTROLS_ROW_HEIGHT),
-        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = { haptic(); onSkip(-1) }, enabled = listen.engaged, modifier = Modifier.size(56.dp)) {

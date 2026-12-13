@@ -69,7 +69,8 @@ class MainActivity : ComponentActivity() {
             // v1.5.2 §2.2. Null only on a cold start until DataStore's first read (a few ms): drawing nothing keeps the
             // window background up instead of flashing the System palette at someone who picked Night or AMOLED.
             val appTheme = container.appTheme.collectAsStateWithLifecycle().value ?: return@setContent
-            DinleTheme(appTheme) {
+            val accent = container.accentPalette.collectAsStateWithLifecycle().value ?: return@setContent
+            DinleTheme(appTheme, accent) {
                 SystemBarsAppearance(light = LocalAppPalette.current.isLight)
                 val navigator = rememberNavigator()
                 // Above the NavHost, so a trip to the reader (or Settings) and back keeps the tab and its scroll.
