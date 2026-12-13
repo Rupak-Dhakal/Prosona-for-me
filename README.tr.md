@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-tr-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-tr-light.svg">
-    <img alt="Prosona: isteğe bağlı çevrimdışı nöral seslere sahip sakin EPUB okuyucu. Kendi ritminizde okuyun. Dilediğinizde doğal, çevrimdışı sesler ekleyin. İnternet gerekmez." src="docs/assets/banner-tr-light.svg" width="100%">
+    <img alt="Prosona: isteğe bağlı çevrimdışı nöral seslere sahip sakin EPUB ve PDF okuyucu. Kendi ritminizde okuyun. Dilediğinizde doğal, çevrimdışı sesler ekleyin. İnternet gerekmez." src="docs/assets/banner-tr-light.svg" width="100%">
   </picture>
 </p>
 
@@ -25,7 +25,7 @@
 
 ---
 
-**Prosona**, okumayı öne alan sakin kimliğiyle ücretsiz, açık kaynak bir **Android EPUB okuyucusudur**. Adı, ne
+**Prosona**, okumayı öne alan sakin kimliğiyle ücretsiz, açık kaynak bir **Android EPUB ve PDF okuyucusudur**. Adı, ne
 yaptığını anlatır: **prose** (İngilizcede düzyazı), sessiz ve dikkat dağıtmayan bir sayfada okuma; **sona**,
 cihazınızda üretilen isteğe bağlı nöral ses; **persona** ise bir oyunda ya da romanda her karaktere kendi sesini
 verebilen çevrimdışı kadro. Sayfa her zaman önce gelir; dinleme ise ihtiyaç duyduğunuz her an hazırdır: görsel rahatlık
@@ -60,7 +60,7 @@ için, az görme ya da disleksiyle okurken destek olarak, hareket hâlindeyken e
 
 > [!NOTE]
 > **Bağımsız bir okuyucudur; kitap mağazası ya da ekran okuyucu değildir.** Prosona hazır kitap içermez ve kitap satmaz;
-> kendi DRM'siz EPUB dosyalarınızı açar (hemen denemek için [aşağıdaki ücretsiz kamu malı kütüphanelere](#kurulum-ve-başlangıç)
+> kendi DRM'siz EPUB ve metin tabanlı PDF dosyalarınızı açar (hemen denemek için [aşağıdaki ücretsiz kamu malı kütüphanelere](#kurulum-ve-başlangıç)
 > bakabilirsiniz). Ses paketleri tamamen isteğe bağlıdır; hiçbir ses paketi kurmadan da uygulamayı yalnızca e-okuyucu
 > olarak kullanabilirsiniz.
 
@@ -78,7 +78,7 @@ için, az görme ya da disleksiyle okurken destek olarak, hareket hâlindeyken e
    (`app.prosona`) olduğu için Dinle'yi güncellemez, yanına kurulur. Dinle'de bir yedek alın (**Ayarlar → Genel →
    Yedekleme ve geri yükleme**), ardından o `.dinle.json` ya da `.dinle.zip` dosyasını Prosona'da geri yükleyin; her
    şey yerindeyse Dinle'yi kaldırabilirsiniz.
-2. **İlk kitabınızı açın.** **Kitap ekle**'ye dokunup cihazınızdaki herhangi bir DRM'siz `.epub` dosyasını seçin;
+2. **İlk kitabınızı açın.** **Kitap ekle**'ye dokunup cihazınızdaki herhangi bir DRM'siz `.epub` veya metin tabanlı `.pdf` dosyasını seçin;
    ek kurulum gerekmeden hemen okumaya başlayabilirsiniz.
    *Hemen denemek için elinizde EPUB yok mu?* Ücretsiz, yasal ve DRM'siz klasiklere ulaşabileceğiniz güvenilir adresler:
    - [Standard Ebooks](https://standardebooks.org) — özenle dizilmiş ücretsiz İngilizce klasikler
@@ -113,7 +113,7 @@ için, az görme ya da disleksiyle okurken destek olarak, hareket hâlindeyken e
 - **Okuyucu içi parlaklık denetimi.** Güneş simgesine tek dokunuşla otomatik ve elle parlaklık arasında geçin; elle
   ayar gece okumaları için %1'e kadar iner, açık ve koyu temalar kendi düzeylerini ayrı hatırlar. Sistem ayarlarını
   değiştirme izni hiçbir zaman istenmez.
-- **Yapılandırılmış gezinme.** Açılır kapanır EPUB içindekiler ağacı, Türkçe `İ/i` ve `I/ı` farkını gözetmeyen
+- **Yapılandırılmış gezinme.** Açılır kapanır EPUB içindekiler ağacı ve PDF yer imleri (veya 15 sayfalık bölümler), Türkçe `İ/i` ve `I/ı` farkını gözetmeyen
   çevrimdışı kitap içi arama (`isik` yazınca `ışık` da bulunur), yer imleri ve notlu alıntılar.
 
 ### Bir okuma destekleyicisi ve erişilebilirlik katmanı olarak dinleme
@@ -159,7 +159,7 @@ konuşmacı adlarının okunmasını kapatın.
 - **Düzenli raflar.** Kapak veya kitap sırtı görünümü, *Okunuyor / Sırada / Bitti* filtreleri ve kendi özel raflarınız.
 - **Okuma ve dinleme Günlüğü.** Günlük dakikalar, esnek hedefler ve yalnızca cihazınızda tutulan etkinlik geçmişi.
 - **Taşınabilir notlar.** Yer imleri ve notlu alıntılar dilediğiniz zaman düz metin ya da Markdown olarak dışa aktarılır.
-- **Kontrolü sizde yerel yedekler.** Tüm verinizi `.prosona.json` (veya EPUB'lar dâhil `.prosona.zip`) olarak
+- **Kontrolü sizde yerel yedekler.** Tüm verinizi `.prosona.json` (veya EPUB ve PDF dosyaları dâhil `.prosona.zip`) olarak
   yedekleyin. Geri yükleme tek bir veritabanı işleminde güvenle birleştirir ve mevcut verilerinizi silmez; Dinle'nin
   `.dinle.*` yedekleri de yüklenir.
 
@@ -171,7 +171,7 @@ Prosona'nın gizliliği unutulabilecek bir ayara ya da söze değil, doğrudan A
 
 - **İnternete çıkamaz.** Uygulama `INTERNET` iznini talep etmez; Media3'ün getirdiği `ACCESS_NETWORK_STATE` izni de
   derleme sırasında özellikle kaldırılmıştır. İşletim sistemi uygulamanın herhangi bir sunucuya bağlanmasını engeller.
-- **Geniş dosya erişimi yoktur.** Depolama izni istemez. Tüm EPUB, font, ses paketi ve yedek dosyaları Android'in
+- **Geniş dosya erişimi yoktur.** Depolama izni istemez. Tüm EPUB, PDF, font, ses paketi ve yedek dosyaları Android'in
   sistem dosya seçicisinden (Storage Access Framework) geçer; uygulama yalnızca seçtiğiniz dosyayı görür.
 - **Takipçi, reklam veya Play telemetrisi yoktur.** Analitik veya çökme raporu SDK'sı bulunmaz; yayın APK'larında
   Google Play'in `dependenciesInfo` bloğu kapalıdır ve Android bulut yedeklemesi devre dışıdır (`allowBackup="false"`).
@@ -229,7 +229,7 @@ anlam ise sizindir.
 
 Kod tabanı iki modüle ayrılır:
 
-- **`:core`**, hiç `android.*` bağımlılığı olmayan saf Kotlin JVM modülüdür. EPUB XHTML içeriğini `<br/>` satır
+- **`:core`**, hiç `android.*` bağımlılığı olmayan saf Kotlin JVM modülüdür. Metin tabanlı PDF'leri temizler ve EPUB XHTML içeriğini `<br/>` satır
   sonlarını koruyarak çıkarır (`XhtmlBlockExtractor`), metni deterministik biçimde temizleyip böler (`TextCleaner`,
   `Segmenter`), konuşmaya hazırlar (`SpeechNormalizer`, `PronunciationReplacer`), karakterleri algılar
   (`BookCastAnalyzer`, `VoiceCastAssigner`), çevrimdışı arama yapar (`BookTextSearcher`) ve harici bağımlılıksız yedek
@@ -292,13 +292,13 @@ yap*) pil tasarrufu modunda, pil %20'nin altındayken ya da telefon ısındığ�
 
 - **`.prosona.json`** (varsayılan): kitaplık bilgileri, okuma konumları, raflar ve durumlar, Günlük geçmişi, yer imleri
   ve alıntılar, telaffuz kuralları, ses kadrosu sabitleme/birleştirmeleri ve uygulama/okuyucu tercihleri. Kitaplar
-  cihazlar arasında EPUB dosyasının SHA-256 özetiyle eşleştirilir.
-- **`.prosona.zip`** (isteğe bağlı, *EPUB dosyalarını da ekle*): yukarıdakilerin tamamı artı EPUB dosyaları ve özel
+  cihazlar arasında EPUB veya PDF dosyasının SHA-256 özetiyle eşleştirilir.
+- **`.prosona.zip`** (isteğe bağlı, *Kitap dosyalarını da ekle*): yukarıdakilerin tamamı artı EPUB/PDF dosyaları ve özel
   fontlarınız (yeniden sıkıştırılmadan saklanır). Ses paketleri hiçbir zaman eklenmez.
 - **Güvenli birleştirme, sıfır silme.** Yazmadan önce önizleme gösterilir. Daha yeni kayıt kazanır, yinelenenler
   tekilleştirilir ve tüm işlem tek Room işleminde çalışır; herhangi bir hatada bütünüyle geri alınır.
 - **EPUB bekleniyor.** Yeni bir telefonda `.prosona.json` geri yüklendiğinde kitaplar kayıtlı ilerlemeleri ve *EPUB
-  bekleniyor* etiketiyle görünür; aynı EPUB sonradan eklendiğinde tüm veriler özet üzerinden yerinde bağlanır.
+  bekleniyor* etiketiyle görünür; aynı EPUB veya PDF sonradan eklendiğinde tüm veriler özet üzerinden yerinde bağlanır.
 - **Dinle yedekleri.** Dinle'nin (v1.5.3 ve öncesi) aldığı `.dinle.json` ya da `.dinle.zip` aynı biçimi kullanır ve
   olduğu gibi geri yüklenir. Geri yükleme JSON ile ZIP'i dosya adından değil, dosyanın ilk baytlarından ayırt eder.
 

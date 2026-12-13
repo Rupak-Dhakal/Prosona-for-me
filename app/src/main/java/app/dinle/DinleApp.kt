@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.util.Log
 import app.dinle.playback.PlaybackEngine
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -13,6 +14,8 @@ class DinleApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // v1.6 spec §4.1: PdfBox-Android reads its glyph lists and fonts from assets; this only keeps the AssetManager.
+        PDFBoxResourceLoader.init(applicationContext)
         container = AppContainer(this)
         // PLAN §3.4: a crash mid-import must not leave half-copied models behind.
         container.appScope.launch { container.modelImporter.cleanStaging() }

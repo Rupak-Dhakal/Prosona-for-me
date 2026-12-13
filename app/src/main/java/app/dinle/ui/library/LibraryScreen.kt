@@ -48,14 +48,13 @@ import app.dinle.AppContainer
 import app.dinle.R
 import app.dinle.core.model.BookId
 import app.dinle.data.LibraryViewMode
+import app.dinle.ui.common.BOOK_IMPORT_TYPES
 import app.dinle.ui.common.ConfirmRemoveDialog
+import app.dinle.ui.common.messageRes
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.nav.Navigator
 import app.dinle.ui.nav.Route
 import app.dinle.ui.theme.LocalPalette
-
-// "*/*" too: many file providers label EPUBs as octet-stream.
-private val EPUB_TYPES = arrayOf("application/epub+zip", "*/*")
 
 /** Room for the FAB under the last row. */
 private val FAB_CLEARANCE = 96.dp
@@ -80,7 +79,7 @@ fun LibraryScreen(container: AppContainer, navigator: Navigator) {
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::import) }
-    val addBook = { if (!state.importing) picker.launch(EPUB_TYPES) }
+    val addBook = { if (!state.importing) picker.launch(BOOK_IMPORT_TYPES) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -115,6 +114,7 @@ fun LibraryScreen(container: AppContainer, navigator: Navigator) {
             when (message) {
                 LibraryMessage.Duplicate -> resources.getString(R.string.library_duplicate)
                 is LibraryMessage.ImportFailed -> resources.getString(R.string.library_import_failed, message.detail)
+                is LibraryMessage.PdfRejected -> resources.getString(message.reason.messageRes())
                 LibraryMessage.Linked -> resources.getString(R.string.pending_link_done)
             },
         )

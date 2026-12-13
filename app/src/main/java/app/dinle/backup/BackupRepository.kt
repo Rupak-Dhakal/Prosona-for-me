@@ -35,7 +35,8 @@ import java.util.UUID
 /**
  * v1.3 backup and restore (spec §5–§7). Export snapshots Room and Settings into a .prosona.json or .prosona.zip;
  * restore stages and validates first ([prepareRestore], changing nothing), then merges in one Room transaction and
- * links the staged EPUBs ([applyRestore]). SAF only: every byte goes through [contentResolver] on the Uri the user
+ * links the staged book files ([applyRestore]). v1.6 (spec §4.3): a book file is an EPUB or a PDF; the archive names
+ * each by its bytes and [EpubImporter.rehydrateFromFile] routes each staged one by its bytes, so nothing here asks. SAF only: every byte goes through [contentResolver] on the Uri the user
  * picked. One [mutex] serializes export, prepare, apply and discard. v1.4 (spec §7) adds the reader preferences and the
  * custom fonts of [fontRepository]: listed in every backup, their files carried in a .prosona.zip.
  */
@@ -98,6 +99,7 @@ class BackupRepository(
             // Listed in both formats: a .prosona.json restore can then at least name the font it cannot bring.
             customFonts = FontBackup.toBackup(fonts),
         )
+        // Every present book file, EPUB or (v1.6) PDF: the writer names each entry by the file's bytes.
         val epubs: List<Pair<String, File>> = if (!includeEpubs) {
             emptyList()
         } else {
@@ -255,7 +257,8 @@ class BackupRepository(
         val outcome = restoreTransaction.merge(s.envelope.data)
         endReplacedSession(PlanApplier.replacedPlaces(outcome.plan))
 
-        // After the commit: link each staged EPUB whose book is now pending. A failure leaves that book pending.
+        // After the commit: link each staged book file (EPUB or PDF) whose book is now pending. A failure leaves that
+        // book pending.
         val pendingHashes = database.backupDao().books()
             .filter { it.epubMissing && it.contentHash != null }
             .mapTo(HashSet()) { it.contentHash!! }

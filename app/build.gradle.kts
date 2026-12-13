@@ -19,8 +19,8 @@ android {
         applicationId = "app.prosona"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.5.5"
+        versionCode = 13
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -110,6 +110,9 @@ dependencies {
 
     // PLAN Phase 4: MediaSessionService + SimpleBasePlayer (notification, foreground service, media buttons).
     implementation(libs.media3.session)
+
+    // v1.6 spec §4.1: text extraction, outline and page-1 thumbnail of imported PDFs. Pure Java, no native code.
+    implementation(libs.pdfbox.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -4,17 +4,23 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.core.graphics.scale
 import app.dinle.core.backup.BackupFormat
 import app.dinle.core.backup.Sha256
 import app.dinle.core.epub.BookIndexer
 import app.dinle.core.epub.EpubArchive
+import app.dinle.core.format.BookFormat
 import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.model.Chapter
+import app.dinle.core.model.ChapterText
 import app.dinle.core.model.ReadingPosition
 import app.dinle.core.model.TEXT_PIPELINE_VERSION
+import app.dinle.core.pdf.PdfRejectedException
+import app.dinle.core.pdf.PdfRejection
 import app.dinle.data.BookRepository
 import app.dinle.data.ChapterTextCache
 import app.dinle.data.PositionRepository
@@ -36,6 +42,9 @@ sealed interface ImportResult {
     data class Rehydrated(val id: BookId) : ImportResult
     data class Duplicate(val id: BookId) : ImportResult
     data class Failed(val reason: String) : ImportResult
+
+    /** v1.6: a PDF that cannot become a book (encrypted, corrupted, scanned); each reason has its own message. */
+    data class Rejected(val reason: PdfRejection) : ImportResult
 }
 
 /** v1.3 spec §4.2: outcome of linking a chosen EPUB to one pending book. */
@@ -50,6 +59,10 @@ sealed interface LinkResult {
  * SAF uri → app-private copy → index → Room (Phase 2 › Files). The copy is hashed while it streams, so a
  * re-import of the same bytes is detected without reading the file twice. v1.3: the full hash is kept as the
  * book's contentHash, and the EPUB of a pending book (restored from a backup) fills that row in place.
+ *
+ * v1.6 spec §4.2: the one book import pipeline for both formats. The copy's magic bytes decide: a PDF is stored as
+ * `<id>.pdf` and indexed by [pdf]; anything else is stored as `<id>.epub` and indexed as before. Dedupe, rehydration,
+ * re-index and delete are the same for both.
  */
 class EpubImporter(
     private val contentResolver: ContentResolver,
@@ -60,14 +73,22 @@ class EpubImporter(
     private val cache: ChapterTextCache,
     /** v1.5.0 spec §3.2: a book got (new) text: an import, a rehydration or a re-index. Starts the cast backfill. */
     private val onTextChanged: (BookId) -> Unit = {},
+    /** v1.6: indexes PDFs; null only in tests that never see one (a PDF is then a failed import). */
+    private val pdf: PdfImporter? = null,
 ) {
     /** Serializes decide-then-write, so two imports of one EPUB cannot both insert or both rehydrate. */
     private val writeLock = Mutex()
 
-    suspend fun import(uri: Uri): ImportResult = importFrom { contentResolver.openInputStream(uri) }
+    suspend fun import(uri: Uri): ImportResult {
+        val name = withContext(Dispatchers.IO) { displayName(uri) }
+        return importFrom(name) { contentResolver.openInputStream(uri) }
+    }
 
-    /** [import] from any stream source; JVM tests cannot build a Uri. */
-    internal suspend fun importFrom(open: () -> InputStream?): ImportResult = withTmp { tmp ->
+    /**
+     * [import] from any stream source; JVM tests cannot build a Uri. [displayName] titles a PDF that has no usable
+     * title of its own.
+     */
+    internal suspend fun importFrom(displayName: String? = null, open: () -> InputStream?): ImportResult = withTmp { tmp ->
         unreadableAs(ImportResult::Failed) {
             val hash = copyHashing(open, tmp) ?: return@withTmp ImportResult.Failed(CANNOT_OPEN)
             val id = BookId(BackupFormat.bookIdFor(hash))
@@ -75,7 +96,7 @@ class EpubImporter(
                 when (books.isEpubMissing(id)) {
                     false -> ImportResult.Duplicate(id)
                     true -> rehydrate(id, tmp, hash)?.let { ImportResult.Failed(it) } ?: ImportResult.Rehydrated(id)
-                    null -> importNew(id, tmp, hash)
+                    null -> importNew(id, tmp, hash, displayName)
                 }
             }
         }
@@ -114,13 +135,13 @@ class EpubImporter(
     private inline fun <T> unreadableAs(failed: (String) -> T, block: () -> T): T = try {
         block()
     } catch (e: SecurityException) {
-        Log.w(TAG, "EPUB not readable", e)
+        Log.w(TAG, "book file not readable", e)
         failed(CANNOT_OPEN)
     } catch (e: FileNotFoundException) {
-        Log.w(TAG, "EPUB not found", e)
+        Log.w(TAG, "book file not found", e)
         failed(CANNOT_OPEN)
     } catch (e: IOException) {
-        Log.w(TAG, "EPUB copy failed", e)
+        Log.w(TAG, "book file copy failed", e)
         failed(CANNOT_COPY)
     }
 
@@ -130,6 +151,7 @@ class EpubImporter(
      * pending row for it or rehydration failed; [file] may then still exist and is the caller's to clean up.
      */
     suspend fun rehydrateFromFile(file: File, contentHash: String): Boolean = withContext(Dispatchers.IO) {
+        // v1.6: [file] may be a staged EPUB or PDF; rehydrate() routes it by its bytes.
         booksDir.mkdirs()
         val id = BookId(BackupFormat.bookIdFor(contentHash))
         writeLock.withLock {
@@ -145,7 +167,7 @@ class EpubImporter(
     suspend fun reindexIfStale(book: Book): Book = withContext(Dispatchers.IO) {
         if (book.textVersion == TEXT_PIPELINE_VERSION) return@withContext book
         val path = books.filePath(book.id) ?: return@withContext book
-        val fresh = indexToBook(book.id, File(path), languageOverride = book.language)
+        val fresh = indexToBook(book.id, File(path), languageOverride = book.language, fallbackTitle = book.title)
         books.upsert(fresh, path, books.addedAt(book.id) ?: System.currentTimeMillis())
         cache.invalidate(book.id)
         positions.observe(book.id).first()?.let { old -> remap(old, book, fresh, File(path)) }?.let(positions::saveNow)
@@ -160,6 +182,7 @@ class EpubImporter(
         cache.invalidate(id)
         path?.takeIf { it.isNotEmpty() }?.let { File(it).delete() }
         coverFile(id).delete()
+        pdf?.deleteDerived(id)
     }
 
     private suspend fun <T> withTmp(block: suspend (File) -> T): T = withContext(Dispatchers.IO) {
@@ -172,13 +195,18 @@ class EpubImporter(
         }
     }
 
-    private suspend fun importNew(id: BookId, tmp: File, hash: String): ImportResult {
-        val target = File(booksDir, "${id.value}.epub")
+    private suspend fun importNew(id: BookId, tmp: File, hash: String, displayName: String?): ImportResult {
+        val target = bookFile(id, tmp)
         moveInto(tmp, target)
         val book = try {
-            indexToBook(id, target, languageOverride = null)
+            indexToBook(id, target, languageOverride = null, fallbackTitle = displayName)
+        } catch (e: PdfRejectedException) {
+            target.delete()
+            pdf?.deleteDerived(id)
+            return ImportResult.Rejected(e.reason)
         } catch (e: Exception) {
             target.delete()
+            pdf?.deleteDerived(id)
             return ImportResult.Failed(e.message ?: e.javaClass.simpleName)
         }
         books.upsert(book, target.path, System.currentTimeMillis(), contentHash = hash)
@@ -195,12 +223,17 @@ class EpubImporter(
     private suspend fun rehydrate(id: BookId, source: File, hash: String): String? {
         val pending = books.book(id) ?: return "no such book"
         books.contentHash(id)?.let { stored -> if (stored != hash) return HASH_MISMATCH }
-        val target = File(booksDir, "${id.value}.epub")
+        val target = bookFile(id, source)
         moveInto(source, target)
         val fresh = try {
-            indexToBook(id, target, languageOverride = pending.language)
+            indexToBook(id, target, languageOverride = pending.language, fallbackTitle = pending.title)
+        } catch (e: PdfRejectedException) {
+            target.delete()
+            pdf?.deleteDerived(id)
+            return "pdf ${e.reason.name.lowercase()}"
         } catch (e: Exception) {
             target.delete()
+            pdf?.deleteDerived(id)
             return e.message ?: e.javaClass.simpleName
         }
         books.rehydrate(fresh, target.path, hash)
@@ -211,6 +244,12 @@ class EpubImporter(
         }
         onTextChanged(id)
         return null
+    }
+
+    /** v1.6: `<id>.pdf` when [source]'s bytes say PDF, else `<id>.epub` (every book before v1.6). */
+    private fun bookFile(id: BookId, source: File): File {
+        val format = BookFormat.sniff(source) ?: BookFormat.EPUB
+        return File(booksDir, "${id.value}.${format.extension}")
     }
 
     /** Rename when both are on one file system (the usual case), else copy; [source] stays the caller's to delete. */
@@ -225,12 +264,22 @@ class EpubImporter(
         val chapter = after.chapters.getOrNull(old.chapterIndex) ?: return null
         val oldLen = before.chapters.getOrNull(old.chapterIndex)?.charCount ?: return null
         val mapped = if (oldLen == 0) 0 else (old.charOffset.toLong() * chapter.charCount / oldLen).toInt()
-        val text = BookIndexer.chapterText(file, chapter, after.language)
+        val text = chapterText(after.id, file, chapter, after.language)
         val snapped = text.segments.getOrNull(text.segmentIndexAt(mapped))?.start ?: 0
         return old.copy(charOffset = snapped)
     }
 
-    private fun indexToBook(id: BookId, file: File, languageOverride: BookLanguage?): Book {
+    /** The chapter's text from the stored file, whichever format it is. */
+    private fun chapterText(id: BookId, file: File, chapter: Chapter, language: BookLanguage): ChapterText =
+        when (BookFormat.ofStoredFile(file)) {
+            BookFormat.PDF -> requirePdf().chapterText(id, file, chapter, language)
+            BookFormat.EPUB -> BookIndexer.chapterText(file, chapter, language)
+        }
+
+    private fun requirePdf(): PdfImporter = pdf ?: throw IllegalStateException("PDF import is not available")
+
+    private fun indexToBook(id: BookId, file: File, languageOverride: BookLanguage?, fallbackTitle: String?): Book {
+        if (BookFormat.ofStoredFile(file) == BookFormat.PDF) return requirePdf().index(id, file, languageOverride, fallbackTitle)
         val indexed = BookIndexer.index(file)
         return Book(
             id = id,
@@ -288,6 +337,17 @@ class EpubImporter(
     }
 
     private fun coverFile(id: BookId) = File(coversDir, "${id.value}.jpg")
+
+    /** The picked document's name (for a PDF without a title); null when the provider will not say. */
+    private fun displayName(uri: Uri): String? = try {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() } else null
+        }
+    } catch (e: Exception) {
+        // Only a title hint: a provider that refuses the query still lets the import go on.
+        Log.w(TAG, "display name unavailable", e)
+        null
+    }
 
     private companion object {
         const val TAG = "EpubImporter"

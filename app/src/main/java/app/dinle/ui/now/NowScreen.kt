@@ -37,12 +37,11 @@ import app.dinle.R
 import app.dinle.ui.common.AppBarActions
 import app.dinle.ui.common.DailyGoalSheet
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.common.BOOK_IMPORT_TYPES
+import app.dinle.ui.common.messageRes
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.nav.Navigator
 import app.dinle.ui.nav.Route
-
-// "*/*" too: many file providers label EPUBs as octet-stream.
-private val EPUB_TYPES = arrayOf("application/epub+zip", "*/*")
 
 /** The Now tab ("Reading Desk"): continue, today's goal, and what is next on the desk. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +67,7 @@ fun NowScreen(container: AppContainer, navigator: Navigator) {
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::import) }
-    val importBook = { if (!state.importing) picker.launch(EPUB_TYPES) }
+    val importBook = { if (!state.importing) picker.launch(BOOK_IMPORT_TYPES) }
     var editingGoal by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -78,6 +77,7 @@ fun NowScreen(container: AppContainer, navigator: Navigator) {
             when (message) {
                 NowMessage.Duplicate -> resources.getString(R.string.library_duplicate)
                 is NowMessage.ImportFailed -> resources.getString(R.string.library_import_failed, message.detail)
+                is NowMessage.PdfRejected -> resources.getString(message.reason.messageRes())
             },
         )
         vm.messageShown()

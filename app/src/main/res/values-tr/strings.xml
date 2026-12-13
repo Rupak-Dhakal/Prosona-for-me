@@ -35,11 +35,15 @@
     <string name="library_remove_book">Kitaplıktan kaldır</string>
     <string name="library_remove_body">Kitap ve kaldığınız yer bu telefondan silinir. Yüklü sesleriniz silinmez.</string>
     <string name="library_empty_title">Rafınız boş</string>
-    <string name="library_empty_body">Okumaya ve dinlemeye başlamak için telefonunuzdan bir EPUB ekleyin.</string>
+    <string name="library_empty_body">Okumaya ve dinlemeye başlamak için telefonunuzdan bir EPUB veya PDF ekleyin.</string>
     <string name="library_no_voices_title">Henüz ses yok</string>
     <string name="library_no_voices_body">Şimdi okuyabilirsiniz. Dinlemek için bir ses paketi ekleyin.</string>
     <string name="library_duplicate">Bu kitap zaten kitaplığınızda.</string>
     <string name="library_import_failed">Bu kitap eklenemedi (%1$s).</string>
+    <!-- v1.6: sesli okunamayan PDF'ler. -->
+    <string name="library_pdf_encrypted">Bu PDF parola korumalı ya da metninin okunmasına izin vermiyor. Korumayı kaldırıp yeniden deneyin.</string>
+    <string name="library_pdf_corrupted">Bu PDF bozuk ya da geçerli bir PDF dosyası değil.</string>
+    <string name="library_pdf_scanned">Bu PDF\'de okunacak metin yok: taranmış bir belgeye benziyor ya da yalnızca görsel içeriyor.</string>
 
     <!-- A.3 Reader and contents -->
     <string name="reader_opening">Açılıyor…</string>
@@ -226,8 +230,8 @@
     <string name="now_streak_pending">Bugün bir dakika seriyi sürdürür</string>
     <string name="now_on_desk">Masanızda</string>
     <string name="now_empty_title">Masanız henüz boş</string>
-    <string name="now_empty_body">Okumaya ve dinlemeye başlamak için telefonunuzdan bir EPUB içe aktarın.</string>
-    <string name="now_import">EPUB içe aktar</string>
+    <string name="now_empty_body">Okumaya ve dinlemeye başlamak için telefonunuzdan bir EPUB veya PDF içe aktarın.</string>
+    <string name="now_import">Kitap içe aktar</string>
     <string name="library_search">Ara</string>
     <string name="library_search_hint">Başlık ya da yazar</string>
     <string name="cd_search_close">Aramayı kapat</string>
@@ -434,7 +438,7 @@
     <string name="backup_title">Yedekleme ve geri yükleme</string>
     <string name="backup_export_heading">Dışa aktar</string>
     <string name="backup_export_body">Kitaplık bilgilerini, okuma yerlerini, rafları, Günlüğü, alıntıları, telaffuz kurallarını ve tercihleri kaydeder. Sesler dahil değildir.</string>
-    <string name="backup_include_epubs">EPUB dosyalarını da ekle (.prosona.zip)</string>
+    <string name="backup_include_epubs">EPUB ve PDF kitap dosyalarını da ekle (.prosona.zip)</string>
     <string name="backup_include_epubs_size">Yaklaşık %1$s</string>
     <string name="backup_export_action">Yedeği dışa aktar</string>
     <string name="backup_exporting">Dışa aktarılıyor…</string>
@@ -446,7 +450,7 @@
     <string name="backup_restoring">Geri yükleniyor…</string>
     <string name="backup_preview_title">%1$s tarihli yedek</string>
     <string name="backup_preview_books">Kitaplar</string>
-    <string name="backup_preview_epubs">EPUB dosyaları dahil</string>
+    <string name="backup_preview_epubs">Kitap dosyaları (EPUB ve PDF) dahil</string>
     <string name="backup_preview_quotes">Alıntılar ve yer imleri</string>
     <string name="backup_preview_sessions">Günlük oturumları</string>
     <string name="backup_preview_rules">Telaffuz kuralları</string>
@@ -456,7 +460,7 @@
     <string name="backup_preview_cancel">İptal</string>
     <string name="backup_result_title">Geri yükleme tamamlandı</string>
     <string name="backup_result_linked">Bağlanan kitaplar</string>
-    <string name="backup_result_pending">EPUB\'ını bekleyen kitaplar</string>
+    <string name="backup_result_pending">Dosyasını bekleyen kitaplar</string>
     <string name="backup_result_quotes">Yeni alıntılar ve yer imleri</string>
     <string name="backup_result_sessions">Yeni Günlük oturumları</string>
     <string name="backup_result_rules">Yeni telaffuz kuralları</string>
@@ -467,19 +471,19 @@
     <string name="backup_error_malformed">Bu yedek dosyası okunamadı.</string>
     <string name="backup_error_unsafe_archive">Bu arşiv beklenmeyen dosyalar içerdiği için geri yüklenmedi.</string>
     <string name="backup_error_too_large">Bu arşiv güvenle geri yüklenemeyecek kadar büyük.</string>
-    <string name="backup_error_epub_mismatch">Arşivdeki bir EPUB, adıyla eşleşmiyor.</string>
+    <string name="backup_error_epub_mismatch">Arşivdeki bir kitap dosyası, adıyla eşleşmiyor.</string>
     <string name="backup_error_export">Yedek kaydedilemedi.</string>
     <string name="backup_error_restore">Geri yükleme başarısız oldu. Hiçbir şey değiştirilmedi.</string>
     <string name="backup_file_name_json">prosona-yedek-%1$s.prosona.json</string>
     <string name="backup_file_name_zip">prosona-yedek-%1$s.prosona.zip</string>
-    <string name="library_epub_pending">EPUB bekleniyor</string>
-    <string name="pending_sheet_body">Bu kitabın EPUB dosyası henüz bu telefonda yok. Kaldığınız yerden devam etmek için aynı dosyayı seçin.</string>
+    <string name="library_epub_pending">Dosya bekleniyor</string>
+    <string name="pending_sheet_body">Bu kitabın dosyası (EPUB veya PDF) henüz bu telefonda yok. Kaldığınız yerden devam etmek için aynı dosyayı seçin.</string>
     <string name="pending_sheet_progress">%%%1$d okundu</string>
     <string name="pending_sheet_quotes">Kaydedilen alıntılar ve yer imleri</string>
     <string name="pending_sheet_rules">Bu kitabın telaffuz kuralları</string>
-    <string name="pending_sheet_link">Bağlamak için EPUB dosyası seç</string>
+    <string name="pending_sheet_link">Bağlamak için kitap dosyasını seç</string>
     <string name="pending_sheet_delete">Kitabı sil</string>
-    <string name="pending_link_mismatch">Seçilen EPUB bu kitapla eşleşmiyor.</string>
+    <string name="pending_link_mismatch">Seçilen dosya bu kitapla eşleşmiyor.</string>
     <string name="pending_link_done">Kitap bağlandı. Okuma yeriniz, alıntılarınız ve kurallarınız geri geldi.</string>
     <string name="pending_delete_title">Bu kitap silinsin mi?</string>
     <string name="pending_delete_body">Alıntıları Yer İmleri ve Alıntılar bölümünde kalır. Telaffuz kuralları kaldırılır.</string>

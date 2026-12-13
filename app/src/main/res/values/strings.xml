@@ -38,11 +38,15 @@
     <string name="library_remove_book">Remove from library</string>
     <string name="library_remove_body">The book and your place in it are removed from this phone. Your voices stay installed.</string>
     <string name="library_empty_title">Your shelf is empty</string>
-    <string name="library_empty_body">Add an EPUB from your phone to start reading and listening.</string>
+    <string name="library_empty_body">Add an EPUB or PDF from your phone to start reading and listening.</string>
     <string name="library_no_voices_title">No voices yet</string>
     <string name="library_no_voices_body">You can read now. To listen, add a voice package.</string>
     <string name="library_duplicate">This book is already in your library.</string>
     <string name="library_import_failed">Could not add this book (%1$s).</string>
+    <!-- v1.6: PDFs that cannot be read aloud. -->
+    <string name="library_pdf_encrypted">This PDF is password-protected or does not allow its text to be read. Remove the protection and try again.</string>
+    <string name="library_pdf_corrupted">This PDF is damaged or not a valid PDF file.</string>
+    <string name="library_pdf_scanned">This PDF has no text to read: it looks like a scan or contains only images.</string>
 
     <!-- A.3 Reader and contents -->
     <string name="reader_opening">Opening…</string>
@@ -231,8 +235,8 @@
     <string name="now_streak_pending">One minute today keeps it going</string>
     <string name="now_on_desk">On your desk</string>
     <string name="now_empty_title">Nothing on your desk yet</string>
-    <string name="now_empty_body">Import an EPUB from your phone to start reading and listening.</string>
-    <string name="now_import">Import EPUB</string>
+    <string name="now_empty_body">Import an EPUB or PDF from your phone to start reading and listening.</string>
+    <string name="now_import">Import book</string>
     <string name="library_search">Search</string>
     <string name="library_search_hint">Title or author</string>
     <string name="cd_search_close">Close search</string>
@@ -444,7 +448,7 @@
     <string name="backup_title">Backup and restore</string>
     <string name="backup_export_heading">Export</string>
     <string name="backup_export_body">Saves library details, reading places, shelves, Journal, quotes, pronunciation rules and preferences. Voices are not included.</string>
-    <string name="backup_include_epubs">Include EPUB files (.prosona.zip)</string>
+    <string name="backup_include_epubs">Include book files, EPUB &amp; PDF (.prosona.zip)</string>
     <string name="backup_include_epubs_size">About %1$s</string>
     <string name="backup_export_action">Export backup</string>
     <string name="backup_exporting">Exporting…</string>
@@ -456,7 +460,7 @@
     <string name="backup_restoring">Restoring…</string>
     <string name="backup_preview_title">Backup from %1$s</string>
     <string name="backup_preview_books">Books</string>
-    <string name="backup_preview_epubs">EPUB files included</string>
+    <string name="backup_preview_epubs">Book files (EPUB &amp; PDF) included</string>
     <string name="backup_preview_quotes">Quotes and bookmarks</string>
     <string name="backup_preview_sessions">Journal sessions</string>
     <string name="backup_preview_rules">Pronunciation rules</string>
@@ -466,7 +470,7 @@
     <string name="backup_preview_cancel">Cancel</string>
     <string name="backup_result_title">Restore complete</string>
     <string name="backup_result_linked">Books linked</string>
-    <string name="backup_result_pending">Books awaiting their EPUB</string>
+    <string name="backup_result_pending">Books awaiting their file</string>
     <string name="backup_result_quotes">New quotes and bookmarks</string>
     <string name="backup_result_sessions">New Journal sessions</string>
     <string name="backup_result_rules">New pronunciation rules</string>
@@ -477,19 +481,19 @@
     <string name="backup_error_malformed">This backup file could not be read.</string>
     <string name="backup_error_unsafe_archive">This archive contains unexpected files, so it was not restored.</string>
     <string name="backup_error_too_large">This archive is too large to restore safely.</string>
-    <string name="backup_error_epub_mismatch">An EPUB in the archive does not match its name.</string>
+    <string name="backup_error_epub_mismatch">A book file in the archive does not match its name.</string>
     <string name="backup_error_export">The backup could not be saved.</string>
     <string name="backup_error_restore">Restore failed. Nothing was changed.</string>
     <string name="backup_file_name_json">prosona-backup-%1$s.prosona.json</string>
     <string name="backup_file_name_zip">prosona-backup-%1$s.prosona.zip</string>
-    <string name="library_epub_pending">EPUB pending</string>
-    <string name="pending_sheet_body">This book\'s EPUB is not on this phone yet. Select the same file to pick up where you left off.</string>
+    <string name="library_epub_pending">File pending</string>
+    <string name="pending_sheet_body">This book\'s file (EPUB or PDF) is not on this phone yet. Select the same file to pick up where you left off.</string>
     <string name="pending_sheet_progress">%1$d%% read</string>
     <string name="pending_sheet_quotes">Saved quotes and bookmarks</string>
     <string name="pending_sheet_rules">Pronunciation rules for this book</string>
-    <string name="pending_sheet_link">Select EPUB file to link</string>
+    <string name="pending_sheet_link">Select the book file to link</string>
     <string name="pending_sheet_delete">Delete book</string>
-    <string name="pending_link_mismatch">The selected EPUB does not match this book.</string>
+    <string name="pending_link_mismatch">The selected file does not match this book.</string>
     <string name="pending_link_done">Book linked. Your place, quotes and rules are back.</string>
     <string name="pending_delete_title">Delete this book?</string>
     <string name="pending_delete_body">Its quotes stay in Bookmarks &amp; Quotes. Its pronunciation rules are removed.</string>

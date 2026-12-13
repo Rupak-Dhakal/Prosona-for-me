@@ -1,0 +1,1 @@
+PDF içe aktarma: metin tabanlı PDF'leri EPUB'ların yanına ekleyip okuyun ve dinleyin. Bölümler PDF'in içindekiler listesinden ya da 15 sayfalık parçalardan gelir; satır sonu tireleri, üst/alt bilgiler ve sayfa numaraları temizlenir. Parolalı, bozuk ve taranmış (yalnızca görsel) PDF'ler açık bir mesajla reddedilir. Tam .prosona.zip yedekleri artık PDF kitap dosyalarını da içerir.

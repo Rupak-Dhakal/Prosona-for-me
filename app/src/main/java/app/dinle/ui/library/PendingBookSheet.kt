@@ -42,12 +42,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.dinle.AppContainer
 import app.dinle.R
 import app.dinle.core.model.BookId
+import app.dinle.ui.common.BOOK_LINK_TYPES
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.theme.TABULAR_NUMS
 import java.text.NumberFormat
-
-/** The file picker's filter: a pending book can only be linked to an EPUB, and its hash decides which. */
-private val LINK_TYPES = arrayOf("application/epub+zip")
 
 /**
  * v1.3 spec §4.2: what a tap on a pending book opens, wherever the book is shown. [onLinked] runs once the EPUB has
@@ -128,7 +126,7 @@ fun PendingBookSheet(container: AppContainer, bookId: BookId, onDismiss: () -> U
             )
         }
         Button(
-            onClick = { picker.launch(LINK_TYPES) },
+            onClick = { picker.launch(BOOK_LINK_TYPES) },
             enabled = !state.busy,
             modifier = Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 48.dp),
         ) {

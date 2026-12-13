@@ -1,0 +1,1 @@
+PDF import: add text-based PDFs next to EPUBs and read or listen to them. Chapters come from the PDF's outline, or 15-page parts; line-break hyphens, running headers, footers and page numbers are removed. Password-protected, damaged and scanned (image-only) PDFs are declined with a clear message. Full .prosona.zip backups now carry PDF book files too.

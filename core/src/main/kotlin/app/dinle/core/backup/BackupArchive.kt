@@ -1,5 +1,6 @@
 package app.dinle.core.backup
 
+import app.dinle.core.format.BookFormat
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.File
@@ -16,9 +17,10 @@ import java.util.zip.ZipOutputStream
 
 /*
  * The `.prosona.zip` container, laid out like a Dinle-era `.dinle.zip` (spec §7): manifest.json first, then
- * books/<contentHash>.epub, then (v1.4 spec §7.2) fonts/<sha256>.<ext>. The reader treats the file as hostile: a
- * strict name whitelist (zip-slip), caps on bytes actually decompressed (zip bombs: entry.size is the attacker's
- * claim), and a streamed SHA-256 check of every EPUB and font against its name.
+ * books/<contentHash>.epub (v1.6: or books/<contentHash>.pdf), then (v1.4 spec §7.2) fonts/<sha256>.<ext>. The reader
+ * treats the file as hostile: a strict name whitelist (zip-slip), caps on bytes actually decompressed (zip bombs:
+ * entry.size is the attacker's claim), and a streamed SHA-256 check of every book file and font against its name.
+ * An archive without PDFs is laid out exactly as a v1.3–v1.5 one, so older archives and older readers still agree.
  */
 
 object BackupArchiveRules {
@@ -28,10 +30,19 @@ object BackupArchiveRules {
 
     private val EPUB_NAME: Regex = Regex("^books/([0-9a-f]{64})\\.epub$")
 
+    /** v1.6 spec §4.3: a text PDF book, under the same caps and checks as an EPUB. */
+    private val PDF_NAME: Regex = Regex("^books/([0-9a-f]{64})\\.pdf$")
+
     /** v1.4: only these two extensions, lowercase; any other name under fonts/ is as unsafe as an unknown entry. */
     private val FONT_NAME: Regex = Regex("^fonts/([0-9a-f]{64})\\.(ttf|otf)$")
 
     fun epubEntryName(contentHash: String): String = "books/$contentHash.epub"
+
+    fun pdfEntryName(contentHash: String): String = "books/$contentHash.pdf"
+
+    /** v1.6: the entry name of a book file in [format] (EPUB for a file of unknown format, as before v1.6). */
+    fun bookEntryName(contentHash: String, format: BookFormat?): String =
+        if (format == BookFormat.PDF) pdfEntryName(contentHash) else epubEntryName(contentHash)
 
     fun fontEntryName(sha256: String, ext: String): String = "fonts/$sha256.$ext"
 
@@ -39,6 +50,7 @@ object BackupArchiveRules {
     fun classify(name: String): ArchiveEntry? {
         if (name == BackupFormat.MANIFEST_ENTRY) return ArchiveEntry.Manifest
         EPUB_NAME.matchEntire(name)?.let { return ArchiveEntry.Epub(it.groupValues[1]) }
+        PDF_NAME.matchEntire(name)?.let { return ArchiveEntry.Pdf(it.groupValues[1]) }
         FONT_NAME.matchEntire(name)?.let { return ArchiveEntry.Font(it.groupValues[1], it.groupValues[2]) }
         return null
     }
@@ -48,12 +60,15 @@ sealed interface ArchiveEntry {
     data object Manifest : ArchiveEntry
     data class Epub(val contentHash: String) : ArchiveEntry
 
+    /** v1.6: a PDF book file, named by the SHA-256 of its bytes (its contentHash). */
+    data class Pdf(val contentHash: String) : ArchiveEntry
+
     /** v1.4: a custom font file, named by the SHA-256 of its bytes; [ext] is `ttf` or `otf`. */
     data class Font(val sha256: String, val ext: String) : ArchiveEntry
 }
 
 /**
- * [HASH_MISMATCH] is an EPUB whose bytes do not hash to its name; [FONT_MISMATCH] is the same for a font, kept apart
+ * [HASH_MISMATCH] is a book file (EPUB or PDF) whose bytes do not hash to its name; [FONT_MISMATCH] is the same for a font, kept apart
  * so the screen can say which kind of file is damaged.
  */
 enum class ArchiveRejection {
@@ -63,8 +78,9 @@ enum class ArchiveRejection {
 class BackupArchiveException(val reason: ArchiveRejection, message: String) : Exception(message)
 
 /**
- * contentHash → staged EPUB, and (v1.4) font sha256 → staged font under `<stagingDir>/fonts/`. Every file lives inside
- * the staging dir, so deleting that dir releases all of them.
+ * contentHash → staged book file, and (v1.4) font sha256 → staged font under `<stagingDir>/fonts/`. Every file lives
+ * inside the staging dir, so deleting that dir releases all of them. [epubs] keeps its pre-1.6 name but holds every
+ * book file: `<hash>.epub` or (v1.6) `<hash>.pdf`, routed by its bytes when it is linked.
  */
 data class StagedArchive(
     val manifestJson: String,
@@ -88,7 +104,8 @@ private const val BUFFER_BYTES: Int = 64 * 1024
 object BackupArchiveWriter {
 
     /**
-     * Writes manifest.json first (DEFLATED), then each EPUB STORED as books/<hash>.epub, then each font STORED as
+     * Writes manifest.json first (DEFLATED), then each book file STORED as books/<hash>.epub, or (v1.6) as
+     * books/<hash>.pdf when its bytes say PDF, then each font STORED as
      * fonts/<sha256>.<ext>: EPUBs are already zips and fonts are mostly compressed tables, so deflating them again costs
      * time and saves little. STORED needs CRC32 and size up front, hence a first pass over each file. Finishes the zip
      * but does not close [out]. [onBytes] reports cumulative EPUB and font bytes written. A second font with the same
@@ -118,7 +135,9 @@ object BackupArchiveWriter {
             written += n
             onBytes(written)
         }
-        for ((hash, file) in epubs) writeStored(zip, BackupArchiveRules.epubEntryName(hash), file, buf, report)
+        for ((hash, file) in epubs) {
+            writeStored(zip, BackupArchiveRules.bookEntryName(hash, BookFormat.sniff(file)), file, buf, report)
+        }
         for (font in fonts.distinctBy { it.sha256 }) {
             writeStored(zip, BackupArchiveRules.fontEntryName(font.sha256, font.ext), font.file, buf, report)
         }
@@ -204,10 +223,11 @@ object BackupArchiveReader {
                 }
                 is ArchiveEntry.Epub -> {
                     if (manifest == null) throw BackupArchiveException(ArchiveRejection.MANIFEST_MISSING, "manifest.json is not the first entry")
-                    val target = File(stagingRoot, "${kind.contentHash}.epub")
-                    epubs[kind.contentHash] = stageVerified(
-                        zip, stagingRoot, target, name, kind.contentHash, limits.maxEpubBytes, ArchiveRejection.HASH_MISMATCH,
-                    )
+                    epubs[kind.contentHash] = stageBook(zip, stagingRoot, name, kind.contentHash, BookFormat.EPUB, epubs, limits)
+                }
+                is ArchiveEntry.Pdf -> {
+                    if (manifest == null) throw BackupArchiveException(ArchiveRejection.MANIFEST_MISSING, "manifest.json is not the first entry")
+                    epubs[kind.contentHash] = stageBook(zip, stagingRoot, name, kind.contentHash, BookFormat.PDF, epubs, limits)
                 }
                 is ArchiveEntry.Font -> {
                     if (manifest == null) throw BackupArchiveException(ArchiveRejection.MANIFEST_MISSING, "manifest.json is not the first entry")
@@ -226,6 +246,21 @@ object BackupArchiveReader {
             epubs = epubs,
             fonts = fonts,
         )
+    }
+
+    /** One book file, staged as `<hash>.<ext>`. The same bytes under both names would be one book twice. */
+    private fun stageBook(
+        zip: ZipInputStream,
+        stagingRoot: File,
+        name: String,
+        contentHash: String,
+        format: BookFormat,
+        staged: Map<String, File>,
+        limits: ArchiveLimits,
+    ): File {
+        if (contentHash in staged) throw BackupArchiveException(ArchiveRejection.DUPLICATE_ENTRY, "duplicate book: $name")
+        val target = File(stagingRoot, "$contentHash.${format.extension}")
+        return stageVerified(zip, stagingRoot, target, name, contentHash, limits.maxEpubBytes, ArchiveRejection.HASH_MISMATCH)
     }
 
     private fun readManifest(zip: ZipInputStream, maxBytes: Long): String {

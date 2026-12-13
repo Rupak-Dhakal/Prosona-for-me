@@ -1,6 +1,6 @@
-Prosona, okumayı öne alan sakin bir Android EPUB okuyucudur. Görsel rahatlık, az görme ya da disleksiyle okurken destek veya yolda eller serbest dinleme için isteğe bağlı, cihaz içi nöral sesler sunar. Sıfır ağ izni ve sıfır ek depolama izniyle %100 çevrimdışı çalışır.
+Prosona, okumayı öne alan sakin bir Android EPUB ve PDF okuyucudur. Görsel rahatlık, az görme ya da disleksiyle okurken destek veya yolda eller serbest dinleme için isteğe bağlı, cihaz içi nöral sesler sunar. Sıfır ağ izni ve sıfır ek depolama izniyle %100 çevrimdışı çalışır.
 
-Kendi EPUB kitaplarınızı ekleyin (Prosona içinde hazır kitap bulunmaz) ve kendi hızınızda okuyun. Bir ses paketi eklerseniz Prosona, cümle bazlı canlı vurgu senkronizasyonuyla sesli de okuyabilir.
+Kendi EPUB ve metin tabanlı PDF kitaplarınızı ekleyin (Prosona içinde hazır kitap bulunmaz) ve kendi hızınızda okuyun. Bir ses paketi eklerseniz Prosona, cümle bazlı canlı vurgu senkronizasyonuyla sesli de okuyabilir.
 
 Prosona, 1.5.3 sürümüne kadar Dinle adını taşıyordu. Dinle ile alınan yedekler (.dinle.json, .dinle.zip) Prosona'ya olduğu gibi geri yüklenir.
 
@@ -10,5 +10,5 @@ Prosona, 1.5.3 sürümüne kadar Dinle adını taşıyordu. Dinle ile alınan ye
 - Çevrimdışı Çoklu Ses Kadrosu: Tiyatro ve roman kitaplarındaki karakterleri çevrimdışı analiz edip anlatıcı ve karakterlere ayrı sesler atar.
 - Kütüphane ve Günlük: Özel raflar oluşturun, okuma ve dinleme sürelerinizi takip edin, cümle yer imleri ve notlu alıntılar kaydedip .txt/.md olarak dışa aktarın.
 - Telaffuz Sözlüğü: İsim, kısaltma ve özel terimlerin okunuşunu genel veya kitaba özel olarak düzeltin; bağlamsal Roma rakamı desteğiyle doğal okuma elde edin.
-- Yerel Yedekleme ve Geri Yükleme: Tüm kitaplık durumunu, alıntıları, ses kadrolarını ve isteğe bağlı olarak EPUB dosyalarını .prosona.json veya .prosona.zip olarak yedekleyin.
+- Yerel Yedekleme ve Geri Yükleme: Tüm kitaplık durumunu, alıntıları, ses kadrolarını ve isteğe bağlı olarak EPUB ve PDF dosyalarını .prosona.json veya .prosona.zip olarak yedekleyin.
 - Tasarımdan Gelen Gizlilik: Sıfır INTERNET izni, sıfır analitik ve GNU GPL v3.0 özgür yazılım lisansı.
