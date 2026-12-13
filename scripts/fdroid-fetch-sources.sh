@@ -40,6 +40,7 @@ SHERPA_DEPS=(
   "kaldi-hmm-gmm-1.2.1.tar.gz|https://github.com/csukuangfj/kaldi-hmm-gmm/archive/refs/tags/v1.2.1.tar.gz|8344681ef464373bab54d548877ffa1cc82c16097e4f0975ce7b497c2e5b6e33"
   "simple-sentencepiece-0.7.tar.gz|https://github.com/pkufool/simple-sentencepiece/archive/refs/tags/v0.7.tar.gz|1748a822060a35baa9f6609f84efc8eb54dc0e74b9ece3d82367b7119fdc75af"
   "json-3.12.0.tar.gz|https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz|4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187"
+  "eigen-5.0.1.tar.gz|https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz|e9c326dc8c05cd1e044c71f30f1b2e34a6161a3b6ecf445d56b53ff1669e3dec"
   "hclust-cpp-2026-02-25.tar.gz|https://github.com/csukuangfj/hclust-cpp/archive/refs/tags/2026-02-25.tar.gz|8f14e024c709d73afb40ae69cb22de4b73dba67cbce40f2e518813da8139ab56"
 )
 
