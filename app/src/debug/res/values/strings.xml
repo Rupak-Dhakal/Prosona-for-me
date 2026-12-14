@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug builds install as app.prosona.debug beside the release app; this label tells the two icons apart. -->
+    <string name="app_name" translatable="false">Prosona Debug</string>
+</resources>

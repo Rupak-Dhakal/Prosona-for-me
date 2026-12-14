@@ -27,6 +27,10 @@ android {
 
     buildTypes {
         debug {
+            // Installs as app.prosona.debug next to the release / F-Droid app.prosona: a separate package, so the two
+            // never clash over signatures or data. The launcher label "Prosona Debug" comes from src/debug/res.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
             // x86_64 only for the debug emulator (PLAN A13); merged with defaultConfig's filter.
             ndk { abiFilters += "x86_64" }
         }
