@@ -38,7 +38,8 @@ object OpfParser {
                 id = id,
                 href = EpubArchive.resolve(opfPath, href),
                 mediaType = item.attr("media-type").trim(),
-                properties = item.attr("properties").split(' ').filter { it.isNotEmpty() }.toSet(),
+                // v1.6.2: any whitespace run separates properties ("nav\tscripted", a wrapped attribute).
+                properties = tokens(item.attr("properties")),
             )
         }.associateBy { it.id }
 
@@ -47,10 +48,13 @@ object OpfParser {
             .filterNot { it.attr("linear").trim().equals("no", ignoreCase = true) }
             .mapNotNull { manifest[it.attr("idref")] }
 
-        // EPUB3 `properties="cover-image"`, else EPUB2 `<meta name="cover" content="<item id>">`.
-        val coverHref = manifest.values.firstOrNull { "cover-image" in it.properties }?.href
+        // EPUB3 `properties="cover-image"`, else EPUB2 `<meta name="cover" content="<item id>">`. v1.6.2: only when
+        // neither names a manifest item, an image item whose id is "cover-image" (a tool convention without the property).
+        val declaredCover = manifest.values.firstOrNull { "cover-image" in it.properties }?.href
             ?: opf.descendantsNamed("meta").firstOrNull { it.attr("name").equals("cover", ignoreCase = true) }
                 ?.let { manifest[it.attr("content")]?.href }
+        val coverHref = declaredCover
+            ?: manifest.values.firstOrNull { it.id.equals("cover-image", ignoreCase = true) && it.mediaType.startsWith("image/") }?.href
 
         return OpfPackage(
             opfPath = opfPath,

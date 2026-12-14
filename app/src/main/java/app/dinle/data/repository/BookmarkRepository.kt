@@ -4,6 +4,7 @@ import app.dinle.core.model.BookId
 import app.dinle.data.db.BookmarkDao
 import app.dinle.data.db.BookmarkEntity
 import app.dinle.data.db.BookmarkKind
+import app.dinle.data.db.BookmarkLocation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -64,6 +65,18 @@ class BookmarkRepository(private val dao: BookmarkDao, private val clock: () -> 
     }
 
     suspend fun delete(id: Long) = lock.withLock { dao.delete(id) }
+
+    /** v1.6.2: every row of [bookId] (bookmarks and quotes), for remapping after a re-index. */
+    suspend fun forBook(bookId: BookId): List<BookmarkEntity> = dao.forBook(bookId.value)
+
+    /**
+     * v1.6.2: moves rows onto re-indexed text in one transaction. Only chapterIndex, sentenceIndex and charOffset
+     * change; notes, sentence text, kind and timestamps stay exactly as they were.
+     */
+    suspend fun updateLocations(moves: List<BookmarkLocation>) {
+        if (moves.isEmpty()) return
+        lock.withLock { dao.updateLocations(moves) }
+    }
 
     private fun newRow(target: SentenceTarget, kind: String, note: String?): BookmarkEntity {
         val now = clock()

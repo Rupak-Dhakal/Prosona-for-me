@@ -7,8 +7,11 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.core.graphics.scale
+import app.dinle.core.backup.BackupData
 import app.dinle.core.backup.BackupFormat
+import app.dinle.core.backup.BackupOffsetTranslator
 import app.dinle.core.backup.Sha256
+import app.dinle.core.backup.TranslationTarget
 import app.dinle.core.epub.BookIndexer
 import app.dinle.core.epub.EpubArchive
 import app.dinle.core.format.BookFormat
@@ -21,9 +24,12 @@ import app.dinle.core.model.ReadingPosition
 import app.dinle.core.model.TEXT_PIPELINE_VERSION
 import app.dinle.core.pdf.PdfRejectedException
 import app.dinle.core.pdf.PdfRejection
+import app.dinle.core.text.OffsetRemapper
 import app.dinle.data.BookRepository
 import app.dinle.data.ChapterTextCache
 import app.dinle.data.PositionRepository
+import app.dinle.data.db.BookmarkLocation
+import app.dinle.data.repository.BookmarkRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -75,6 +81,11 @@ class EpubImporter(
     private val onTextChanged: (BookId) -> Unit = {},
     /** v1.6: indexes PDFs; null only in tests that never see one (a PDF is then a failed import). */
     private val pdf: PdfImporter? = null,
+    /**
+     * v1.6.2: bookmarks and quotes, moved with the reading position when a book's text is re-indexed. Null only in
+     * tests that never re-index a book with saved marks.
+     */
+    private val bookmarks: BookmarkRepository? = null,
 ) {
     /** Serializes decide-then-write, so two imports of one EPUB cannot both insert or both rehydrate. */
     private val writeLock = Mutex()
@@ -160,19 +171,63 @@ class EpubImporter(
     }
 
     /**
-     * §3.1: if the text pipeline changed since indexing, re-index and map the saved offset proportionally
-     * (`old * newLen / oldLen`), snapped to the start of the segment it lands in. A pending book has no file and is
-     * returned as it is.
+     * §3.1: if the text pipeline changed since indexing, re-index and move what the user saved onto the new text
+     * ([planRemap]: the reading position, and since v1.6.2 every bookmark and quote). A pending book has no file and
+     * is returned as it is.
+     *
+     * The row is stamped with [TEXT_PIPELINE_VERSION] only once every saved offset has moved and the position is on
+     * disk: a remap that fails (or a process death mid-way) leaves the old version, so the next open re-indexes and
+     * remaps from the old offsets again instead of keeping them as if they indexed the new text. Under [writeLock], so
+     * a restore merging a backup's offsets ([mergeWithLocalOffsets]) never sees the book half re-indexed.
      */
     suspend fun reindexIfStale(book: Book): Book = withContext(Dispatchers.IO) {
         if (book.textVersion == TEXT_PIPELINE_VERSION) return@withContext book
-        val path = books.filePath(book.id) ?: return@withContext book
-        val fresh = indexToBook(book.id, File(path), languageOverride = book.language, fallbackTitle = book.title)
-        books.upsert(fresh, path, books.addedAt(book.id) ?: System.currentTimeMillis())
-        cache.invalidate(book.id)
-        positions.observe(book.id).first()?.let { old -> remap(old, book, fresh, File(path)) }?.let(positions::saveNow)
-        onTextChanged(book.id)
-        fresh
+        writeLock.withLock {
+            // Read again under the lock: a concurrent open of the same book may have re-indexed it meanwhile.
+            val current = books.book(book.id) ?: return@withLock book
+            if (current.textVersion == TEXT_PIPELINE_VERSION) return@withLock current
+            val path = books.filePath(book.id) ?: return@withLock current
+            val file = File(path)
+            val fresh = indexToBook(book.id, file, languageOverride = current.language, fallbackTitle = current.title)
+            applyRemap(planRemap(current, fresh, file))
+            books.upsert(fresh, path, books.addedAt(book.id) ?: System.currentTimeMillis())
+            cache.invalidate(book.id)
+            onTextChanged(book.id)
+            fresh
+        }
+    }
+
+    /**
+     * v1.6.2: runs [merge] (the restore's merge transaction) on [data] with the offsets of every book this device has
+     * already re-indexed by a newer pipeline than the backup's moved onto the local text first
+     * ([BackupOffsetTranslator]), so the merge matches the backup's bookmarks with the remapped local rows and a newer
+     * position lands on the local text. Under [writeLock]: no re-index can change a book's text between the
+     * translation and the merge that relies on it.
+     */
+    suspend fun <T> mergeWithLocalOffsets(data: BackupData, merge: suspend (BackupData) -> T): T = withContext(Dispatchers.IO) {
+        writeLock.withLock { merge(BackupOffsetTranslator.translate(data, translationTargets(data))) }
+    }
+
+    /** The present (not pending) local books whose pipeline is newer than [data]'s copy of them, by content hash. */
+    private suspend fun translationTargets(data: BackupData): Map<String, TranslationTarget> {
+        val targets = HashMap<String, TranslationTarget>()
+        for (incoming in data.books) {
+            if (incoming.contentHash in targets) continue
+            val id = books.findByContentHash(incoming.contentHash) ?: continue
+            if (books.isEpubMissing(id) != false) continue
+            val local = books.book(id)?.takeIf { incoming.textVersion < it.textVersion } ?: continue
+            val file = File(books.filePath(id) ?: continue)
+            targets[incoming.contentHash] = TranslationTarget(local.textVersion, local.chapters.size) { index ->
+                try {
+                    chapterText(id, file, local.chapters[index], local.language)
+                } catch (e: Exception) {
+                    // The file went bad since it was indexed: this book's offsets stay the backup's, the restore goes on.
+                    Log.w(TAG, "chapter unreadable; backup offsets kept as they are", e)
+                    null
+                }
+            }
+        }
+        return targets
     }
 
     /** Also for a pending book: it has no EPUB (filePath ""), so only the row and any cover go. */
@@ -236,12 +291,21 @@ class EpubImporter(
             pdf?.deleteDerived(id)
             return e.message ?: e.javaClass.simpleName
         }
+        // Same pipeline: the backup's offsets index the very text just indexed, so they stay as they are. Without the
+        // backup's chapter skeleton the old lengths are unknown, and the offsets are left alone rather than guessed.
+        // As in reindexIfStale, the offsets move before the row states the new version.
+        if (pending.textVersion != TEXT_PIPELINE_VERSION && pending.chapters.isNotEmpty()) {
+            val moves = try {
+                planRemap(pending, fresh, target)
+            } catch (e: Exception) {
+                target.delete()
+                pdf?.deleteDerived(id)
+                return e.message ?: e.javaClass.simpleName
+            }
+            applyRemap(moves)
+        }
         books.rehydrate(fresh, target.path, hash)
         cache.invalidate(id)
-        // Same pipeline: the backup's offsets index the very text just indexed, so they stay as they are.
-        if (pending.textVersion != TEXT_PIPELINE_VERSION && pending.chapters.isNotEmpty()) {
-            positions.observe(id).first()?.let { old -> remap(old, pending, fresh, target) }?.let(positions::saveNow)
-        }
         onTextChanged(id)
         return null
     }
@@ -260,13 +324,49 @@ class EpubImporter(
         }
     }
 
-    private fun remap(old: ReadingPosition, before: Book, after: Book, file: File): ReadingPosition? {
-        val chapter = after.chapters.getOrNull(old.chapterIndex) ?: return null
-        val oldLen = before.chapters.getOrNull(old.chapterIndex)?.charCount ?: return null
-        val mapped = if (oldLen == 0) 0 else (old.charOffset.toLong() * chapter.charCount / oldLen).toInt()
-        val text = chapterText(after.id, file, chapter, after.language)
-        val snapped = text.segments.getOrNull(text.segmentIndexAt(mapped))?.start ?: 0
-        return old.copy(charOffset = snapped)
+    /** Where [planRemap] moves the saved offsets: the new position (null: unchanged) and the bookmarks that move. */
+    private class SavedMoves(val position: ReadingPosition?, val bookmarks: List<BookmarkLocation>)
+
+    /**
+     * Where the offsets saved against [before]'s text land on [after], just indexed from [file] ([OffsetRemapper]): the
+     * reading position proportionally, each bookmark and quote by its sentence text first. A location whose chapter is
+     * gone clamps into the new chapter list. Each affected chapter is assembled at most once per pass, however many
+     * marks it holds. Only reads: everything that can fail (assembling the text) happens before [applyRemap] writes.
+     */
+    private suspend fun planRemap(before: Book, after: Book, file: File): SavedMoves {
+        val count = after.chapters.size
+        if (count == 0) return SavedMoves(null, emptyList())
+        val texts = HashMap<Int, ChapterText>()
+        fun freshText(index: Int): ChapterText =
+            texts.getOrPut(index) { chapterText(after.id, file, after.chapters[index], after.language) }
+        fun oldLength(index: Int): Int = before.chapters.getOrNull(index)?.charCount ?: 0
+
+        val position = positions.observe(after.id).first()?.let { old ->
+            val chapter = OffsetRemapper.clampChapter(old.chapterIndex, count) ?: return@let null
+            val offset = OffsetRemapper.remapPosition(old.charOffset, oldLength(old.chapterIndex), freshText(chapter))
+            old.copy(chapterIndex = chapter, charOffset = offset).takeIf { chapter != old.chapterIndex || offset != old.charOffset }
+        }
+
+        val marks = bookmarks?.forBook(after.id).orEmpty().mapNotNull { row ->
+            val chapter = OffsetRemapper.clampChapter(row.chapterIndex, count) ?: return@mapNotNull null
+            val loc = OffsetRemapper.remapBookmark(row.sentenceText, row.charOffset, oldLength(row.chapterIndex), freshText(chapter))
+            BookmarkLocation(row.id, chapter, loc.sentenceIndex, loc.charOffset).takeIf {
+                it.chapterIndex != row.chapterIndex || it.sentenceIndex != row.sentenceIndex || it.charOffset != row.charOffset
+            }
+        }
+        return SavedMoves(position, marks)
+    }
+
+    /**
+     * Writes [moves]; the position is on disk when this returns ([PositionRepository.saveNow] alone only schedules the
+     * write). Only locations move: notes, sentence texts, kinds and timestamps are never written here.
+     */
+    private suspend fun applyRemap(moves: SavedMoves) {
+        moves.position?.let {
+            positions.saveNow(it)
+            positions.flush()
+        }
+        bookmarks?.updateLocations(moves.bookmarks)
     }
 
     /** The chapter's text from the stored file, whichever format it is. */

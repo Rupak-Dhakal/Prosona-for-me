@@ -34,7 +34,27 @@ interface BookmarkDao {
 
     @Query("DELETE FROM bookmarks WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** v1.6.2: one book's rows, any kind, for remapping after a re-index. */
+    @Query("SELECT * FROM bookmarks WHERE bookId = :bookId ORDER BY id")
+    suspend fun forBook(bookId: String): List<BookmarkEntity>
+
+    /**
+     * v1.6.2: moves a row onto re-indexed text. Only the location columns: the note, the sentence text, the kind and
+     * both timestamps are the user's (a re-index is not an edit, and backup merges compare updatedAtEpochMs).
+     */
+    @Query("UPDATE bookmarks SET chapterIndex = :chapterIndex, sentenceIndex = :sentenceIndex, charOffset = :charOffset WHERE id = :id")
+    suspend fun updateLocation(id: Long, chapterIndex: Int, sentenceIndex: Int, charOffset: Int)
+
+    /** All of one remap pass in one transaction: a book's marks never show half old, half new offsets. */
+    @Transaction
+    suspend fun updateLocations(moves: List<BookmarkLocation>) {
+        for (m in moves) updateLocation(m.id, m.chapterIndex, m.sentenceIndex, m.charOffset)
+    }
 }
+
+/** v1.6.2: where bookmark row [id] lands after a re-index. */
+data class BookmarkLocation(val id: Long, val chapterIndex: Int, val sentenceIndex: Int, val charOffset: Int)
 
 /** v1.2: pronunciation rules, global and per book. */
 @Dao

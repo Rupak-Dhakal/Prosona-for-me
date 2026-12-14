@@ -15,6 +15,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -30,6 +32,9 @@ class PositionRepository(
     private val lock = Any()
     private var pending: ReadingPosition? = null
     private var pendingWrite: Job? = null
+
+    /** Held while a taken position is written, so [flush] returns only once a write already under way has landed. */
+    private val writing = Mutex()
 
     fun observe(bookId: BookId): Flow<ReadingPosition?> = dao.observe(bookId.value).map { it?.toPosition() }
 
@@ -57,6 +62,12 @@ class PositionRepository(
     }
 
     override suspend fun flush() {
+        writing.withLock { writeTaken() }
+    }
+
+    private suspend fun writeTaken() {
+        // Taken under [writing]: when [saveNow]'s job has already taken the place and is still writing it, this call
+        // waits for that write instead of finding nothing pending and returning before the place is on disk.
         val position = synchronized(lock) { pending.also { pending = null } } ?: return
         // Once taken from `pending`, the write must finish even if a newer save cancels this job.
         withContext(NonCancellable) {

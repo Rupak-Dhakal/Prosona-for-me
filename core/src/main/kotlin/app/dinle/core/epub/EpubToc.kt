@@ -25,8 +25,8 @@ data class TocNode(
 )
 
 /**
- * Parses the EPUB's own TOC into a [TocNode] tree: the EPUB 3 nav (`<nav epub:type="toc">`) first, else the
- * EPUB 2 NCX. Offsets are left at 0 here; [BookIndexer.toc] fills them in from the chapters' anchors.
+ * Parses the EPUB's own TOC into a [TocNode] tree: the EPUB 3 nav (`<nav epub:type="toc">`, `<nav role="doc-toc">`,
+ * else an untyped `<nav>` with an `<ol>`) first, else the EPUB 2 NCX. Offsets are left at 0 here; [BookIndexer.toc] fills them in from the chapters' anchors.
  *
  * An entry that maps to no linear chapter (dead or non-linear href, an un-linked `<span>` heading) or has an
  * empty title gets no node; its children move up to its level. Nesting stops at [MAX_DEPTH]: deeper entries
@@ -43,8 +43,9 @@ object EpubToc {
         return safely { opf.ncxHref?.let { path -> archive.readText(path)?.let { ncxTree(path, it, chapters) } } }
     }
 
+    /** v1.6.2: the nav is located by [tocNav]: `epub:type="toc"`, `role="doc-toc"`, else the first untyped `<nav><ol>`. */
     internal fun navTree(navPath: String, text: String, chapters: List<Chapter>): List<TocNode> {
-        val root = parseXml(text).descendantsNamed("nav").firstOrNull { "toc" in it.epubTypes() } ?: return emptyList()
+        val root = parseXhtml(text).tocNav() ?: return emptyList()
         return buildTree(root, root.descendantsNamed("li"), { it.isNamed("li") }, chapters) { li ->
             val a = ownLink(li) ?: return@buildTree null
             Entry(TextCleaner.clean(a.text()), navPath, a.attr("href"))

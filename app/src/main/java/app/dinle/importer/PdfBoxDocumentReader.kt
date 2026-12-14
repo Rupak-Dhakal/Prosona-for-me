@@ -4,20 +4,26 @@ import android.graphics.Bitmap
 import android.util.Log
 import app.dinle.core.pdf.PdfDocumentInput
 import app.dinle.core.pdf.PdfOutlineEntry
+import app.dinle.core.pdf.PdfPageLayout
 import app.dinle.core.pdf.PdfPageText
 import app.dinle.core.pdf.PdfRejectedException
 import app.dinle.core.pdf.PdfRejection
+import app.dinle.core.pdf.PdfTextSpan
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import com.tom_roush.pdfbox.pdmodel.font.PDFont
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode
 import com.tom_roush.pdfbox.rendering.ImageType
 import com.tom_roush.pdfbox.rendering.PDFRenderer
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
 import java.io.IOException
 import java.util.IdentityHashMap
+import kotlin.math.abs
 
 /**
  * v1.6 spec §4.1: PdfBox-Android behind [PdfDocumentReader]; the only class that imports `com.tom_roush`. Needs
@@ -107,7 +113,7 @@ class PdfBoxDocumentReader : PdfDocumentReader {
     }
 
     private fun pages(doc: PDDocument): List<PdfPageText> {
-        val stripper = PDFTextStripper().apply {
+        val stripper = LayoutStripper().apply {
             setLineSeparator("\n")
             // PDFBox's own paragraph detection (indent, vertical gap) shows up as an empty line for the cleaner.
             setParagraphStart("\n")
@@ -118,16 +124,16 @@ class PdfBoxDocumentReader : PdfDocumentReader {
             stripper.setStartPage(i + 1)
             stripper.setEndPage(i + 1)
             // One broken page (a bad font, a damaged stream) costs its text, not the whole book.
-            val text = try {
-                stripper.getText(doc)
+            try {
+                val text = stripper.getText(doc)
+                PdfPageText(i, text, stripper.takeLayout())
             } catch (e: IOException) {
                 Log.w(TAG, "page ${i + 1} text unreadable", e)
-                ""
+                PdfPageText(i, "")
             } catch (e: RuntimeException) {
                 Log.w(TAG, "page ${i + 1} text unreadable", e)
-                ""
+                PdfPageText(i, "")
             }
-            PdfPageText(i, text)
         }
     }
 
@@ -170,8 +176,164 @@ class PdfBoxDocumentReader : PdfDocumentReader {
         }
     }
 
+    /**
+     * v1.6.2: the plain stripper, unchanged in its text, that also records each page's glyphs as [PdfTextSpan]s for
+     * :core's layout analyzer. Glyphs join a span while they stay on one baseline, in one size and weight, with no gap
+     * wider than `max(1.5 × space width, 0.8 × font size)`. Text drawn in another direction than most of the page
+     * (a vertical margin stamp) is left out of the layout.
+     */
+    private class LayoutStripper : PDFTextStripper() {
+        private val spans = ArrayList<Run>()
+        private val boldFonts = IdentityHashMap<PDFont, Boolean>()
+        private var pageWidth = 0f
+        private var pageHeight = 0f
+
+        // The span being built.
+        private val text = StringBuilder()
+        private var open = false
+        private var x0 = 0f
+        private var end = 0f
+        private var baseline = 0f
+        private var size = 0f
+        private var height = 0f
+        private var bold = false
+        private var dir = 0f
+        private var pendingSpace = false
+
+        private class Run(val span: PdfTextSpan, val dir: Float, val letters: Int)
+
+        override fun startPage(page: PDPage?) {
+            spans.clear()
+            text.setLength(0)
+            open = false
+            val box = page?.cropBox
+            // Positions are read in the upright frame, so a page shown turned by 90° has its sides swapped.
+            val turned = page != null && Math.floorMod(page.rotation, 180) == 90
+            pageWidth = box?.let { if (turned) it.height else it.width } ?: 0f
+            pageHeight = box?.let { if (turned) it.width else it.height } ?: 0f
+            super.startPage(page)
+        }
+
+        override fun writeString(text: String?, textPositions: MutableList<TextPosition>?) {
+            if (!textPositions.isNullOrEmpty()) record(textPositions)
+            super.writeString(text, textPositions)
+        }
+
+        /** The spans of the page just read; empty when it had no text. */
+        fun takeLayout(): PdfPageLayout {
+            flush()
+            // The direction most letters are written in; ties go to the first one drawn.
+            val letters = LinkedHashMap<Float, Int>()
+            for (r in spans) letters[r.dir] = (letters[r.dir] ?: 0) + r.letters
+            val main = letters.entries.maxByOrNull { it.value }?.key
+            val layout = PdfPageLayout(pageWidth, pageHeight, spans.filter { it.dir == main }.map { it.span })
+            spans.clear()
+            return layout
+        }
+
+        private fun record(positions: List<TextPosition>) {
+            // Each writeString call is one word: PDFBox already split the line at its word gaps.
+            var wordStart = true
+            for (tp in positions) {
+                val glyph = tp.unicode ?: continue
+                if (glyph.isBlank()) {
+                    if (open) pendingSpace = true
+                    continue
+                }
+                val x = tp.xDirAdj
+                val y = tp.yDirAdj
+                if (!x.isFinite() || !y.isFinite()) continue
+                // A glyph with neither a font size nor a height is kept at size 0, never dropped: the layout analyzer
+                // reads an unsized span at the body size, so its text still reaches the book.
+                val fontSize = tp.fontSizeInPt.takeIf { it.isFinite() && it > 0f }
+                    ?: tp.heightDir.takeIf { it.isFinite() && it > 0f }
+                    ?: 0f
+                val w = tp.widthDirAdj.takeIf { it.isFinite() && it > 0f } ?: 0f
+                val h = tp.heightDir.takeIf { it.isFinite() && it > 0f } ?: fontSize
+                val glyphBold = isBold(tp.font)
+                val glyphDir = tp.dir
+                if (open) {
+                    val space = tp.widthOfSpace.takeIf { it.isFinite() && it > 0f } ?: 0f
+                    val gap = x - end
+                    // Size 0 would make every threshold 0 and cut each unsized glyph from the next: such glyphs are
+                    // measured by their advance (or the space width) instead. Sized glyphs compare exactly as before.
+                    val unsized = maxOf(w, space, MIN_UNSIZED_SCALE)
+                    val own = fontSize.takeIf { it > 0f } ?: unsized
+                    val pair = maxOf(fontSize, size).takeIf { it > 0f } ?: unsized
+                    val split = glyphDir != dir ||
+                        abs(y - baseline) > BASELINE_JUMP * pair ||
+                        gap > maxOf(1.5f * space, 0.8f * own) ||
+                        gap < -0.5f * own ||
+                        glyphBold != bold ||
+                        // One sized and one unsized glyph always split (any size > 1.15 × 0); two unsized ones never.
+                        maxOf(fontSize, size) > SIZE_RATIO * minOf(fontSize, size)
+                    if (split) {
+                        flush()
+                    } else {
+                        if ((wordStart || pendingSpace) && text.isNotEmpty() && text.last() != ' ') text.append(' ')
+                        text.append(glyph)
+                        end = maxOf(end, x + w)
+                        height = maxOf(height, h)
+                        pendingSpace = false
+                        wordStart = false
+                        continue
+                    }
+                }
+                text.setLength(0)
+                text.append(glyph)
+                open = true
+                x0 = x
+                end = x + w
+                baseline = y
+                size = fontSize
+                height = h
+                bold = glyphBold
+                dir = glyphDir
+                pendingSpace = false
+                wordStart = false
+            }
+        }
+
+        private fun flush() {
+            if (!open) return
+            val t = text.toString().trim()
+            if (t.isNotEmpty()) {
+                spans += Run(PdfTextSpan(t, x0, baseline, end - x0, height, size, bold), dir, t.count(Char::isLetter))
+            }
+            text.setLength(0)
+            open = false
+            pendingSpace = false
+        }
+
+        /** Bold, Black, Heavy, Demibold or Semibold in the font's name, or a bold weight in its descriptor. */
+        private fun isBold(font: PDFont?): Boolean {
+            if (font == null) return false
+            return boldFonts.getOrPut(font) {
+                try {
+                    val descriptor = font.fontDescriptor
+                    boldName(font.name) || (descriptor != null &&
+                        (descriptor.isForceBold || descriptor.fontWeight >= BOLD_WEIGHT || boldName(descriptor.fontName)))
+                } catch (e: RuntimeException) {
+                    false
+                }
+            }
+        }
+
+        private fun boldName(name: String?): Boolean {
+            val n = name?.lowercase() ?: return false
+            return BOLD_WORDS.any { it in n }
+        }
+    }
+
     private companion object {
         const val TAG = "PdfBoxDocumentReader"
+        const val BASELINE_JUMP = 0.2f
+        const val SIZE_RATIO = 1.15f
+
+        /** The least scale (pt) an unsized glyph's thresholds use when it has no advance and no space width either. */
+        const val MIN_UNSIZED_SCALE = 1f
+        const val BOLD_WEIGHT = 600f
+        val BOLD_WORDS = listOf("bold", "black", "heavy", "demibold", "semibold")
         const val JPEG_QUALITY = 85
         const val SCRATCH_MEMORY_BYTES = 16L * 1024 * 1024
         const val MAX_OUTLINE_ITEMS = 4096
