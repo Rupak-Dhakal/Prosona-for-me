@@ -13,9 +13,10 @@ object TocParser {
         return opf.ncxHref?.let { href -> archive.readText(href)?.let { ncxTitles(href, it) } }.orEmpty()
     }
 
+    /** v1.6.2: the TOC nav is found as [tocNav] finds it (`epub:type="toc"`, `role="doc-toc"`, else an untyped one). */
     private fun navTitles(navHref: String, text: String): Map<String, String> {
         val titles = linkedMapOf<String, String>()
-        val tocNav = parseXml(text).descendantsNamed("nav").firstOrNull { "toc" in it.epubTypes() } ?: return titles
+        val tocNav = parseXhtml(text).tocNav() ?: return titles
         for (a in tocNav.descendantsNamed("a")) {
             val href = a.attr("href").takeIf { it.isNotBlank() } ?: continue
             val title = TextCleaner.clean(a.text())

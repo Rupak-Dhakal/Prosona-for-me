@@ -7,13 +7,20 @@ import org.jsoup.nodes.TextNode
 /** One cleaned, non-empty block of display text. v1.5.3: a `<br>` inside it is a '\n' (see [LineBreaks]). */
 data class RawBlock(val kind: BlockKind, val text: String)
 
-/** XHTML → display blocks (§3.2). Only text survives: no CSS, images or tables layout (Phase 2 non-goals). */
+/**
+ * XHTML → display blocks (§3.2). Only text survives: no CSS or images. v1.6.2 (TEXT_PIPELINE_VERSION 2): unclosed
+ * EPUB 2 void tags are recovered ([parseXhtml]), page-break markers, note references and footnote/endnote bodies are
+ * skipped (EPUB 3 `epub:type` and DPUB-ARIA `role`), a table row of plain cells reads as one block, and captions are
+ * blocks of their own.
+ */
 object XhtmlBlockExtractor {
     private val blockKinds: Map<String, BlockKind> = mapOf(
         "h1" to BlockKind.HEADING, "h2" to BlockKind.HEADING, "h3" to BlockKind.HEADING,
         "h4" to BlockKind.HEADING, "h5" to BlockKind.HEADING, "h6" to BlockKind.HEADING,
         "p" to BlockKind.PARAGRAPH, "blockquote" to BlockKind.QUOTE, "li" to BlockKind.LIST_ITEM,
         "dt" to BlockKind.LIST_ITEM, "dd" to BlockKind.LIST_ITEM, "pre" to BlockKind.PREFORMATTED,
+        // v1.6.2: a caption is a paragraph of its own, never glued to the figure's or table's text around it.
+        "figcaption" to BlockKind.PARAGRAPH, "caption" to BlockKind.PARAGRAPH,
     )
 
     private val inline: Set<String> = setOf(
@@ -28,7 +35,13 @@ object XhtmlBlockExtractor {
     )
 
     private val footnoteTypes = setOf("footnote", "endnote", "rearnote")
-    private val noteMarker = Regex("[\\d*\\s]+")
+    private val footnoteRoles = setOf("doc-footnote", "doc-endnote", "doc-rearnote")
+
+    /** Containers that may hold a whole note; an untyped `section`/`div` (a chapter) is never one of these by name. */
+    private val noteContainers = setOf("aside", "section", "div", "p", "li")
+
+    private val tableCells = setOf("td", "th")
+    private const val CELL_SEPARATOR = " · "
 
     fun extract(xhtml: String): List<RawBlock> = walkDocument(xhtml, sink = null)
 
@@ -44,7 +57,7 @@ object XhtmlBlockExtractor {
     }
 
     private fun walkDocument(xhtml: String, sink: AnchorSink?): List<RawBlock> {
-        val doc = parseXml(xhtml)
+        val doc = parseXhtml(xhtml)
         val body = doc.descendantsNamed("body").firstOrNull() ?: doc
         val out = mutableListOf<RawBlock>()
         walk(body, BlockKind.PARAGRAPH, out, sink)
@@ -70,12 +83,13 @@ object XhtmlBlockExtractor {
             when (node) {
                 is TextNode -> buffer.append(node.wholeText)
                 is Element -> when {
-                    isSkipped(node) -> Unit
+                    isSkipped(node, buffer.raw) -> Unit
                     isInline(node) -> appendInline(node, buffer, sink)
                     else -> {
-                        // Flushing first also keeps a block element's id off the text that precedes it.
+                        // Flushing first also keeps a block element's id off the text that precedes it. An <hr> (a
+                        // scene break) has no text of its own: it only ends the text before it.
                         flush()
-                        walk(node, childKind(node.name(), kind), out, sink)
+                        if (isPlainRow(node)) emitRow(node, kind, out, sink) else walk(node, childKind(node.name(), kind), out, sink)
                     }
                 }
             }
@@ -92,8 +106,43 @@ object XhtmlBlockExtractor {
         for (node in el.childNodes()) {
             when (node) {
                 is TextNode -> buffer.append(node.wholeText)
-                is Element -> if (!isSkipped(node)) appendInline(node, buffer, sink)
+                is Element -> if (!isSkipped(node, buffer.raw)) appendInline(node, buffer, sink)
             }
+        }
+    }
+
+    /**
+     * v1.6.2: a `<tr>` whose cells hold only inline content reads as one block, cells joined by [CELL_SEPARATOR], so
+     * `<td>Alpha</td><td>Beta</td>` is "Alpha · Beta" (one pause per cell, never "AlphaBeta"). Empty cells are left
+     * out. A row with block content in a cell is walked like any container instead (each block on its own).
+     */
+    private fun emitRow(tr: Element, kind: BlockKind, out: MutableList<RawBlock>, sink: AnchorSink?) {
+        sink?.enter(tr)
+        val cells = ArrayList<String>()
+        for (cell in tr.children()) {
+            if (isSkipped(cell, "")) continue
+            sink?.enter(cell)
+            val buffer = InlineBuffer()
+            for (node in cell.childNodes()) {
+                when (node) {
+                    is TextNode -> buffer.append(node.wholeText)
+                    is Element -> if (!isSkipped(node, buffer.raw)) appendInline(node, buffer, sink)
+                }
+            }
+            buffer.cleaned().takeIf { it.isNotEmpty() }?.let { cells += it }
+        }
+        if (cells.isEmpty()) return
+        out += RawBlock(kind, cells.joinToString(CELL_SEPARATOR))
+        sink?.emitted(out.size - 1)
+    }
+
+    /** A `<tr>` of `<td>`/`<th>` cells with inline content only (no paragraphs, lists or nested tables in a cell). */
+    private fun isPlainRow(el: Element): Boolean {
+        if (el.name() != "tr") return false
+        if (el.childNodes().any { it is TextNode && !it.isBlank }) return false
+        return el.children().all { cell ->
+            isSkipped(cell, "") ||
+                (cell.name() in tableCells && cell.getAllElements().drop(1).all { it.name() in inline || it.name() in dropped })
         }
     }
 
@@ -106,12 +155,25 @@ object XhtmlBlockExtractor {
     private fun isInline(el: Element): Boolean =
         el.name() in inline && el.getAllElements().drop(1).all { it.name() in inline || it.name() in dropped }
 
-    private fun isSkipped(el: Element): Boolean {
+    /**
+     * Whether [el] and its subtree are left out of the text. [before] is the raw inline text already gathered for the
+     * current block: only the `<sup>` rule looks at it ([FootnoteMarkers]).
+     *
+     * v1.6.2 adds, besides the dropped elements and EPUB 2/3 note references of v1.0:
+     *  - page-break markers: `epub:type="pagebreak"` or `role="doc-pagebreak"`, on any element;
+     *  - note references and back links: `epub:type` noteref/backlink, `role` doc-noteref/doc-backlink;
+     *  - note bodies: an aside, section, div, p or li typed footnote/endnote/rearnote (`epub:type`) or
+     *    doc-footnote/doc-endnote/doc-rearnote (`role`). An untyped section or div is never skipped.
+     */
+    private fun isSkipped(el: Element, before: CharSequence): Boolean {
         val name = el.name()
-        return name in dropped ||
-            (name == "aside" && el.epubTypes().any { it in footnoteTypes }) ||
-            (name == "a" && "noteref" in el.epubTypes()) ||
-            (name == "sup" && el.text().matches(noteMarker))
+        if (name in dropped) return true
+        val types = el.epubTypes()
+        val roles = el.ariaRoles()
+        if ("pagebreak" in types || "doc-pagebreak" in roles) return true
+        if ("noteref" in types || "backlink" in types || "doc-noteref" in roles || "doc-backlink" in roles) return true
+        if (name in noteContainers && (types.any { it in footnoteTypes } || roles.any { it in footnoteRoles })) return true
+        return name == "sup" && FootnoteMarkers.isNoteMarker(el, before)
     }
 
     private fun Element.name(): String = localName.lowercase()
@@ -123,6 +185,9 @@ object XhtmlBlockExtractor {
     private class InlineBuffer {
         private val text = StringBuilder()
         private val breaks = ArrayList<Int>()
+
+        /** The text so far, uncleaned: what a `<sup>` directly follows. */
+        val raw: CharSequence get() = text
 
         fun append(s: String) {
             text.append(s)
