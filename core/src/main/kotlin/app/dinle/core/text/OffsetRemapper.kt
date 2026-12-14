@@ -62,7 +62,8 @@ object OffsetRemapper {
             val norms = displays.map(::normalize)
             val loose = nearest(freshChapter, mapped) { norms[it] == wantedNorm }
             if (loose != null) return loose
-            if (wanted.length >= MIN_CONTAINED_CHARS) {
+            // The normalized text is what is searched for: whitespace runs collapsed away can make it shorter.
+            if (wantedNorm.length >= MIN_CONTAINED_CHARS) {
                 val contained = nearest(freshChapter, mapped) { i ->
                     val seg = norms[i]
                     wantedNorm in seg || (seg.length >= MIN_CONTAINED_CHARS && seg in wantedNorm)

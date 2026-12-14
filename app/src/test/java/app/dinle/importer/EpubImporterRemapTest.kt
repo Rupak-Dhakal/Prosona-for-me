@@ -15,6 +15,7 @@ import app.dinle.data.db.BookEntity
 import app.dinle.data.db.BookmarkEntity
 import app.dinle.data.db.BookmarkKind
 import app.dinle.data.db.ChapterEntity
+import app.dinle.data.db.PositionDao
 import app.dinle.data.db.PositionEntity
 import app.dinle.data.repository.BookmarkRepository
 import app.dinle.data.repository.FakeBookmarkDao
@@ -31,6 +32,9 @@ import java.io.File
  * v1.6.2: a book indexed by pipeline 1 is re-indexed (on open, or when a backup's file arrives) and everything the user
  * saved against the old text moves onto the new one: the reading position and every bookmark and quote. Only locations
  * change; the user's notes, sentence texts, kinds and timestamps stay exactly as they were.
+ *
+ * The moved position is on disk when the call returns (no caller-side flush), and the row states the new pipeline only
+ * after the offsets moved: a remap cut short never leaves old offsets under a new version.
  */
 class EpubImporterRemapTest {
     @get:Rule
@@ -52,7 +56,16 @@ class EpubImporterRemapTest {
 
     private val dao = InMemoryBookDao()
     private val books = BookRepository(dao)
-    private val positionDao = NoPositionsDao()
+    private val savedPositions = NoPositionsDao()
+
+    /** The book row's textVersion at each position write. */
+    private val versionAtPositionWrite = ArrayList<Int?>()
+    private val positionDao: PositionDao = object : PositionDao by savedPositions {
+        override suspend fun upsert(position: PositionEntity) {
+            versionAtPositionWrite += dao.books[position.bookId]?.textVersion
+            savedPositions.upsert(position)
+        }
+    }
     private val bookmarkDao = FakeBookmarkDao()
     private lateinit var importer: EpubImporter
     private lateinit var positions: PositionRepository
@@ -103,9 +116,12 @@ class EpubImporterRemapTest {
         val fresh = BookIndexer.chapterText(file, book.chapters[0], BookLanguage.EN)
         assertEquals(sentences, fresh.segments.map { fresh.text.substring(it.start, it.end) })
 
-        // The place maps proportionally and snaps to the start of the sentence it lands in.
+        // The place maps proportionally and snaps to the start of the sentence it lands in. It is already on disk, and
+        // it was written while the row still stated pipeline 1.
         val mapped = (oldText.indexOf(sentences[2]).toLong() * fresh.text.length / oldLen).toInt()
-        val place = positionDao.saved.last()
+        assertEquals(2, savedPositions.saved.size)
+        assertEquals(1, versionAtPositionWrite.last())
+        val place = savedPositions.saved.last()
         assertEquals(0, place.chapterIndex)
         assertEquals(fresh.segments[fresh.segmentIndexAt(mapped)].start, place.charOffset)
         assertEquals("TTS", place.source)
@@ -135,7 +151,6 @@ class EpubImporterRemapTest {
         saveOldMarks()
 
         val fresh = importer.reindexIfStale(books.book(id)!!)
-        positions.flush()
 
         assertEquals(TEXT_PIPELINE_VERSION, fresh.textVersion)
         assertRemapped(File(dao.books.getValue(id.value).filePath))
@@ -149,9 +164,8 @@ class EpubImporterRemapTest {
         val before = bookmarkDao.rows.value
         val book = books.book(id)!!
         assertEquals(book, importer.reindexIfStale(book))
-        positions.flush()
         assertEquals(before, bookmarkDao.rows.value)
-        assertEquals(1, positionDao.saved.size)
+        assertEquals(1, savedPositions.saved.size)
     }
 
     @Test
@@ -169,7 +183,6 @@ class EpubImporterRemapTest {
 
         val staged = tmp.newFile("staged.epub").apply { writeBytes(epub) }
         assertTrue(importer.rehydrateFromFile(staged, hash))
-        positions.flush()
 
         assertEquals("Restored", dao.books.getValue(id.value).title)
         assertRemapped(File(dao.books.getValue(id.value).filePath))
@@ -189,9 +202,8 @@ class EpubImporterRemapTest {
         val before = bookmarkDao.rows.value
 
         assertTrue(importer.rehydrateFromFile(tmp.newFile("staged.epub").apply { writeBytes(epub) }, hash))
-        positions.flush()
 
         assertEquals(before, bookmarkDao.rows.value)
-        assertEquals(oldText.indexOf(sentences[2]), positionDao.saved.last().charOffset)
+        assertEquals(oldText.indexOf(sentences[2]), savedPositions.saved.last().charOffset)
     }
 }

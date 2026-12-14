@@ -318,4 +318,105 @@ class PdfLayoutAnalyzerTest {
         assertFalse(a[0]!!.any { it.role == PdfLineRole.TABLE_ROW })
         assertEquals(10f, PdfLayoutAnalyzer.bodyFontSize(pages))
     }
+
+    // --- QA regressions: margin rows that belong to the columns, columns that do not stand side by side -----------
+
+    @Test
+    fun `subheadings over both columns, set off by a gap, stay at the head of their own columns`() {
+        val spans = listOf(run("1. Introduction", 72f, 100f, bold = true), run("2. Methods", 320f, 100f, bold = true)) +
+            column(
+                72f, 130f,
+                "  The introduction opens the article in",
+                "the left column and it goes on for a",
+                "few more lines of quite ordinary prose",
+                "until it is done at the column foot.",
+            ) +
+            column(
+                320f, 130f,
+                "  The methods are described over here in",
+                "the right column and they also take a",
+                "few lines of equally ordinary prose to",
+                "explain before this column is done too.",
+            )
+        val blocks = clean(page(0, spans))
+        assertEquals(
+            listOf(
+                "1. Introduction",
+                "The introduction opens the article in the left column and it goes on for a few more lines of quite " +
+                    "ordinary prose until it is done at the column foot.",
+                "2. Methods",
+                "The methods are described over here in the right column and they also take a few lines of equally " +
+                    "ordinary prose to explain before this column is done too.",
+            ),
+            texts(blocks),
+        )
+        assertEquals(listOf(BlockKind.HEADING, BlockKind.PARAGRAPH, BlockKind.HEADING, BlockKind.PARAGRAPH), blocks.map { it.kind })
+    }
+
+    @Test
+    fun `a separated last line of the left column is read before the right column`() {
+        val spans = column(
+            72f, 100f,
+            "  The left column holds a paragraph that",
+            "runs for several lines of plain prose",
+            "and keeps on going a little bit longer",
+            "than the column beside it on this page.",
+        ) + run("A closing line stands alone down here.", 72f, 172f) +
+            column(
+                320f, 100f,
+                "  The right column begins its own story",
+                "with a fresh paragraph that is shorter",
+                "and ends well above the closing line.",
+            )
+        assertEquals(
+            listOf(
+                "The left column holds a paragraph that runs for several lines of plain prose and keeps on going a " +
+                    "little bit longer than the column beside it on this page.",
+                "A closing line stands alone down here.",
+                "The right column begins its own story with a fresh paragraph that is shorter and ends well above the " +
+                    "closing line.",
+            ),
+            texts(clean(page(0, spans))),
+        )
+    }
+
+    @Test
+    fun `a right-set epigraph above narrower prose and dialogue does not split the page into columns`() {
+        // Two epigraph lines ending at the right margin, then dialogue that never reaches the middle of the page, with a
+        // few full-width lines of narrative: few enough to cross a corridor, so the empty strip beside the dialogue
+        // looked like a gutter with the epigraph as a second column, read after the dialogue lines beside it.
+        val epigraph = listOf("Whoever fights monsters should see to it", "that he does not become a monster too.")
+            .mapIndexed { i, l -> run(l, 540f - l.length * 5f, 100f + 12f * i) }
+        val dialogue = listOf(
+            "  “Where did you go?” she asked him.",
+            "  “Out to the old mill,” he said then.",
+            "  The rain had not stopped since noon, and the wind kept pulling hard at the shutters of the old house.",
+            "  “Not quite alone,” he said, smiling.",
+            "  “Who was with you there, then?”",
+            "  “A friend of mine from the village.”",
+            "  “Which friend? Tell me his name.”",
+            "  Outside, a dog barked twice in the muddy yard and then fell silent again under the dripping eaves.",
+            "  “I know everyone in the village.”",
+            "  “Not this one,” he said, and stood.",
+            "  “Sit down. You owe me a real answer.”",
+            "  For a long while neither of them spoke, and the clock on the kitchen wall went on ticking in the dark.",
+            "  “You always say that to me,” she said.",
+            "  “And I always keep it,” he replied.",
+            "  She did not believe him, not at all.",
+        )
+        val blocks = texts(clean(page(0, epigraph + column(72f, 136f, *dialogue.toTypedArray()))))
+        assertEquals("Whoever fights monsters should see to it that he does not become a monster too.", blocks.first())
+        // Every line below follows, in order (all equally indented, so they read as one run of lines).
+        assertEquals(dialogue.joinToString(" ") { it.trim() }, blocks.drop(1).joinToString(" "))
+    }
+
+    @Test
+    fun `a run with neither a font size nor a height is read at the body size, not dropped`() {
+        val spans = column(72f, 100f, "A first line of the body text here,", "a second line that goes on further,") +
+            PdfTextSpan("and an unsized last line of text.", 72f, 124f, 165f, 0f, 0f, false)
+        assertEquals(
+            listOf("A first line of the body text here, a second line that goes on further, and an unsized last line of text."),
+            texts(clean(page(0, spans))),
+        )
+    }
 }

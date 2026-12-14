@@ -73,6 +73,14 @@ class OffsetRemapperTest {
     }
 
     @Test
+    fun `the containment length is counted after whitespace collapses`() {
+        val text = chapter("Yes, I agree with every one of you here. Then everyone left the room quietly together.")
+        // 18 characters as saved, but only "yes, i agree" (12) once its spaces collapse: too short to match by containment.
+        val loc = OffsetRemapper.remapBookmark("Yes,    I    agree", text.text.length, text.text.length, text)
+        assertEquals(1, loc.sentenceIndex)
+    }
+
+    @Test
     fun `an unknown sentence falls back to the proportional segment`() {
         val len = fresh.text.length
         val loc = OffsetRemapper.remapBookmark("A sentence that no longer exists anywhere.", len / 2, len, fresh)

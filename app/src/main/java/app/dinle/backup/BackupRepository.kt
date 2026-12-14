@@ -254,7 +254,9 @@ class BackupRepository(
         positionRepository.flush()
         contentHashBackfill.run()
 
-        val outcome = restoreTransaction.merge(s.envelope.data)
+        // v1.6.2: a backup from an older text pipeline is merged in this device's offsets for every book already
+        // re-indexed here; otherwise its bookmarks would duplicate the remapped local ones (see BackupOffsetTranslator).
+        val outcome = epubImporter.mergeWithLocalOffsets(s.envelope.data) { restoreTransaction.merge(it) }
         endReplacedSession(PlanApplier.replacedPlaces(outcome.plan))
 
         // After the commit: link each staged book file (EPUB or PDF) whose book is now pending. A failure leaves that

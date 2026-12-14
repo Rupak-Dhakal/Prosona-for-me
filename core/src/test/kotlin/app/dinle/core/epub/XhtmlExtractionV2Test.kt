@@ -134,6 +134,28 @@ class XhtmlExtractionV2Test {
         assertEquals(listOf("Le XIXe siècle."), texts("<p>Le XIX<sup>e</sup> siècle.</p>"))
     }
 
+    @Test
+    fun `exponents in formulas are kept`() {
+        assertEquals(listOf("So E = mc2 holds."), texts("<p>So E = mc<sup>2</sup> holds.</p>"))
+        assertEquals(listOf("Expand (a + b)2 first."), texts("<p>Expand (a + b)<sup>2</sup> first.</p>"))
+        assertEquals(listOf("Note that sin2x is small."), texts("<p>Note that sin<sup>2</sup>x is small.</p>"))
+        assertEquals(listOf("Then (x-1)3 and (2x)2 and [n]2 and cos2 t."), texts("<p>Then (x-1)<sup>3</sup> and (2x)<sup>2</sup> and [n]<sup>2</sup> and cos<sup>2</sup> t.</p>"))
+        assertEquals(listOf("So p = ab2 here."), texts("<p>So p = ab<sup>2</sup> here.</p>"))
+        assertEquals(listOf("Nested ((a+b)c)2 too."), texts("<p>Nested ((a+b)c)<sup>2</sup> too.</p>"))
+    }
+
+    @Test
+    fun `note numbers after words and asides are still skipped`() {
+        assertEquals(listOf("A word here."), texts("<p>A word<sup>2</sup> here.</p>"))
+        assertEquals(listOf("He said it again."), texts("<p>He said it<sup>2</sup> again.</p>"))
+        assertEquals(listOf("He said."), texts("<p>He said.<sup>3</sup></p>"))
+        assertEquals(listOf("He arrived (late)."), texts("<p>He arrived (late)<sup>1</sup>.</p>"))
+        assertEquals(listOf("First printed (1998) in Paris."), texts("<p>First printed (1998)<sup>2</sup> in Paris.</p>"))
+        // Prose hyphens, slashes and asides are not operators or formulas.
+        assertEquals(listOf("A co-op and and/or here."), texts("<p>A co-op<sup>4</sup> and and/or<sup>5</sup> here.</p>"))
+        assertEquals(listOf("It was (well-known) and (see p. 3) then."), texts("<p>It was (well-known)<sup>6</sup> and (see p. 3)<sup>7</sup> then.</p>"))
+    }
+
     // --- tables, captions, scene breaks --------------------------------------------------------------------------
 
     @Test

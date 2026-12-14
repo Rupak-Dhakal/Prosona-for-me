@@ -243,9 +243,11 @@ class PdfBoxDocumentReader : PdfDocumentReader {
                 val x = tp.xDirAdj
                 val y = tp.yDirAdj
                 if (!x.isFinite() || !y.isFinite()) continue
+                // A glyph with neither a font size nor a height is kept at size 0, never dropped: the layout analyzer
+                // reads an unsized span at the body size, so its text still reaches the book.
                 val fontSize = tp.fontSizeInPt.takeIf { it.isFinite() && it > 0f }
                     ?: tp.heightDir.takeIf { it.isFinite() && it > 0f }
-                    ?: continue
+                    ?: 0f
                 val w = tp.widthDirAdj.takeIf { it.isFinite() && it > 0f } ?: 0f
                 val h = tp.heightDir.takeIf { it.isFinite() && it > 0f } ?: fontSize
                 val glyphBold = isBold(tp.font)
@@ -253,11 +255,17 @@ class PdfBoxDocumentReader : PdfDocumentReader {
                 if (open) {
                     val space = tp.widthOfSpace.takeIf { it.isFinite() && it > 0f } ?: 0f
                     val gap = x - end
+                    // Size 0 would make every threshold 0 and cut each unsized glyph from the next: such glyphs are
+                    // measured by their advance (or the space width) instead. Sized glyphs compare exactly as before.
+                    val unsized = maxOf(w, space, MIN_UNSIZED_SCALE)
+                    val own = fontSize.takeIf { it > 0f } ?: unsized
+                    val pair = maxOf(fontSize, size).takeIf { it > 0f } ?: unsized
                     val split = glyphDir != dir ||
-                        abs(y - baseline) > BASELINE_JUMP * maxOf(fontSize, size) ||
-                        gap > maxOf(1.5f * space, 0.8f * fontSize) ||
-                        gap < -0.5f * fontSize ||
+                        abs(y - baseline) > BASELINE_JUMP * pair ||
+                        gap > maxOf(1.5f * space, 0.8f * own) ||
+                        gap < -0.5f * own ||
                         glyphBold != bold ||
+                        // One sized and one unsized glyph always split (any size > 1.15 × 0); two unsized ones never.
                         maxOf(fontSize, size) > SIZE_RATIO * minOf(fontSize, size)
                     if (split) {
                         flush()
@@ -321,6 +329,9 @@ class PdfBoxDocumentReader : PdfDocumentReader {
         const val TAG = "PdfBoxDocumentReader"
         const val BASELINE_JUMP = 0.2f
         const val SIZE_RATIO = 1.15f
+
+        /** The least scale (pt) an unsized glyph's thresholds use when it has no advance and no space width either. */
+        const val MIN_UNSIZED_SCALE = 1f
         const val BOLD_WEIGHT = 600f
         val BOLD_WORDS = listOf("bold", "black", "heavy", "demibold", "semibold")
         const val JPEG_QUALITY = 85

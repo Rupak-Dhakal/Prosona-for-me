@@ -23,9 +23,11 @@ data class PdfLayoutLine(val text: String, val role: PdfLineRole, val breakBefor
  *    font and they sit [GAP_BREAK] line steps below it or start with a note marker. Superscript markers in the body
  *    that match a note on the page are dropped.
  * 3. Running headers and footers (rows set off by a [GAP_BREAK] gap at either end) stay first and last, where
- *    [PdfTextCleaner]'s furniture rule looks for them.
- * 4. Columns: an empty corridor at least [CORRIDOR] wide that few rows cross and both sides fill with prose. Each band
- *    of rows between full-width rows is read column by column.
+ *    [PdfTextCleaner]'s furniture rule looks for them. A row set off like that which belongs to the columns (a
+ *    subheading at the head of each column, the separated last line of a column that is not the last) stays with them.
+ * 4. Columns: an empty corridor at least [CORRIDOR] wide that few rows cross, with prose on both sides, side by side
+ *    (an epigraph set above narrower prose is not a column). Each band of rows between full-width rows is read column
+ *    by column.
  * 5. Tables: two or more consecutive lines split into aligned cells by gaps of at least [TABLE_GAP]; a row reads as
  *    its cells joined with " · ".
  * 6. Headings: short lines that do not end a sentence, in a font at least [HEADING_SIZE] of the body, or bold after a
@@ -65,6 +67,10 @@ object PdfLayoutAnalyzer {
     private const val INDENT = 0.8f
     private const val SPACE_GAP = 0.12f
     private const val MAX_MARGIN_ROWS = 2
+
+    /** A column's head line starts within this many body sizes of the column's left edge. */
+    private const val COLUMN_EDGE = 2f
+
     private const val DEFAULT_BODY = 10f
     private const val STEP_FALLBACK = 1.2f
 
@@ -113,6 +119,16 @@ object PdfLayoutAnalyzer {
         while (rest.size - bottom < MAX_MARGIN_ROWS && bottom - 1 > top &&
             rest[bottom - 1].y - rest[bottom - 2].y >= GAP_BREAK * step
         ) bottom--
+        // A gap alone does not make a margin row: one that heads or ends the columns goes back to them, so neither are
+        // two column heads read as one line nor a column's last line read after the next column.
+        val cuts = columns(rest.subList(top, bottom), body)
+        if (cuts.isNotEmpty()) {
+            val lefts = columnLefts(rest.subList(top, bottom), cuts, body)
+            top = (0 until top).firstOrNull { headsColumns(rest[it], cuts, lefts, body) } ?: top
+            bottom = (bottom until rest.size).lastOrNull { i ->
+                headsColumns(rest[i], cuts, lefts, body) || endsInnerColumn(rest[i], cuts, body, width)
+            }?.plus(1) ?: bottom
+        }
 
         val out = ArrayList<PdfLayoutLine>()
         out += flowLines(rest.subList(0, top), body, step, tables = false, region = true)
@@ -305,12 +321,53 @@ object PdfLayoutAnalyzer {
         if (mids.isEmpty() || mids.size > MAX_CORRIDORS) return emptyList()
         // Every column holds prose: a table's short cells are read row by row instead.
         val split = band.filterNot { crosses(it, mids) }
-        for (c in 0..mids.size) {
-            val words = split.mapNotNull { columnPart(it, mids, c)?.words }.sorted()
+        val parts = (0..mids.size).map { c -> split.mapNotNull { columnPart(it, mids, c) } }
+        for (lines in parts) {
+            val words = lines.map { it.words }.sorted()
             if (words.size < MIN_COLUMN_LINES || words[(words.size - 1) / 2] < PROSE_MIN_WORDS) return emptyList()
         }
+        // Columns stand side by side: text one above the other (a right-set epigraph over narrower prose) is one column.
+        for (c in 0 until mids.size) if (!sideBySide(parts[c], parts[c + 1])) return emptyList()
         return mids
     }
+
+    /** At least [MIN_COLUMN_LINES] lines of one of [a] and [b] lie within the other's vertical span. */
+    private fun sideBySide(a: List<Line>, b: List<Line>): Boolean {
+        fun within(lines: List<Line>, span: List<Line>): Int {
+            val top = span.minOf { it.y }
+            val bottom = span.maxOf { it.y }
+            return lines.count { it.y in top..bottom }
+        }
+        return maxOf(within(a, b), within(b, a)) >= MIN_COLUMN_LINES
+    }
+
+    /** Each column's left edge in [band] ([flowLeft] of its lines), left to right. */
+    private fun columnLefts(band: List<Line>, cuts: List<Float>, body: Float): List<Float> {
+        val split = band.filterNot { crosses(it, cuts) }
+        return (0..cuts.size).map { c ->
+            val lines = split.mapNotNull { columnPart(it, cuts, c) }
+            if (lines.isEmpty()) Float.NaN else flowLeft(lines, body)
+        }
+    }
+
+    /**
+     * Whether [row] puts text in two or more columns without crossing a corridor, every part after the first starting
+     * at its column's left edge: the columns' own head (or foot) lines, such as a subheading over each. A running
+     * header split by the gutter ("Journal of X ... 5") has its right part set elsewhere and stays page furniture.
+     */
+    private fun headsColumns(row: Line, cuts: List<Float>, lefts: List<Float>, body: Float): Boolean {
+        if (crosses(row, cuts)) return false
+        val parts = (0..cuts.size).mapNotNull { c -> columnPart(row, cuts, c)?.let { c to it } }
+        return parts.size >= 2 && parts.drop(1).all { (c, part) -> abs(part.x0 - lefts[c]) <= COLUMN_EDGE * body }
+    }
+
+    /**
+     * Whether [row] is a line of body text wholly inside a column that is not the last: the separated last line of that
+     * column, which is read before the next column, not after the page's columns as a footer would be.
+     */
+    private fun endsInnerColumn(row: Line, cuts: List<Float>, body: Float, width: Float): Boolean =
+        !crosses(row, cuts) && row.x1 <= cuts.last() && row.size > FOOTNOTE_SIZE * body && row.size < HEADING_SIZE * body &&
+            !furnitureLike(row, width)
 
     private fun crosses(row: Line, cuts: List<Float>): Boolean =
         row.spans.any { s -> cuts.any { mid -> s.x < mid && s.x + s.width > mid } }
