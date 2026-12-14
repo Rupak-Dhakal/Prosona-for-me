@@ -10,7 +10,7 @@ import app.dinle.core.model.TEXT_PIPELINE_VERSION
  *
  * ```
  * prosona-pdf-text 1
- * pipeline 1
+ * pipeline 2
  * chapters 2
  * C
  * HEADING\tChapter One

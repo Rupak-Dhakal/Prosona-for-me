@@ -7,6 +7,7 @@ import app.dinle.core.backup.BackupFormat
 import app.dinle.core.backup.Sha256
 import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.model.TEXT_PIPELINE_VERSION
 import app.dinle.core.pdf.PdfChapterBuilder
 import app.dinle.core.pdf.PdfOutlineEntry
 import app.dinle.core.pdf.PdfRejection
@@ -180,11 +181,13 @@ class PdfImporterTest {
         importer.importFrom { paperMoon.inputStream() }
         val book = books.book(idOf(paperMoon))!!
         val store = File(textDir, "${book.id.value}.txt")
-        store.writeText(store.readText().replace("pipeline 1", "pipeline 0"))
+        // v1.6.2: what v1.6.0–v1.6.1 wrote (pipeline 1) is stale for pipeline 2 and rebuilt from the PDF.
+        store.writeText(store.readText().replace("pipeline $TEXT_PIPELINE_VERSION", "pipeline 1"))
         val reads = reader.reads
         assertEquals(book.chapters[0].charCount, freshProcessCache().read(book, 0).text.length)
         assertEquals(reads + 1, reader.reads)
-        assertTrue(store.readText().contains("pipeline 1"))
+        assertTrue(store.readText().contains("pipeline $TEXT_PIPELINE_VERSION"))
+        assertFalse(store.readText().contains("pipeline 1\n"))
     }
 
     @Test

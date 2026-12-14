@@ -161,6 +161,8 @@ class AppContainer(context: Context) {
             // v1.5.0 spec §3.2: a new or re-indexed text is analysed in the background, never blocking the import.
             onTextChanged = { appScope.launch { runCatching { castAnalysisBackfill.run() } } },
             pdf = pdfImporter,
+            // v1.6.2: a re-index (pipeline change) moves bookmarks and quotes along with the reading position.
+            bookmarks = bookmarkRepository,
         )
     }
 

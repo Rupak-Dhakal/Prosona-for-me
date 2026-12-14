@@ -17,13 +17,15 @@ import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.Chapter
 import app.dinle.core.model.ChapterText
-import app.dinle.core.model.ReadingPosition
 import app.dinle.core.model.TEXT_PIPELINE_VERSION
 import app.dinle.core.pdf.PdfRejectedException
 import app.dinle.core.pdf.PdfRejection
+import app.dinle.core.text.OffsetRemapper
 import app.dinle.data.BookRepository
 import app.dinle.data.ChapterTextCache
 import app.dinle.data.PositionRepository
+import app.dinle.data.db.BookmarkLocation
+import app.dinle.data.repository.BookmarkRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -75,6 +77,11 @@ class EpubImporter(
     private val onTextChanged: (BookId) -> Unit = {},
     /** v1.6: indexes PDFs; null only in tests that never see one (a PDF is then a failed import). */
     private val pdf: PdfImporter? = null,
+    /**
+     * v1.6.2: bookmarks and quotes, moved with the reading position when a book's text is re-indexed. Null only in
+     * tests that never re-index a book with saved marks.
+     */
+    private val bookmarks: BookmarkRepository? = null,
 ) {
     /** Serializes decide-then-write, so two imports of one EPUB cannot both insert or both rehydrate. */
     private val writeLock = Mutex()
@@ -160,9 +167,9 @@ class EpubImporter(
     }
 
     /**
-     * §3.1: if the text pipeline changed since indexing, re-index and map the saved offset proportionally
-     * (`old * newLen / oldLen`), snapped to the start of the segment it lands in. A pending book has no file and is
-     * returned as it is.
+     * §3.1: if the text pipeline changed since indexing, re-index and move what the user saved onto the new text
+     * ([remapSaved]: the reading position, and since v1.6.2 every bookmark and quote). A pending book has no file and
+     * is returned as it is.
      */
     suspend fun reindexIfStale(book: Book): Book = withContext(Dispatchers.IO) {
         if (book.textVersion == TEXT_PIPELINE_VERSION) return@withContext book
@@ -170,7 +177,7 @@ class EpubImporter(
         val fresh = indexToBook(book.id, File(path), languageOverride = book.language, fallbackTitle = book.title)
         books.upsert(fresh, path, books.addedAt(book.id) ?: System.currentTimeMillis())
         cache.invalidate(book.id)
-        positions.observe(book.id).first()?.let { old -> remap(old, book, fresh, File(path)) }?.let(positions::saveNow)
+        remapSaved(book, fresh, File(path))
         onTextChanged(book.id)
         fresh
     }
@@ -238,9 +245,10 @@ class EpubImporter(
         }
         books.rehydrate(fresh, target.path, hash)
         cache.invalidate(id)
-        // Same pipeline: the backup's offsets index the very text just indexed, so they stay as they are.
+        // Same pipeline: the backup's offsets index the very text just indexed, so they stay as they are. Without the
+        // backup's chapter skeleton the old lengths are unknown, and the offsets are left alone rather than guessed.
         if (pending.textVersion != TEXT_PIPELINE_VERSION && pending.chapters.isNotEmpty()) {
-            positions.observe(id).first()?.let { old -> remap(old, pending, fresh, target) }?.let(positions::saveNow)
+            remapSaved(pending, fresh, target)
         }
         onTextChanged(id)
         return null
@@ -260,13 +268,37 @@ class EpubImporter(
         }
     }
 
-    private fun remap(old: ReadingPosition, before: Book, after: Book, file: File): ReadingPosition? {
-        val chapter = after.chapters.getOrNull(old.chapterIndex) ?: return null
-        val oldLen = before.chapters.getOrNull(old.chapterIndex)?.charCount ?: return null
-        val mapped = if (oldLen == 0) 0 else (old.charOffset.toLong() * chapter.charCount / oldLen).toInt()
-        val text = chapterText(after.id, file, chapter, after.language)
-        val snapped = text.segments.getOrNull(text.segmentIndexAt(mapped))?.start ?: 0
-        return old.copy(charOffset = snapped)
+    /**
+     * Moves the offsets saved against [before]'s text onto [after], just indexed from [file] ([OffsetRemapper]): the
+     * reading position proportionally, each bookmark and quote by its sentence text first. A location whose chapter is
+     * gone clamps into the new chapter list. Each affected chapter is assembled at most once per pass, however many
+     * marks it holds. Only locations move: notes, sentence texts, kinds and timestamps are never written here.
+     */
+    private suspend fun remapSaved(before: Book, after: Book, file: File) {
+        val count = after.chapters.size
+        if (count == 0) return
+        val texts = HashMap<Int, ChapterText>()
+        fun freshText(index: Int): ChapterText =
+            texts.getOrPut(index) { chapterText(after.id, file, after.chapters[index], after.language) }
+        fun oldLength(index: Int): Int = before.chapters.getOrNull(index)?.charCount ?: 0
+
+        positions.observe(after.id).first()?.let { old ->
+            val chapter = OffsetRemapper.clampChapter(old.chapterIndex, count) ?: return@let
+            val offset = OffsetRemapper.remapPosition(old.charOffset, oldLength(old.chapterIndex), freshText(chapter))
+            if (chapter != old.chapterIndex || offset != old.charOffset) {
+                positions.saveNow(old.copy(chapterIndex = chapter, charOffset = offset))
+            }
+        }
+
+        val marks = bookmarks ?: return
+        val moves = marks.forBook(after.id).mapNotNull { row ->
+            val chapter = OffsetRemapper.clampChapter(row.chapterIndex, count) ?: return@mapNotNull null
+            val loc = OffsetRemapper.remapBookmark(row.sentenceText, row.charOffset, oldLength(row.chapterIndex), freshText(chapter))
+            BookmarkLocation(row.id, chapter, loc.sentenceIndex, loc.charOffset).takeIf {
+                it.chapterIndex != row.chapterIndex || it.sentenceIndex != row.sentenceIndex || it.charOffset != row.charOffset
+            }
+        }
+        marks.updateLocations(moves)
     }
 
     /** The chapter's text from the stored file, whichever format it is. */

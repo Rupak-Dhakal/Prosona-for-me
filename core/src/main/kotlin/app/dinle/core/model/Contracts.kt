@@ -3,7 +3,7 @@ package app.dinle.core.model
 import java.util.Locale
 
 /** Bump when cleaner/extractor/segmenter output can shift offsets. Stored per book; mismatch ⇒ re-index (see §3.1). */
-const val TEXT_PIPELINE_VERSION: Int = 1
+const val TEXT_PIPELINE_VERSION: Int = 2
 
 /** Engine-independent segment bounds, in display chars. Identical segments for every engine ⇒ hot-switch keeps the index. */
 const val MAX_SEGMENT_CHARS: Int = 240
