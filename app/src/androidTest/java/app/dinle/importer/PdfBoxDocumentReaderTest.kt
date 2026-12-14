@@ -90,6 +90,38 @@ class PdfBoxDocumentReaderTest {
         assertTrue(book.blocks[0].single().text.contains("same hour, and every evening"))
     }
 
+    /** v1.6.2: the layout carries each run's place (top-down baseline, points), size and weight. */
+    @Test
+    fun textRunsCarryTheirGeometryAndWeight() {
+        val file = File(dir, "layout.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage()
+            doc.addPage(page)
+            PDPageContentStream(doc, page).use { content ->
+                content.beginText()
+                content.setFont(PDType1Font.HELVETICA_BOLD, 18f)
+                content.newLineAtOffset(72f, 720f)
+                content.showText("A Bold Title")
+                content.setFont(PDType1Font.HELVETICA, 12f)
+                content.newLineAtOffset(0f, -30f)
+                content.showText(prose[0])
+                content.endText()
+            }
+            doc.save(file)
+        }
+        val page = reader.read(file).pages.single()
+        val layout = page.layout ?: error("no layout")
+        assertEquals(listOf("A Bold Title", prose[0]), layout.spans.map { it.text })
+        assertEquals(listOf(true, false), layout.spans.map { it.isBold })
+        assertEquals(18f, layout.spans[0].fontSize, 0.5f)
+        assertEquals(72f, layout.spans[0].x, 0.5f)
+        assertEquals(792f - 720f, layout.spans[0].y, 0.5f)
+        assertEquals(30f, layout.spans[1].y - layout.spans[0].y, 0.5f)
+        assertEquals(612f, layout.width, 0.5f)
+        // The plain text the stripper writes is unchanged by the layout it records.
+        assertTrue(page.text, page.text.contains("A Bold Title") && page.text.contains("lighthouse keeper"))
+    }
+
     @Test
     fun aPasswordProtectedPdfIsEncrypted() {
         val file = write("locked.pdf", listOf(prose), protect = StandardProtectionPolicy("owner", "user", AccessPermission()))

@@ -10,17 +10,29 @@ import java.util.Locale
 /**
  * One paragraph of a cleaned page. [open]: body text that does not end a sentence, so it may continue on the next
  * page. [standalone]: a short line kept on its own (a heading, a verse line, a scene break), never continued into.
+ * [isolated] (v1.6.2): a table row or a footnote, never merged with a neighbour.
  */
-data class PdfParagraph(val kind: BlockKind, val text: String, val open: Boolean, val standalone: Boolean = false)
+data class PdfParagraph(
+    val kind: BlockKind,
+    val text: String,
+    val open: Boolean,
+    val standalone: Boolean = false,
+    val isolated: Boolean = false,
+)
 
-data class PdfCleanPage(val pageIndex: Int, val paragraphs: List<PdfParagraph>) {
-    val letterCount: Int get() = paragraphs.sumOf { p -> p.text.count(Char::isLetter) }
+/** [notes] (v1.6.2): the page's bottom footnotes, which [PdfTextCleaner.join] places after the body around them. */
+data class PdfCleanPage(val pageIndex: Int, val paragraphs: List<PdfParagraph>, val notes: List<PdfParagraph> = emptyList()) {
+    val letterCount: Int get() = paragraphs.sumOf { p -> p.text.count(Char::isLetter) } + notes.sumOf { p -> p.text.count(Char::isLetter) }
 }
 
 /**
  * v1.6 spec §3.2: turns a PDF's per-page text lines into reading paragraphs. PDF text is laid out, not structured:
  * every visual line ends in a break, words are hyphenated at line ends, and each page repeats its running header,
  * footer and page number. Everything here is a pure function of the page texts, so offsets are deterministic.
+ *
+ * v1.6.2: a page with a [PdfPageLayout] is read through [PdfLayoutAnalyzer] (columns, tables, headings, footnotes in
+ * reading order); the same furniture and paragraph rules then apply to its lines. A page without one keeps the plain
+ * path, unchanged.
  */
 object PdfTextCleaner {
     /** Non-blank lines at each end of a page that can be page furniture (header/footer/page number). */
@@ -76,9 +88,10 @@ object PdfTextCleaner {
 
     /** Normalises lines, removes page furniture and builds each page's paragraphs (not yet joined across pages). */
     fun cleanPages(pages: List<PdfPageText>): List<PdfCleanPage> {
-        val lines = pages.map { page -> page.text.split('\n').map(::normalizeLine) }
+        val layouts = PdfLayoutAnalyzer.analyze(pages.map { it.layout })
+        val lines = pages.mapIndexed { i, page -> layouts[i]?.let(::layoutLines) ?: plainLines(page.text) }
         val kept = stripFurniture(lines)
-        return pages.mapIndexed { i, page -> PdfCleanPage(page.pageIndex, paragraphs(kept[i])) }
+        return pages.mapIndexed { i, page -> paragraphs(page.pageIndex, kept[i]) }
     }
 
     /** §3.2.8: no usable text layer (a scan, an image-only or an empty document). */
@@ -94,15 +107,28 @@ object PdfTextCleaner {
      * The paragraphs of consecutive [pages] as blocks: a paragraph left unfinished at a page end continues into the
      * next page's first one (with the hyphen rule at the seam). Each block's text is [TextCleaner]-clean; empty ones
      * are dropped. Blocks never contain '\n'.
+     *
+     * v1.6.2 footnote rule: a page's [PdfCleanPage.notes] wait until the paragraph open at their page's end is
+     * complete, then follow it as standalone blocks, in page order. A sentence that runs over the page break is
+     * therefore never cut by the notes printed under it, and a note is never continued into.
      */
     fun join(pages: List<PdfCleanPage>): List<RawBlock> {
         val out = ArrayList<PdfParagraph>()
+        val notes = ArrayList<PdfParagraph>()
         for (page in pages) {
             page.paragraphs.forEachIndexed { i, p ->
                 val prev = out.lastOrNull()
-                if (i == 0 && prev != null && continues(prev, p)) out[out.lastIndex] = merge(prev, p) else out += p
+                if (i == 0 && prev != null && continues(prev, p)) {
+                    out[out.lastIndex] = merge(prev, p)
+                } else {
+                    out += notes
+                    notes.clear()
+                    out += p
+                }
             }
+            notes += page.notes
         }
+        out += notes
         return out.mapNotNull { p -> TextCleaner.clean(p.text).takeIf { it.isNotEmpty() }?.let { RawBlock(p.kind, it) } }
     }
 
@@ -119,14 +145,49 @@ object PdfTextCleaner {
 
     private fun canonical(line: String): String = line.replace(spaceRun, " ").trim().lowercase(Locale.ROOT)
 
+    // ---- lines ----
+
+    private enum class Kind { BLANK, BODY, HEADING, TABLE_ROW, FOOTNOTE }
+
+    /** One normalised line. [newNote]: a footnote line that opens a note. */
+    private class Line(val text: String, val kind: Kind, val newNote: Boolean = false)
+
+    private val blank = Line("", Kind.BLANK)
+
+    private fun plainLines(text: String): List<Line> =
+        text.split('\n').map { raw -> normalizeLine(raw).let { if (it.isEmpty()) blank else Line(it, Kind.BODY) } }
+
+    /** The analyzer's lines; a paragraph break becomes an empty line, as PDFBox marks one on the plain path. */
+    private fun layoutLines(layout: List<PdfLayoutLine>): List<Line> {
+        val out = ArrayList<Line>(layout.size + layout.size / 4)
+        for (l in layout) {
+            val text = normalizeLine(l.text)
+            if (text.isEmpty()) continue
+            if (l.role == PdfLineRole.FOOTNOTE) {
+                out += Line(text, Kind.FOOTNOTE, newNote = l.breakBefore)
+                continue
+            }
+            if (l.breakBefore && out.isNotEmpty() && out.last().kind != Kind.BLANK) out += blank
+            out += Line(
+                text,
+                when (l.role) {
+                    PdfLineRole.HEADING -> Kind.HEADING
+                    PdfLineRole.TABLE_ROW -> Kind.TABLE_ROW
+                    else -> Kind.BODY
+                },
+            )
+        }
+        return out
+    }
+
     // ---- page furniture (§3.2.2–3) ----
 
     private class Edge(val page: Int, val line: Int, val text: String, val number: Int?, val rest: String?, val bare: Boolean)
 
-    private fun stripFurniture(pages: List<List<String>>): List<List<String>> {
+    private fun stripFurniture(pages: List<List<Line>>): List<List<Line>> {
         val edges = pages.flatMapIndexed { p, lines ->
-            val nonBlank = lines.indices.filter { lines[it].isNotEmpty() }
-            (nonBlank.take(EDGE_LINES) + nonBlank.takeLast(EDGE_LINES)).distinct().map { i -> edge(p, i, lines[i]) }
+            val nonBlank = lines.indices.filter { lines[it].text.isNotEmpty() }
+            (nonBlank.take(EDGE_LINES) + nonBlank.takeLast(EDGE_LINES)).distinct().map { i -> edge(p, i, lines[i].text) }
         }
         // Printed numbering may start after the front matter: an offset (number - pageIndex) shared by two pages is it.
         val offsetPages = HashMap<Int, MutableSet<Int>>()
@@ -172,11 +233,13 @@ object PdfTextCleaner {
 
     // ---- paragraphs (§3.2.4–7) ----
 
-    private fun paragraphs(lines: List<String>): List<PdfParagraph> {
-        val lengths = lines.filter { it.isNotEmpty() }.map { it.length }.sorted()
+    private fun paragraphs(pageIndex: Int, lines: List<Line>): PdfCleanPage {
+        val lengths = lines.filter { it.kind == Kind.BODY }.map { it.text.length }.sorted()
         val typical = if (lengths.isEmpty()) 0 else lengths[((lengths.size - 1) * 0.9).toInt()]
         val out = ArrayList<PdfParagraph>()
+        val notes = ArrayList<PdfParagraph>()
         var cur: String? = null
+        var note: String? = null
         var afterBlank = false
         var last = ""
 
@@ -192,11 +255,36 @@ object PdfTextCleaner {
             cur = null
         }
 
-        for ((i, line) in lines.withIndex()) {
-            if (line.isEmpty()) {
-                flush()
-                afterBlank = out.isNotEmpty()
-                continue
+        fun flushNote() {
+            note?.let { notes += PdfParagraph(BlockKind.PARAGRAPH, it, open = false, standalone = true, isolated = true) }
+            note = null
+        }
+
+        for ((i, entry) in lines.withIndex()) {
+            val line = entry.text
+            when (entry.kind) {
+                Kind.BLANK -> {
+                    flush()
+                    afterBlank = out.isNotEmpty()
+                    continue
+                }
+                Kind.FOOTNOTE -> {
+                    if (entry.newNote) flushNote()
+                    note = note?.let { joinText(it, line) } ?: line
+                    continue
+                }
+                Kind.HEADING, Kind.TABLE_ROW -> {
+                    flush()
+                    out += if (entry.kind == Kind.HEADING) {
+                        PdfParagraph(BlockKind.HEADING, line, open = false, standalone = true)
+                    } else {
+                        PdfParagraph(BlockKind.PARAGRAPH, line, open = false, standalone = true, isolated = true)
+                    }
+                    afterBlank = false
+                    last = line
+                    continue
+                }
+                Kind.BODY -> Unit
             }
             val open = cur
             val standalone = isStandalone(line, typical, nextLine(lines, i))
@@ -210,11 +298,13 @@ object PdfTextCleaner {
             last = line
         }
         flush()
-        return out
+        flushNote()
+        return PdfCleanPage(pageIndex, out, notes)
     }
 
-    private fun nextLine(lines: List<String>, i: Int): String? =
-        (i + 1 until lines.size).firstOrNull { lines[it].isNotEmpty() }?.let { lines[it] }
+    /** The next line that body text could run into (a footnote is never one). */
+    private fun nextLine(lines: List<Line>, i: Int): String? =
+        (i + 1 until lines.size).firstOrNull { lines[it].kind != Kind.BLANK && lines[it].kind != Kind.FOOTNOTE }?.let { lines[it].text }
 
     private fun paragraph(text: String, standalone: Boolean): PdfParagraph {
         val kind = if (standalone && isHeadingCue(text)) BlockKind.HEADING else BlockKind.PARAGRAPH
@@ -261,6 +351,7 @@ object PdfTextCleaner {
     /** §3.2.7: [next] carries on [prev] (a page seam, or a blank line PDFBox put mid-sentence). */
     private fun continues(prev: PdfParagraph, next: PdfParagraph): Boolean {
         if (prev.kind != BlockKind.PARAGRAPH || next.kind != BlockKind.PARAGRAPH || prev.standalone) return false
+        if (prev.isolated || next.isolated) return false
         return (prev.open && !next.standalone) || startsLower(next)
     }
 
