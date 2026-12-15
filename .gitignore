@@ -19,3 +19,5 @@ docs/screenshots/raw/
 # F-Droid from-source native build (scripts/fdroid-*.sh)
 third_party_src/
 third_party_build/
+# Release signing secrets stay out of git (the release workflow decodes its keystore into $RUNNER_TEMP)
+keystore.properties
