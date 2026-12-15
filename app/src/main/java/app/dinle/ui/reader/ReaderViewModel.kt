@@ -18,6 +18,9 @@ import app.dinle.core.model.ChapterText
 import app.dinle.core.model.PositionSource
 import app.dinle.core.model.ReadingPosition
 import app.dinle.core.model.SegmentRef
+import app.dinle.core.prosody.ProsodyPlanner
+import app.dinle.core.prosody.ProsodyPreset
+import app.dinle.core.prosody.SegmentContext
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.PlaybackController
 import app.dinle.core.tts.PlaybackState
@@ -214,12 +217,17 @@ class ReaderViewModel(
     /** The sentence [sentenceClock] last saw, so a pager that runs ahead of the collector never reads a stale time. */
     private var clockRef: SegmentRef? = null
 
+    /** Spec v3: the preset and pause scale playback plans with, to take a sentence's trailing pause out of [calibrate]. */
+    private var clockProsody: Pair<ProsodyPreset, Float> = ProsodyPreset.DEFAULT to 1f
+
     init {
         // §13.1: feed the clock every state (and speed), from the start, independent of the book load below.
         viewModelScope.launch {
-            combine(listen, settingsRepository.settings.map { it.speed }.distinctUntilChanged(), ::Pair).collect { (l, speed) ->
+            val tempo = settingsRepository.settings.map { Triple(it.speed, it.prosodyPreset, it.pauseScale) }.distinctUntilChanged()
+            combine(listen, tempo, ::Pair).collect { (l, t) ->
                 clockRef = l.current
-                sentenceClock.onState(l.status, l.current, speed, SystemClock.elapsedRealtime())?.let(::calibrate)
+                clockProsody = t.second to t.third
+                sentenceClock.onState(l.status, l.current, t.first, SystemClock.elapsedRealtime())?.let(::calibrate)
             }
         }
         viewModelScope.launch {
@@ -500,7 +508,13 @@ class ReaderViewModel(
     private fun calibrate(done: CompletedSentence) {
         val chapter = _state.value.chapter?.takeIf { it.chapterIndex == done.ref.chapterIndex } ?: return
         val seg = chapter.segments.getOrNull(done.ref.segmentIndex) ?: return
-        turnScheduler.recordSentence(seg.end - seg.start, done.audibleMs, done.speed)
+        val language = _state.value.book?.language ?: return
+        // Spec v3: the measured time runs to the next sentence, so it holds this one's planned trailing pause, planned
+        // here exactly as the producer did; only the speech before it is reading time.
+        val (preset, pauseScale) = clockProsody
+        val context = SegmentContext.of(chapter, done.ref.segmentIndex)
+        val pauseMs = ProsodyPlanner.plan(context, language, preset, done.speed, pauseScale).trailingPauseMs
+        turnScheduler.recordSentence(seg.end - seg.start, done.audibleMs, done.speed, pauseMs.toLong())
     }
 
     /** A user drag (never a programmatic scroll) during playback stops following the voice. */

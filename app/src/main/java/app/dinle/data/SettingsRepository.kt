@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
 import app.dinle.domain.stats.StreakCalculator
 import app.dinle.fonts.FontCatalog
@@ -79,10 +80,15 @@ data class Settings(
     /** Night and Black; always within ReaderBrightness.MIN..MAX. */
     val darkBrightness: Float = DEFAULT_DARK_BRIGHTNESS,
     val brightnessStripExpanded: Boolean = true,
-    /** v1.5.0 spec §3.2: how books on INHERIT read dialogue; MULTI_VOICE or SINGLE_VOICE, never INHERIT. */
-    val defaultVoiceCastMode: VoiceCastMode = VoiceCastMode.MULTI_VOICE,
+    /**
+     * v1.5.0 spec §3.2: how books on INHERIT read dialogue; MULTI_VOICE or SINGLE_VOICE, never INHERIT. Spec v3 §4: a
+     * missing key now reads SINGLE_VOICE (Sona); a stored MULTI_VOICE (Persona) is kept.
+     */
+    val defaultVoiceCastMode: VoiceCastMode = VoiceCastMode.SINGLE_VOICE,
     /** v1.5.0: books that inherit leave spoken character names in plays to the narrator (false) or skip them. */
     val defaultSkipDramaSpeakerCues: Boolean = false,
+    /** Spec v3 §5.2: the narration tempo and pause style; a missing or unknown value reads CALM. */
+    val prosodyPreset: ProsodyPreset = ProsodyPreset.DEFAULT,
 ) {
     fun modelIdFor(kind: EngineKind, language: BookLanguage): String? = when (kind) {
         EngineKind.QUALITY -> qualityModelIds[language]
@@ -117,6 +123,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun update(transform: (Settings) -> Settings) {
         store.edit { prefs -> prefs.write(transform(prefs.toSettings())) }
     }
+
+    /** Spec v3 §5.2: playback picks it up through its settings collector, at the current sentence. */
+    suspend fun setProsodyPreset(preset: ProsodyPreset) = update { it.copy(prosodyPreset = preset) }
 }
 
 // Keys are per language so EN and TR books can each keep their own model and voice.
@@ -143,6 +152,7 @@ private object Keys {
     val brightnessStripExpanded = booleanPreferencesKey("brightness_strip_expanded")
     val defaultVoiceCastMode = stringPreferencesKey("default_voice_cast_mode")
     val defaultSkipDramaSpeakerCues = booleanPreferencesKey("default_skip_drama_speaker_cues")
+    val prosodyPreset = stringPreferencesKey("prosody_preset")
     fun qualityModel(l: BookLanguage) = stringPreferencesKey("quality_model_${l.tag}")
     fun ecoModel(l: BookLanguage) = stringPreferencesKey("eco_model_${l.tag}")
     fun qualityVoice(l: BookLanguage) = intPreferencesKey("quality_voice_${l.tag}")
@@ -188,6 +198,7 @@ private fun Preferences.toSettings(): Settings {
         defaultVoiceCastMode = VoiceCastMode.entries
             .firstOrNull { it.name == this[Keys.defaultVoiceCastMode] && it != VoiceCastMode.INHERIT } ?: d.defaultVoiceCastMode,
         defaultSkipDramaSpeakerCues = this[Keys.defaultSkipDramaSpeakerCues] ?: d.defaultSkipDramaSpeakerCues,
+        prosodyPreset = ProsodyPreset.entries.firstOrNull { it.name == this[Keys.prosodyPreset] } ?: d.prosodyPreset,
     )
 }
 
@@ -217,6 +228,8 @@ private fun MutablePreferences.write(s: Settings) {
     this[Keys.darkBrightness] = ReaderBrightness.clamp(s.darkBrightness, Settings.DEFAULT_DARK_BRIGHTNESS)
     this[Keys.brightnessStripExpanded] = s.brightnessStripExpanded
     // INHERIT is a per-book value only; the global default is always a real mode.
-    this[Keys.defaultVoiceCastMode] = s.defaultVoiceCastMode.takeIf { it != VoiceCastMode.INHERIT }?.name ?: VoiceCastMode.MULTI_VOICE.name
+    this[Keys.defaultVoiceCastMode] =
+        (s.defaultVoiceCastMode.takeIf { it != VoiceCastMode.INHERIT } ?: Settings().defaultVoiceCastMode).name
     this[Keys.defaultSkipDramaSpeakerCues] = s.defaultSkipDramaSpeakerCues
+    this[Keys.prosodyPreset] = s.prosodyPreset.name
 }

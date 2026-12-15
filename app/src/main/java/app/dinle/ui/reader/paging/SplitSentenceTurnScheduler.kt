@@ -97,12 +97,15 @@ class SplitSentenceTurnScheduler(
     fun charsPerSecond(speed: Float): Float = cps1x * clampSpeed(speed)
 
     /**
-     * Folds a completed sentence into the rate. Sentences under [MIN_CHARS] characters or [MIN_MS] ms are ignored:
-     * their time is dominated by fixed pauses, not by reading speed.
+     * Folds a completed sentence into the rate. [audibleMs] runs to the start of the next sentence, so it includes the
+     * sentence's planned [trailingPauseMs] (spec v3: up to 1,050 ms at a section break); only the rest is speech, and
+     * only speech measures the reading rate. The pause is clamped to the measured time. Sentences under [MIN_CHARS]
+     * characters or with under [MIN_MS] ms of speech are ignored: their time is dominated by fixed pauses.
      */
-    fun recordSentence(chars: Int, audibleMs: Long, speed: Float) {
-        if (chars < MIN_CHARS || audibleMs < MIN_MS) return
-        val sample = chars / (audibleMs / 1000f) / clampSpeed(speed)
+    fun recordSentence(chars: Int, audibleMs: Long, speed: Float, trailingPauseMs: Long = 0L) {
+        val speechMs = audibleMs - trailingPauseMs.coerceIn(0L, audibleMs.coerceAtLeast(0L))
+        if (chars < MIN_CHARS || speechMs < MIN_MS) return
+        val sample = chars / (speechMs / 1000f) / clampSpeed(speed)
         cps1x = (cps1x + ALPHA * (sample - cps1x)).coerceIn(minCps, maxCps)
     }
 

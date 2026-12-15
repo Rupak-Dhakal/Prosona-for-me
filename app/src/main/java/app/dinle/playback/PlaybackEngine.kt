@@ -1,12 +1,14 @@
 package app.dinle.playback
 
 import android.util.Log
+import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.model.ChapterText
 import app.dinle.core.model.PositionSource
 import app.dinle.core.model.ReadingPosition
 import app.dinle.core.model.SegmentRef
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.EngineProfile
 import app.dinle.core.tts.PlaybackController
@@ -77,6 +79,7 @@ class PlaybackEngine(
         data class Skip(val delta: Int) : Msg
         data class SwitchEngine(val kind: EngineKind) : Msg
         data class SetSpeed(val speed: Float) : Msg
+        data class SetProsody(val preset: ProsodyPreset, val pauseScale: Float) : Msg
         data object VoiceChanged : Msg
         data object CastChanged : Msg
         data object Stop : Msg
@@ -97,6 +100,15 @@ class PlaybackEngine(
 
     /** Auto-Eco notices for a snackbar. */
     val events: SharedFlow<PlaybackEvent> = _events.asSharedFlow()
+
+    private val _runtime = MutableStateFlow(EffectivePlaybackState())
+
+    /**
+     * Spec v3 A3: the engine, narration and prosody really in use, next to the preferences in Settings and Room
+     * (PlaybackState is frozen). Published by the actor on start, on audible, on an engine or preset switch and on a
+     * governor change; read-only, never persisted.
+     */
+    val runtimeState: StateFlow<EffectivePlaybackState> = _runtime.asStateFlow()
 
     private val _sleepTimer = MutableStateFlow<SleepTimer?>(null)
 
@@ -119,7 +131,9 @@ class PlaybackEngine(
     private var params: SynthesisParams? = null
     private var sampleRate = 0
     private var pauseScale = 1f
+    private var preset = ProsodyPreset.DEFAULT
     private var speed: Float? = null
+    private var narration = VoiceCastMode.SINGLE_VOICE
     private var pausedAt = 0L
     private var idleJob: Job? = null
 
@@ -132,6 +146,15 @@ class PlaybackEngine(
     private var autoEcoSpent = false
     private var autoEcoCause = ResourceGovernor.Cause.THERMAL
     private var lastLevel = ResourceGovernor.Level.FULL
+
+    /**
+     * Spec v3 A3: the engine is ECO because Auto-Eco moved it there, not because the user chose it. The preference
+     * still says QUALITY (Auto-Eco never saves), and the downgrade lasts one session: see [endAutoEcoSession].
+     */
+    private var autoEcoActive = false
+
+    /** Stop ended an Auto-Eco session: the next Play checks that the governor no longer blocks Quality. */
+    private var restoreQuality = false
 
     /**
      * Pending `degraded` changes, each from the segment where the producer applied it. They are published when that
@@ -205,6 +228,15 @@ class PlaybackEngine(
     }
 
     /**
+     * Spec v3 §6: the prosody preset or the pause scale changed in Settings. Both are planned per segment, so if a book
+     * is engaged the current sentence restarts with them (like [setSpeed]): no engine reload, and the ring, keyed by
+     * the planned tempo, never replays audio made at another one. Not on [PlaybackController], which is locked.
+     */
+    fun setProsody(preset: ProsodyPreset, pauseScale: Float) {
+        inbox.trySend(Msg.SetProsody(preset, pauseScale.coerceIn(0.5f, 2.0f)))
+    }
+
+    /**
      * The voice for an engine and language changed in Settings: re-read it and, if a book is engaged, restart at
      * the current sentence with it (through [restartAt], like a speed change). Not on [PlaybackController]: the
      * contract is locked, and only the in-app voice sheet needs it.
@@ -238,6 +270,7 @@ class PlaybackEngine(
             is Msg.Skip -> onSkip(msg.delta)
             is Msg.SwitchEngine -> onSwitchEngine(msg.kind)
             is Msg.SetSpeed -> onSetSpeed(msg.speed)
+            is Msg.SetProsody -> onSetProsody(msg.preset, msg.pauseScale)
             Msg.VoiceChanged -> onVoiceChanged()
             Msg.CastChanged -> onCastChanged()
             Msg.Stop -> onStop()
@@ -256,6 +289,7 @@ class PlaybackEngine(
     }
 
     private suspend fun onPlay(bookId: BookId, from: SegmentRef) {
+        val newSession = !engaged()
         cancelIdleRelease()
         playWhenReady = true
         // §3.3: BUFFERING + playWhenReady from the moment Play is pressed, engine load included, or Media3
@@ -273,9 +307,47 @@ class PlaybackEngine(
             ring.clear()
         }
         val start = source?.normalize(from) ?: return finish()
-        val wanted = kind ?: settings().engine
+        val wanted = if (newSession) sessionEngine() else kind ?: settings().engine
         // Always "acquire": free when resident, and it picks up voice/pause settings changed since the last play.
         restartAt(start, PlaybackStatus.PREPARING) { prepareEngine(wanted) == null }
+    }
+
+    /**
+     * Spec v3 A3: the engine a new session starts on. After an Auto-Eco session (ended by Stop, or by the book's end
+     * or an error) it is the saved engine again, at full quality, unless the governor still blocks Quality right now;
+     * then Auto-Eco applies again from the first sentence. Nothing here is saved. Otherwise the engine in use stays.
+     */
+    private suspend fun sessionEngine(): EngineKind {
+        if (autoEcoActive) {
+            autoEcoActive = false
+            restoreQuality = true
+            kind = null
+        }
+        val wanted = kind ?: settings().engine
+        if (!restoreQuality) return wanted
+        restoreQuality = false
+        if (wanted != EngineKind.QUALITY) return wanted
+        if (governor.blocksQuality() && autoEcoAllowed()) {
+            startAutoEco(governor.cause() ?: ResourceGovernor.Cause.THERMAL)
+            return EngineKind.ECO
+        }
+        userChoseQuality() // the episode is over: start clean at full steps, not at its leftover level
+        return wanted
+    }
+
+    /** Spec v3 A3: Stop ends an Auto-Eco session; back to the saved engine, which is not written (it already is it). */
+    private suspend fun endAutoEcoSession() {
+        if (!autoEcoActive) return
+        autoEcoActive = false
+        restoreQuality = true
+        onSwitchEngine(settings().engine, save = false)
+    }
+
+    private fun startAutoEco(cause: ResourceGovernor.Cause) {
+        autoEcoActive = true
+        autoEcoSpent = true
+        autoEcoCause = cause
+        _events.tryEmit(PlaybackEvent.AutoEco(cause))
     }
 
     private suspend fun onPause() {
@@ -326,16 +398,21 @@ class PlaybackEngine(
         val previous = kind
         if (!engaged()) {
             if (save && target == EngineKind.QUALITY) userChoseQuality()
+            if (save) endAutoEcoByUser()
             kind = target
             profile = null
             publish { it.copy(engine = target) }
-            saveEngineChoice(target)
+            narration = resolveNarration()
+            publishRuntime()
+            // Only the user's own choice is a preference: Auto-Eco and Stop's way back pass save = false.
+            if (save) saveEngineChoice(target)
             return
         }
         if (target == previous) return
         val ref = _state.value.current ?: return
         // Before the restart, so the new run's first evaluate() already reads FULL (5 steps).
         if (save && target == EngineKind.QUALITY) userChoseQuality()
+        if (save) endAutoEcoByUser()
         restartAt(ref, PlaybackStatus.PREPARING) {
             val error = prepareEngine(target, reportFailure = false)
             when {
@@ -353,9 +430,24 @@ class PlaybackEngine(
         if (save) kind?.let { saveEngineChoice(it) }
     }
 
+    /** The user picked an engine by hand: whatever Auto-Eco did is over, and nothing is restored behind their back. */
+    private fun endAutoEcoByUser() {
+        autoEcoActive = false
+        restoreQuality = false
+    }
+
     private suspend fun onSetSpeed(value: Float) {
         speed = value
         params = params?.copy(speed = value)
+        val current = _state.value.current
+        if (engaged() && current != null) restartAt(current, PlaybackStatus.BUFFERING)
+    }
+
+    private suspend fun onSetProsody(value: ProsodyPreset, scale: Float) {
+        if (value == preset && scale == pauseScale) return
+        preset = value
+        pauseScale = scale
+        publishRuntime()
         val current = _state.value.current
         if (engaged() && current != null) restartAt(current, PlaybackStatus.BUFFERING)
     }
@@ -374,7 +466,12 @@ class PlaybackEngine(
     private suspend fun onCastChanged() {
         (cast as? CastPlanner)?.invalidate()
         val current = _state.value.current
-        if (engaged() && current != null && kind == EngineKind.QUALITY) restartAt(current, PlaybackStatus.BUFFERING)
+        if (engaged() && current != null && kind == EngineKind.QUALITY) {
+            restartAt(current, PlaybackStatus.BUFFERING)
+        } else if (!engaged()) {
+            narration = resolveNarration()
+            publishRuntime()
+        }
     }
 
     private suspend fun onStop() {
@@ -384,6 +481,7 @@ class PlaybackEngine(
         ring.clear()
         publish { it.copy(status = PlaybackStatus.IDLE, bufferedMs = 0) }
         positions.flush()
+        endAutoEcoSession() // after IDLE: nothing is engaged, so this switch restarts nothing
     }
 
     private suspend fun onAudible(msg: Msg.Audible) {
@@ -408,6 +506,7 @@ class PlaybackEngine(
             )
         }
         positions.save(ReadingPosition(bookId, msg.ref.chapterIndex, msg.charStart, PositionSource.TTS, clock()))
+        publishRuntime()
         if (autoEcoPending && playWhenReady) {
             // §3.5 ECO: switch where this sentence starts; the restart repeats at most one 40 ms poll of it.
             autoEcoPending = false
@@ -415,7 +514,8 @@ class PlaybackEngine(
             onSwitchEngine(EngineKind.ECO, save = false)
             if (kind == EngineKind.ECO) {
                 Log.i(GOVERNOR_TAG, "auto-eco cause=$autoEcoCause at ${msg.ref.tag()}")
-                _events.tryEmit(PlaybackEvent.AutoEco(autoEcoCause))
+                startAutoEco(autoEcoCause)
+                publishRuntime()
             }
         }
     }
@@ -494,6 +594,7 @@ class PlaybackEngine(
         if (level != lastLevel) {
             Log.i(GOVERNOR_TAG, "level $lastLevel->$level cause=${governor.cause()} ${governor.describe()}")
             lastLevel = level
+            publishRuntime()
         }
         if (level != ResourceGovernor.Level.ECO) {
             autoEcoSpent = false
@@ -514,6 +615,7 @@ class PlaybackEngine(
         autoEcoPending = false
         governor.onUserChoseQuality()
         publish { it.copy(degraded = false) }
+        publishRuntime()
     }
 
     /** Decides at the ECO edge whether Auto-Eco applies: the setting is on and an Eco voice exists for the book. */
@@ -554,6 +656,9 @@ class PlaybackEngine(
         halted = false
         sleep.retarget(ref)
         if (prepare != null && !prepare()) return
+        // Before the producer starts, so the cast is never read from two places at once.
+        narration = resolveNarration()
+        publishRuntime()
         val run = SynthesisPipeline.Run(
             epoch = runEpoch,
             from = ref,
@@ -562,6 +667,7 @@ class PlaybackEngine(
             params = params ?: return fail(PlaybackError.NO_MODEL),
             sampleRate = sampleRate,
             pauseScale = pauseScale,
+            preset = preset,
         )
         producer = pipeline.start(scope, run, isCurrent = { it == epoch.get() }) { inbox.trySend(Msg.Producer(it)) }
         if (playWhenReady) sink.play()
@@ -584,9 +690,10 @@ class PlaybackEngine(
             params = ProfileResolver.params(target, book.language, s, speed ?: s.speed)
             sampleRate = engine.sampleRate
             sink.reconfigure(engine.sampleRate)
-            sink.setPauseScale(s.pauseScale)
             pauseScale = s.pauseScale
+            preset = s.prosodyPreset
             publish { it.copy(engine = target) }
+            publishRuntime()
             null
         }
         if (error != null && reportFailure) fail(error)
@@ -622,6 +729,42 @@ class PlaybackEngine(
     private fun engaged(): Boolean = _state.value.status in ACTIVE || _state.value.status == PlaybackStatus.PAUSED
 
     private inline fun publish(transform: (PlaybackState) -> PlaybackState) = _state.update(transform)
+
+    /** Spec v3 A3: the runtime readout, rebuilt from the actor's own state. */
+    private fun publishRuntime() {
+        val k = kind
+        val degraded = _state.value.degraded
+        val reason = when {
+            autoEcoActive -> DowngradeReason.of(autoEcoCause)
+            // Like the chip, the reason follows the ear: lowered audio being heard, not the level synthesis runs at.
+            k == EngineKind.QUALITY && degraded -> DowngradeReason.of(governor.cause())
+            else -> DowngradeReason.NONE
+        }
+        _runtime.value = EffectivePlaybackState(
+            effectiveEngine = k,
+            effectiveNarrationMode = if (k == EngineKind.QUALITY) narration else VoiceCastMode.SINGLE_VOICE,
+            governorLevel = lastLevel,
+            degraded = degraded,
+            downgradeReason = reason,
+            prosodyPreset = preset,
+        )
+    }
+
+    /** Whether the current book is heard in many voices on [kind]; a failed read is reported as one voice. */
+    private suspend fun resolveNarration(): VoiceCastMode {
+        val book = source?.book ?: return VoiceCastMode.SINGLE_VOICE
+        val k = kind ?: return VoiceCastMode.SINGLE_VOICE
+        if (k != EngineKind.QUALITY) return VoiceCastMode.SINGLE_VOICE
+        val voice = params?.takeIf { profile?.kind == k }?.voiceId ?: settings().voiceFor(k, book.language)
+        return try {
+            cast.narration(book, k, voice)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "cannot read the voice cast: ${e.message}")
+            VoiceCastMode.SINGLE_VOICE
+        }
+    }
 
     companion object {
         private const val TAG = "PlaybackEngine"

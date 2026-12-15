@@ -162,6 +162,17 @@ class ResourceGovernor(
     @Synchronized
     fun cause(): Cause? = cause
 
+    /**
+     * Spec v3 A3: whether heat asks for Eco right now (its dwell held), for a new session after Auto-Eco. A runway
+     * episode does not count: it describes the run that starved, and a new session starts from an empty buffer.
+     * Power never asks for more than [Level.MINIMAL]. Reads the clocks; the level itself only moves in [evaluate].
+     */
+    @Synchronized
+    fun blocksQuality(): Boolean {
+        refresh(clock())
+        return thermalLevel() == Level.ECO
+    }
+
     @Synchronized
     fun effectiveRtf(): Double? = runway.effectiveRtf()
 
@@ -254,17 +265,19 @@ class ResourceGovernor(
         _level.value = level
     }
 
-    private fun target(): Pair<Level, Cause?> {
-        val thermalLevel = when (mode) {
-            // Listening tests: even 4 steps is audibly worse (hiss, grain, clipped abbreviations). By default heat alone
-            // never lowers the steps; SEVERE only paces, and the runway rule still acts if throttling makes R > 1.
-            GovernorMode.PREFER_QUALITY -> if (sustained(Thermal.CRITICAL)) Level.ECO else Level.FULL
-            GovernorMode.ADAPTIVE -> when {
-                sustained(Thermal.SEVERE) -> Level.ECO
-                sustained(Thermal.MODERATE) -> Level.REDUCED
-                else -> Level.FULL
-            }
+    private fun thermalLevel(): Level = when (mode) {
+        // Listening tests: even 4 steps is audibly worse (hiss, grain, clipped abbreviations). By default heat alone
+        // never lowers the steps; SEVERE only paces, and the runway rule still acts if throttling makes R > 1.
+        GovernorMode.PREFER_QUALITY -> if (sustained(Thermal.CRITICAL)) Level.ECO else Level.FULL
+        GovernorMode.ADAPTIVE -> when {
+            sustained(Thermal.SEVERE) -> Level.ECO
+            sustained(Thermal.MODERATE) -> Level.REDUCED
+            else -> Level.FULL
         }
+    }
+
+    private fun target(): Pair<Level, Cause?> {
+        val thermalLevel = thermalLevel()
         val s = signals
         val powerLevel = if (mode == GovernorMode.ADAPTIVE && (s.powerSave || (s.batteryPercent < LOW_BATTERY_PERCENT && !s.charging))) {
             Level.MINIMAL

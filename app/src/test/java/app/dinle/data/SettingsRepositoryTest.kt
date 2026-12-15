@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
 import app.dinle.playback.ProfileResolver
 import kotlinx.coroutines.CoroutineScope
@@ -313,9 +314,9 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun voiceCastDefaultsAreMultiVoiceAndSpokenCues() {
+    fun voiceCastDefaultsAreSingleVoiceAndSpokenCues() { // spec v3 §4: fresh installs start on Sona
         val s = withRepository(File(tmp.root, "fresh.preferences_pb")) { it.settings.first() }
-        assertEquals(VoiceCastMode.MULTI_VOICE, s.defaultVoiceCastMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, s.defaultVoiceCastMode)
         assertFalse(s.defaultSkipDramaSpeakerCues)
     }
 
@@ -331,13 +332,68 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun inheritOrAnUnknownStoredModeReadsAsMultiVoice() {
+    fun anExplicitlySavedMultiVoiceDefaultIsKept() { // an existing Persona user is not flipped by the new default
+        val file = File(tmp.root, "persona.preferences_pb")
+        withStore(file) { store -> store.edit { it[stringPreferencesKey("default_voice_cast_mode")] = "MULTI_VOICE" } }
+        assertEquals(VoiceCastMode.MULTI_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        withRepository(file) { repo -> repo.update { it.copy(speed = 1.2f) } } // an unrelated change rewrites every key
+        assertEquals(VoiceCastMode.MULTI_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+    }
+
+    @Test
+    fun inheritOrAnUnknownStoredModeReadsAsTheSingleVoiceDefault() {
         val file = File(tmp.root, "odd.preferences_pb")
         withStore(file) { store -> store.edit { it[stringPreferencesKey("default_voice_cast_mode")] = "INHERIT" } }
-        assertEquals(VoiceCastMode.MULTI_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
         withStore(file) { store -> store.edit { it[stringPreferencesKey("default_voice_cast_mode")] = "CHORUS" } }
-        assertEquals(VoiceCastMode.MULTI_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
         withRepository(file) { repo -> repo.update { it.copy(defaultVoiceCastMode = VoiceCastMode.INHERIT) } }
-        assertEquals(VoiceCastMode.MULTI_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+    }
+
+    // ---- spec v3 §5.2: prosody preset ----
+
+    @Test
+    fun prosodyPresetDefaultsToCalm() { // also what an install from before the key reads
+        val s = withRepository(File(tmp.root, "fresh.preferences_pb")) { it.settings.first() }
+        assertEquals(ProsodyPreset.CALM, s.prosodyPreset)
+    }
+
+    @Test
+    fun everyProsodyPresetSurvivesANewStore() {
+        val file = File(tmp.root, "prosody.preferences_pb")
+        for (preset in listOf(ProsodyPreset.NATURAL, ProsodyPreset.BRISK, ProsodyPreset.CALM)) {
+            withRepository(file) { it.setProsodyPreset(preset) }
+            assertEquals(preset, withRepository(file) { it.settings.first() }.prosodyPreset)
+        }
+    }
+
+    @Test
+    fun prosodyPresetIsStoredByNameUnderItsKey() {
+        val file = File(tmp.root, "prosody.preferences_pb")
+        withRepository(file) { it.setProsodyPreset(ProsodyPreset.BRISK) }
+        assertEquals("BRISK", withStore(file) { store -> store.data.first()[stringPreferencesKey("prosody_preset")] })
+    }
+
+    @Test
+    fun anUnknownOrCorruptProsodyPresetReadsAsCalm() {
+        val file = File(tmp.root, "prosody.preferences_pb")
+        for (stored in listOf("TURBO", "", "calm")) {
+            withStore(file) { store -> store.edit { it[stringPreferencesKey("prosody_preset")] = stored } }
+            assertEquals(stored, ProsodyPreset.CALM, withRepository(file) { it.settings.first() }.prosodyPreset)
+        }
+    }
+
+    @Test
+    fun settingThePresetKeepsPauseScaleAndCastDefault() {
+        val file = File(tmp.root, "prosody.preferences_pb")
+        withRepository(file) { repo ->
+            repo.update { it.copy(pauseScale = 1.5f, defaultVoiceCastMode = VoiceCastMode.MULTI_VOICE) }
+            repo.setProsodyPreset(ProsodyPreset.NATURAL)
+        }
+        val s = withRepository(file) { it.settings.first() }
+        assertEquals(1.5f, s.pauseScale)
+        assertEquals(VoiceCastMode.MULTI_VOICE, s.defaultVoiceCastMode)
+        assertEquals(ProsodyPreset.NATURAL, s.prosodyPreset)
     }
 }

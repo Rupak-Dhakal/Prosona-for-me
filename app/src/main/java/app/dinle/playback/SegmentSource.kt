@@ -1,13 +1,16 @@
 package app.dinle.playback
 
 import app.dinle.core.model.Book
-import app.dinle.core.model.BlockKind
 import app.dinle.core.model.ChapterText
 import app.dinle.core.model.SegmentRef
 import app.dinle.core.model.TextSegment
+import app.dinle.core.prosody.SegmentContext
 
-/** A segment plus what the sink needs to size the gap after it. */
-data class SegmentItem(val ref: SegmentRef, val segment: TextSegment, val endsBlock: Boolean, val isHeading: Boolean)
+/** A segment plus its [context]: what :core's ProsodyPlanner needs to plan the tempo and the pause after it. */
+data class SegmentItem(val ref: SegmentRef, val segment: TextSegment, val context: SegmentContext) {
+    val endsBlock: Boolean get() = context.endsBlock
+    val isHeading: Boolean get() = context.isHeading
+}
 
 /**
  * Book-level view over (chapter, segment) (§3.3). Chapter text comes from [load] (the app passes the LRU-3
@@ -34,13 +37,7 @@ class SegmentSource(val book: Book, private val load: suspend (chapterIndex: Int
     suspend fun item(ref: SegmentRef): SegmentItem? {
         val text = chapter(ref.chapterIndex)
         val segment = text.segments.getOrNull(ref.segmentIndex) ?: return null
-        val next = text.segments.getOrNull(ref.segmentIndex + 1)
-        return SegmentItem(
-            ref = ref,
-            segment = segment,
-            endsBlock = next == null || next.blockIndex != segment.blockIndex,
-            isHeading = text.blocks.getOrNull(segment.blockIndex)?.kind == BlockKind.HEADING,
-        )
+        return SegmentItem(ref, segment, SegmentContext.of(text, ref.segmentIndex))
     }
 
     suspend fun next(ref: SegmentRef): SegmentRef? {

@@ -93,7 +93,7 @@ class VoiceCastViewModelTest {
         val ui = ui()
         assertTrue(ui.analyzing)
         assertEquals(VoiceCastMode.INHERIT, ui.mode)
-        assertEquals(VoiceCastMode.MULTI_VOICE, ui.effectiveMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, ui.effectiveMode) // spec v3: the global default is one voice
         assertFalse(ui.effectiveSkipCues)
         assertEquals(Settings().voiceFor(EngineKind.QUALITY, BookLanguage.TR), ui.narratorVoice)
         vm.analyzeIfNeeded()
@@ -151,6 +151,7 @@ class VoiceCastViewModelTest {
     /** On-device: Eco took over during playback, and Voice cast never said the cast waits for Quality. */
     @Test
     fun theEcoHintShowsWhileEcoReadsAMultiVoiceBook() = runTest {
+        settings.value = Settings().copy(defaultVoiceCastMode = VoiceCastMode.MULTI_VOICE) // no longer the default (spec v3)
         activeEngine.value = EngineKind.ECO
         val inherited = vm.state.first { it.cast != null && it.engine == EngineKind.ECO }
         assertEquals(VoiceCastMode.INHERIT, inherited.mode) // Use default, resolving to Multi-voice
@@ -176,7 +177,7 @@ class VoiceCastViewModelTest {
 
     @Test
     fun theLiveEngineWinsAndTheSavedChoiceStandsInBeforePlayback() = runTest {
-        settings.value = Settings().copy(engine = EngineKind.ECO)
+        settings.value = Settings().copy(engine = EngineKind.ECO, defaultVoiceCastMode = VoiceCastMode.MULTI_VOICE)
         assertTrue(vm.state.first { it.cast != null && it.engine == EngineKind.ECO }.showsEcoHint) // nothing played yet
         activeEngine.value = EngineKind.QUALITY // playback is on Quality, whatever was saved
         assertFalse(vm.state.first { it.engine == EngineKind.QUALITY }.showsEcoHint)

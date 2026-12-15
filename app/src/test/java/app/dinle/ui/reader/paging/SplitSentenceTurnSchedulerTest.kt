@@ -217,4 +217,39 @@ class SplitSentenceTurnSchedulerTest {
         s.recordSentence(chars = 40, audibleMs = done!!.audibleMs, speed = done.speed)
         assertEquals(16.5f, s.charsPerSecond(1f), delta)
     }
+
+    // ---- spec v3: the planned trailing pause is not reading time ----
+
+    @Test fun aParagraphPauseDoesNotSlowTheCalibratedRate() {
+        val s = SplitSentenceTurnScheduler()
+        // 200 chars of speech in 10 s (20 cps), then CALM's 820 ms paragraph pause before the next sentence starts.
+        s.recordSentence(chars = 200, audibleMs = 10_820, speed = 1f, trailingPauseMs = 820)
+        assertEquals(16.5f, s.charsPerSecond(1f), delta) // as for 20 cps; with the pause counted it would be 15.95
+    }
+
+    @Test fun aSectionPauseDoesNotSlowTheCalibratedRate() {
+        val s = SplitSentenceTurnScheduler()
+        s.recordSentence(chars = 200, audibleMs = 11_050, speed = 1f, trailingPauseMs = 1_050)
+        assertEquals(16.5f, s.charsPerSecond(1f), delta)
+        val counted = SplitSentenceTurnScheduler()
+        counted.recordSentence(chars = 200, audibleMs = 11_050, speed = 1f) // the pause counted as speech
+        assertTrue(counted.charsPerSecond(1f) < 16f)
+    }
+
+    @Test fun thePauseIsRemovedAtTheSpeedItWasPlannedFor() {
+        val s = SplitSentenceTurnScheduler()
+        // At 2x: 200 chars in 5 s of speech (40 cps = 20 at 1x) and a 410 ms paragraph pause (820 / 2).
+        s.recordSentence(chars = 200, audibleMs = 5_410, speed = 2f, trailingPauseMs = 410)
+        assertEquals(16.5f, s.charsPerSecond(1f), delta)
+    }
+
+    @Test fun aPauseLongerThanTheMeasuredTimeLeavesNoSample() {
+        val s = SplitSentenceTurnScheduler()
+        s.recordSentence(chars = 200, audibleMs = 1_000, speed = 1f, trailingPauseMs = 1_050) // a clipped measurement
+        s.recordSentence(chars = 200, audibleMs = 1_200, speed = 1f, trailingPauseMs = 820) // 380 ms of speech: too short
+        assertEquals(15f, s.charsPerSecond(1f), delta)
+        // A negative pause counts as none: the whole 1,000 ms is speech (200 cps, folded in and clamped to 40).
+        s.recordSentence(chars = 200, audibleMs = 1_000, speed = 1f, trailingPauseMs = -50)
+        assertEquals(40f, s.charsPerSecond(1f), delta)
+    }
 }

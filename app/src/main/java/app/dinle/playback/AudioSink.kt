@@ -22,8 +22,6 @@ interface AudioSink {
     /** Takes effect for the next chunk; recreates the output if the rate differs. */
     fun reconfigure(sampleRate: Int)
 
-    fun setPauseScale(scale: Float)
-
     /** Output gain 0..1 (the sleep timer's fade); kept across a recreated output. */
     fun setVolume(volume: Float)
 

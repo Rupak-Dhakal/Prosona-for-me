@@ -249,7 +249,13 @@ class AppContainer(context: Context) {
             // v1.2 spec §2.2: the book's pronunciation rules, read right before each sentence is synthesized.
             speechPrep = speechPrep,
             cast = castPlanner,
-        )
+        ).also { e ->
+            // Spec v3 §6: a preset or pause-scale change is heard from the current sentence, without a reload.
+            appScope.launch {
+                settingsRepository.settings.map { it.prosodyPreset to it.pauseScale }.distinctUntilChanged()
+                    .collect { (preset, pauseScale) -> e.setProsody(preset, pauseScale) }
+            }
+        }
     }
 
     private companion object {

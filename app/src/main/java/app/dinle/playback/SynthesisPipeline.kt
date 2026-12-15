@@ -1,6 +1,8 @@
 package app.dinle.playback
 
 import app.dinle.core.model.SegmentRef
+import app.dinle.core.prosody.ProsodyPlanner
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.EngineProfile
 import app.dinle.core.tts.PlaybackError
@@ -74,10 +76,12 @@ class SynthesisPipeline(
         val from: SegmentRef,
         val source: SegmentSource,
         val profile: EngineProfile,
+        /** The user's params: [SynthesisParams.speed] is the user's speed, before the planner calibrates it. */
         val params: SynthesisParams,
         val sampleRate: Int,
-        /** The pause scale the sink was given; the governor counts the sink's gaps as buffer the segment added. */
+        /** Spec v3: applied once, by the planner (trailing pauses), and to a multi-voice sentence's inner pauses. */
         val pauseScale: Float = 1f,
+        val preset: ProsodyPreset = ProsodyPreset.DEFAULT,
     )
 
     /** Real-time factor of recent segments (synthesis time / audio time), smoothed; diagnostics only. */
@@ -131,21 +135,25 @@ class SynthesisPipeline(
                 applied = level
                 onEvent(ProducerEvent.Applied(run.epoch, level, ref))
             }
-            val params = ResourceGovernor.paramsFor(kind, run.params, level)
             val item = run.source.item(ref) ?: break
+            // Spec v3 §6: tempo and trailing pause are planned here, once per segment. The engine is given
+            // plan.ttsSpeed as is and the sink plays plan.trailingPauseMs as is: nothing downstream scales either.
+            val plan = ProsodyPlanner.plan(item.context, run.source.book.language, run.preset, run.params.speed, run.pauseScale)
+            val params = ResourceGovernor.paramsFor(kind, run.params.copy(speed = plan.ttsSpeed), level)
             // v1.5.0 spec §3.3: QUALITY only (ECO reads in one voice); a null plan is the unchanged v1.4 path below.
             val voicing: List<SpeechSpan>? = if (kind == EngineKind.QUALITY) {
                 cast.plan(CastRequest(run.source.book, run.source.chapter(ref.chapterIndex), ref, item.segment, kind, params.voiceId))
             } else {
                 null
             }
+            // The params hold the planned tempo, so a preset change never replays audio made at another speed.
             // A multi-voice buffer holds its inner pauses, so the pause scale is part of what it was made with.
             val key = PcmKey(profile, params, voicing, if (voicing.isNullOrEmpty()) 1f else run.pauseScale)
             var synthMs = -1L // stays -1 for ring hits and blank text: no sample, no rest
             val pcm = if (voicing == null) {
                 val text = speech.speakText(run.source.book, run.source.chapter(ref.chapterIndex), item.segment)
                 if (text.isBlank()) {
-                    ShortArray(0) // nothing to say (a lone symbol): keep the highlight step and the gap
+                    ShortArray(0) // nothing to say (a lone symbol): keep the highlight step and the pause
                 } else {
                     ring.take(ref, key) ?: run {
                         // Load before the clock starts: a multi-second load timed as synthesis would look like starvation.
@@ -179,12 +187,14 @@ class SynthesisPipeline(
             // A late result of a superseded run must never reach the sink (it also drops stale epochs itself).
             if (!isCurrent(run.epoch)) return
             ring.put(ref, key, pcm)
-            sink.enqueue(PcmChunk(run.epoch, ref, item.segment.start, pcm, item.endsBlock, item.isHeading))
+            // The ring holds speech only; the planned pause travels with the chunk and is re-planned on a replay.
+            val chunk = PcmChunk(run.epoch, ref, item.segment.start, pcm, gapMs = plan.trailingPauseMs)
+            sink.enqueue(chunk)
             val audioMs = pcm.size * 1000L / run.sampleRate
             if (synthMs >= 0 && audioMs > 0) {
                 recordRtf(synthMs, audioMs)
                 val bufferedAfter = sink.bufferedMs
-                val added = audioMs + GapPolicy.gapMs(item.endsBlock, item.isHeading, run.pauseScale)
+                val added = audioMs + chunk.gapMs // the planned pause the sink will play: buffer this segment added
                 governor.onSegment(
                     ResourceGovernor.Sample(kind, params.numSteps, synthMs, added, bufferedAfter, firstOfRun = timed++ == 0),
                 )
