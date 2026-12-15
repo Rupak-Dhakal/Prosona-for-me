@@ -5,6 +5,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Release signing is driven only by the GitHub release workflow's four RELEASE_* env vars. With any of them unset or
+// blank (F-Droid, local builds) the release stays unsigned and Gradle writes app-release-unsigned.apk exactly as before.
+val releaseSigningEnv: Map<String, String> =
+    listOf("RELEASE_KEYSTORE_FILE", "RELEASE_KEYSTORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD")
+        .associateWith { System.getenv(it).orEmpty() }
+val signRelease: Boolean = releaseSigningEnv.values.all { it.isNotBlank() }
+
 android {
     namespace = "app.dinle"
     // PLAN A13 says 36; the pinned (latest stable) AndroidX/Compose AARs require compiling against 37.1.
@@ -25,6 +32,17 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
+    signingConfigs {
+        if (signRelease) {
+            create("release") {
+                storeFile = file(releaseSigningEnv.getValue("RELEASE_KEYSTORE_FILE"))
+                storePassword = releaseSigningEnv.getValue("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigningEnv.getValue("RELEASE_KEY_ALIAS")
+                keyPassword = releaseSigningEnv.getValue("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Installs as app.prosona.debug next to the release / F-Droid app.prosona: a separate package, so the two
@@ -38,6 +56,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (signRelease) signingConfig = signingConfigs.getByName("release")
         }
     }
 
