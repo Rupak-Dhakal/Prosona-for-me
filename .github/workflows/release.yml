@@ -145,17 +145,50 @@ jobs:
           echo "Using build-tools $(basename "$bt")"
           keystore="$RUNNER_TEMP/release.jks"
           out_dir=app/build/outputs/apk/release
-          apk_name="Prosona-${RELEASE_TAG}.apk"
-          final="$RUNNER_TEMP/$apk_name"
-
           if [ -f "$out_dir/app-release.apk" ]; then
+            built="$out_dir/app-release.apk"
+          else
+            built="$out_dir/app-release-unsigned.apk"
+          fi
+          if [ ! -f "$built" ]; then
+            echo "::error::No release APK in ${out_dir}."
+            exit 1
+          fi
+
+          # Name and describe the APK from what it really contains: release builds ship arm64-v8a only
+          # (defaultConfig abiFilters, no splits), so the file is Prosona-<tag>-arm64-v8a.apk.
+          "$bt/aapt2" dump badging "$built" > "$RUNNER_TEMP/badging.txt"
+          read -r -a abis <<< "$(sed -n 's/^native-code: //p' "$RUNNER_TEMP/badging.txt" | tr -d "'")"
+          min_sdk="$(sed -n "s/^minSdkVersion:'\([0-9]*\)'.*/\1/p" "$RUNNER_TEMP/badging.txt")"
+          case "$min_sdk" in
+            24) min_android=7.0 ;; 25) min_android=7.1 ;; 26) min_android=8.0 ;; 27) min_android=8.1 ;;
+            28) min_android=9 ;; 29) min_android=10 ;; 30) min_android=11 ;; 31) min_android=12 ;;
+            32) min_android=12L ;; 33) min_android=13 ;; 34) min_android=14 ;; 35) min_android=15 ;;
+            36) min_android=16 ;;
+            *) echo "::error::Unexpected minSdkVersion '${min_sdk}' in the release APK."; exit 1 ;;
+          esac
+          if [ "${#abis[@]}" -eq 1 ]; then
+            apk_name="Prosona-${RELEASE_TAG}-${abis[0]}.apk"
+          else
+            apk_name="Prosona-${RELEASE_TAG}.apk"
+          fi
+          abi_label="universal"
+          if [ "${#abis[@]}" -gt 0 ]; then
+            # shellcheck disable=SC2016 # backticks are Markdown code spans for the release notes
+            abi_label="$(printf '`%s`, ' "${abis[@]}")"
+            abi_label="${abi_label%, }"
+          fi
+          final="$RUNNER_TEMP/$apk_name"
+          echo "APK: ${apk_name} (ABIs: ${abis[*]:-none}, minSdk ${min_sdk} = Android ${min_android}+)"
+
+          if [ "$built" = "$out_dir/app-release.apk" ]; then
             # The tag's build.gradle.kts carries the env-gated signing config, so Gradle already signed it.
             echo "Gradle signed the APK."
             cp "$out_dir/app-release.apk" "$final"
-          elif [ -f "$out_dir/app-release-unsigned.apk" ]; then
+          else
             # Tags cut before conditional signing (e.g. v1.6.2) build unsigned: sign them here with the same key.
             echo "Signing the unsigned APK with apksigner."
-            unsigned="$out_dir/app-release-unsigned.apk"
+            unsigned="$built"
             if ! "$bt/zipalign" -c -P 16 4 "$unsigned"; then
               "$bt/zipalign" -f -P 16 4 "$unsigned" "$RUNNER_TEMP/aligned-unsigned.apk"
               unsigned="$RUNNER_TEMP/aligned-unsigned.apk"
@@ -168,9 +201,6 @@ jobs:
               --out "$final" \
               "$unsigned"
             rm -f "$RUNNER_TEMP/aligned-unsigned.apk"
-          else
-            echo "::error::No release APK in ${out_dir}."
-            exit 1
           fi
 
           "$bt/zipalign" -c -P 16 4 "$final"
@@ -184,31 +214,99 @@ jobs:
             echo "::error::${apk_name} is not signed by the release key alone."
             exit 1
           fi
+          # The release notes promise no network and no broad storage access: hold the APK to it.
+          "$bt/aapt2" dump permissions "$final" | tee "$RUNNER_TEMP/permissions.txt"
+          if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_[A-Z_]+)'" \
+            "$RUNNER_TEMP/permissions.txt"; then
+            echo "::error::${apk_name} requests a network or broad storage permission."
+            exit 1
+          fi
           (cd "$RUNNER_TEMP" && sha256sum "$apk_name" > "$apk_name.sha256")
           cat "$RUNNER_TEMP/$apk_name.sha256"
+          {
+            echo "APK_NAME=${apk_name}"
+            echo "APK_ABI_LABEL=${abi_label}"
+            echo "APK_MIN_ANDROID=${min_android}"
+            echo "APK_SHA256=$(cut -d' ' -f1 "$RUNNER_TEMP/$apk_name.sha256")"
+          } >> "$GITHUB_ENV"
 
       - name: Write release notes
         run: |
-          en="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
-          tr="fastlane/metadata/android/tr-TR/changelogs/${VERSION_CODE}.txt"
-          if [ ! -f "$en" ]; then
-            echo "::error::Missing changelog ${en}."
-            exit 1
+          # Title and body come from docs/releases/<tag>.md (see docs/releases/_TEMPLATE.md): first from the tag,
+          # else from origin/main, for a tag cut before its notes were written (e.g. v1.6.2). The checkout already
+          # holds full history, so a plain fetch refreshes origin/main; --depth=1 would make the clone shallow.
+          doc_path="docs/releases/${RELEASE_TAG}.md"
+          doc="$RUNNER_TEMP/release-doc.md"
+          body="$RUNNER_TEMP/release-body.md"
+          rm -f "$doc"
+          if [ -f "$doc_path" ]; then
+            tr -d '\r' < "$doc_path" > "$doc"
+            echo "Release notes: ${doc_path} at ${RELEASE_TAG}"
+          elif git fetch --no-tags --quiet origin +refs/heads/main:refs/remotes/origin/main \
+            && git cat-file -e "origin/main:${doc_path}" 2>/dev/null; then
+            git show "origin/main:${doc_path}" | tr -d '\r' > "$doc"
+            echo "Release notes: ${doc_path} on origin/main"
           fi
-          {
-            cat "$en"
-            if [ -f "$tr" ]; then
-              printf '\n**Türkçe**\n\n'
-              cat "$tr"
+
+          if [ -f "$doc" ]; then
+            title_line="$(grep -n -m1 '^# ' "$doc" | cut -d: -f1 || true)"
+            if [ -z "$title_line" ]; then
+              echo "::error::${doc_path} has no '# ' title line."
+              exit 1
             fi
-            printf '\n---\n\n'
-            echo "This APK is signed with the GitHub release key, which differs from the F-Droid build's key, so" \
-              "Android will not update one over the other. To switch, export a .prosona.json backup (or a" \
-              ".prosona.zip to carry book files) in Settings → Backup and restore, uninstall, install the" \
-              "other build and import the backup."
-            echo
-            echo "Check the download with \`sha256sum -c Prosona-${RELEASE_TAG}.apk.sha256\`."
+            title="$(sed -n "${title_line}s/^# *//p" "$doc" | sed 's/[[:space:]]*$//')"
+            if [ "$title" != "$RELEASE_TAG" ] && [ "${title#"$RELEASE_TAG" }" = "$title" ]; then
+              echo "::error::The title in ${doc_path} must start with ${RELEASE_TAG}."
+              exit 1
+            fi
+            # Body: every other line, minus HTML comments (template guidance) and leading blank lines.
+            awk -v skip="$title_line" '
+              NR == skip { next }
+              /<!--/ { in_comment = 1 }
+              !in_comment { print }
+              /-->/ { in_comment = 0 }
+            ' "$doc" | sed '/[^[:space:]]/,$!d' > "$body"
+            if ! grep -q '[^[:space:]]' "$body"; then
+              echo "::error::${doc_path} has a title but no release notes."
+              exit 1
+            fi
+            if printf '%s\n' "$title" | cat - "$body" | grep -qE 'vX\.Y\.Z|<Short Theme>|<Feature Area>|<Highlight>|<Özellik Alanı>|<Öne Çıkan>'; then
+              echo "::error::${doc_path} still holds _TEMPLATE.md placeholders."
+              exit 1
+            fi
+          else
+            en="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
+            tr="fastlane/metadata/android/tr-TR/changelogs/${VERSION_CODE}.txt"
+            if [ ! -f "$en" ]; then
+              echo "::error::Neither ${doc_path} nor ${en} exists."
+              exit 1
+            fi
+            echo "::warning::No ${doc_path} on the tag or origin/main; using the fastlane changelogs."
+            title="${RELEASE_TAG} — Prosona"
+            {
+              printf '### What'"'"'s New in %s\n\n' "$RELEASE_TAG"
+              cat "$en"
+              if [ -f "$tr" ]; then
+                printf '\n---\n\n### %s Yenilikleri\n\n' "$RELEASE_TAG"
+                cat "$tr"
+              fi
+            } > "$body"
+          fi
+
+          # shellcheck disable=SC2016 # backticks below are Markdown code spans
+          {
+            cat "$body"
+            printf '\n---\n\n#### Privacy & Build Verification\n'
+            printf '* **F-Droid Ready:** Pure-Java `PdfBox-Android` (Apache-2.0), zero additional native `.so` libraries, zero `INTERNET` or broad storage permissions, and 16 KB page alignment verified.\n'
+            printf '* **APK:** `%s` (%s, Android %s+, 16 KB aligned)\n' "$APK_NAME" "$APK_ABI_LABEL" "$APK_MIN_ANDROID"
+            printf '* **SHA-256:** `%s` (also attached as `%s.sha256`; check with `sha256sum -c %s.sha256`)\n' \
+              "$APK_SHA256" "$APK_NAME" "$APK_NAME"
+            printf '* **Signing:** GitHub and F-Droid builds are signed with different keys, so neither installs as an update over the other. To switch, export a `.prosona.json` or `.prosona.zip` backup, uninstall, install the other build and import the backup.\n'
+            printf '* **İmza:** GitHub ve F-Droid sürümleri farklı anahtarlarla imzalanır; biri diğerinin üzerine güncelleme olarak kurulamaz. Geçiş için `.prosona.json` ya da `.prosona.zip` yedeğini dışa aktarın, uygulamayı kaldırın, diğer sürümü kurun ve yedeği içe aktarın.\n'
           } > "$RUNNER_TEMP/release-notes.md"
+
+          echo "RELEASE_TITLE=${title}" >> "$GITHUB_ENV"
+          echo "Title: ${title}"
           cat "$RUNNER_TEMP/release-notes.md"
 
       - name: Publish GitHub release
@@ -222,10 +320,10 @@ jobs:
           fi
           gh release create "$RELEASE_TAG" \
             --verify-tag \
-            --title "Prosona ${RELEASE_TAG}" \
+            --title "$RELEASE_TITLE" \
             --notes-file "$RUNNER_TEMP/release-notes.md" \
-            "$RUNNER_TEMP/Prosona-${RELEASE_TAG}.apk" \
-            "$RUNNER_TEMP/Prosona-${RELEASE_TAG}.apk.sha256"
+            "$RUNNER_TEMP/$APK_NAME" \
+            "$RUNNER_TEMP/$APK_NAME.sha256"
 
       - name: Remove keystore
         if: always()
