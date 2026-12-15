@@ -1,22 +1,45 @@
 name: Prosona Release
 
-# Publishes a signed APK as a GitHub Release for a v* tag: on tag push, or by hand for a tag that already exists
-# (a tag cut before this workflow, such as v1.6.2). F-Droid builds from source without any of this and stays unsigned.
+# Publishes the signed APK of a v* release as a GitHub Release. Two modes, chosen by the preflight job:
+#   * existing tag: a pushed v* tag, or a dispatch whose version is already tagged (recovery, or a tag cut before this
+#     workflow such as v1.6.2). The tag is checked out and verified, built, signed and published; git is not changed.
+#   * one-click (workflow_dispatch from main, version not tagged yet): bump versionCode/versionName, write the fastlane
+#     changelogs (and docs/releases/<tag>.md when missing) with scripts/release_prep.py, commit and tag locally, run the
+#     QA gate and build, sign and verify the APK, and only then push main and the tag together (atomic) and publish.
+# Pushing with RELEASE_PUSH_TOKEN (a PAT) starts a tag-push run of this workflow; it waits in the concurrency group and
+# skips itself once it sees the release. F-Droid builds from source without any of this and stays unsigned.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'Existing git tag to release, e.g. v1.6.2'
+      version:
+        description: 'Version to release, e.g. 1.7.0 or v1.7.0 (an existing tag is published as it is)'
         required: true
+        type: string
+      theme:
+        description: 'Optional title theme, e.g. "Listen, Sync & Read" (title: vX.Y.Z — Prosona: <theme>)'
+        required: false
+        default: ''
+        type: string
+      notes_en:
+        description: 'Optional English highlights (Markdown; \n for a new line). Blank: docs/releases/<tag>.md or commits'
+        required: false
+        default: ''
+        type: string
+      notes_tr:
+        description: 'Optional Turkish highlights (Markdown; \n for a new line). Blank: falls back to notes_en'
+        required: false
+        default: ''
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
+# One release at a time, whatever started it: a dispatch, or the tag push it causes, never races another for the next
+# versionCode or for the GitHub Release. Queued runs wait; none is cancelled mid-way.
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  group: prosona-release
   cancel-in-progress: false
 
 defaults:
@@ -24,50 +47,168 @@ defaults:
     shell: bash
 
 jobs:
-  release:
+  preflight:
+    name: Resolve version and mode
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      # The tag reaches the shell only through this variable, never as ${{ }} inside run: (script injection).
-      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.resolve.outputs.skip }}
+      mode: ${{ steps.resolve.outputs.mode }}
+      version_name: ${{ steps.resolve.outputs.version_name }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+      checkout_ref: ${{ steps.resolve.outputs.checkout_ref }}
     steps:
-      - name: Validate release tag
-        run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            # The raw value is not echoed: a crafted input could smuggle workflow commands into the log.
-            echo "::error::The tag is not a release tag (expected vMAJOR.MINOR.PATCH[-suffix], e.g. v1.6.2)."
-            exit 1
-          fi
-
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
-          fetch-depth: 0
-          fetch-tags: true
-          # The QA gate and Gradle run the tag's code; keep the write token out of .git/config.
-          persist-credentials: false
-
-      - name: Verify the tag exists and is checked out
-        run: |
-          tag_commit="$(git rev-parse --verify --quiet "refs/tags/${RELEASE_TAG}^{commit}")" || {
-            echo "::error::Git tag refs/tags/${RELEASE_TAG} does not exist."
-            exit 1
-          }
-          if [ "$(git rev-parse HEAD)" != "$tag_commit" ]; then
-            echo "::error::HEAD $(git rev-parse HEAD) is not ${RELEASE_TAG} (${tag_commit})."
-            exit 1
-          fi
-          echo "Releasing ${RELEASE_TAG} at ${tag_commit}"
-
-      - name: Refuse an existing release
+      - name: Resolve version, tag and mode
+        id: resolve
         env:
+          # Inputs reach the shell only through these variables, never as ${{ }} inside run: (script injection).
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          GIT_REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "::error::A GitHub release for ${RELEASE_TAG} already exists. Delete it first to publish again."
-            exit 1
+          fail() { echo "::error::$1"; exit 1; }
+          # HTTP status of a REST GET ("000" when nothing answered), so "not found" is never mistaken for an outage.
+          api_status() {
+            local status
+            status="$(gh api --include "$1" 2>/dev/null | sed -nE '1s#^HTTP/[0-9.]+ ([0-9]{3}).*#\1#p' || true)"
+            printf '%s' "${status:-000}"
+          }
+
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            version="${INPUT_VERSION#"${INPUT_VERSION%%[![:space:]]*}"}"
+            version="${version%"${version##*[![:space:]]}"}"
+            version="${version#[vV]}"
+            if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              # The raw value is not echoed: a crafted input could smuggle workflow commands into the log.
+              fail "version must be MAJOR.MINOR.PATCH, e.g. 1.7.0 or v1.7.0."
+            fi
+            tag="v${version}"
+          elif [ "$EVENT_NAME" = push ]; then
+            tag="$REF_NAME"
+            if [[ "$GIT_REF" != refs/tags/* || ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+              fail "The tag is not a release tag (expected vMAJOR.MINOR.PATCH[-suffix], e.g. v1.6.2)."
+            fi
+            version="${tag#v}"
+          else
+            fail "Unsupported event ${EVENT_NAME}."
           fi
+
+          skip=false
+          mode=''
+          checkout_ref=''
+          release_status="$(api_status "repos/${GH_REPO}/releases/tags/${tag}")"
+          case "$release_status" in
+            200)
+              if [ "$EVENT_NAME" = push ]; then
+                echo "::notice::Release ${tag} already exists (published by one-click dispatch); skipping duplicate tag run."
+                skip=true
+              else
+                fail "A GitHub release for ${tag} already exists; refusing to overwrite it. Release a new version, or delete that release first to publish ${tag} again."
+              fi
+              ;;
+            404) ;;
+            *) fail "Could not check whether a ${tag} release exists (HTTP ${release_status})." ;;
+          esac
+
+          if [ "$skip" = false ]; then
+            tag_status="$(api_status "repos/${GH_REPO}/git/ref/tags/${tag}")"
+            case "$tag_status" in
+              200)
+                mode=existing-tag
+                checkout_ref="refs/tags/${tag}"
+                ;;
+              404)
+                [ "$EVENT_NAME" = workflow_dispatch ] || fail "refs/tags/${tag} does not exist."
+                if [ "$GIT_REF" != refs/heads/main ]; then
+                  fail "${tag} is not tagged yet, so this is a new release: run the workflow from main, not ${GIT_REF}."
+                fi
+                mode=new-release
+                checkout_ref=refs/heads/main
+                ;;
+              *) fail "Could not check whether tag ${tag} exists (HTTP ${tag_status})." ;;
+            esac
+            echo "Releasing ${tag} (versionName ${version}) in ${mode} mode from ${checkout_ref}"
+          fi
+
+          {
+            echo "skip=${skip}"
+            echo "mode=${mode}"
+            echo "version_name=${version}"
+            echo "release_tag=${tag}"
+            echo "checkout_ref=${checkout_ref}"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$skip" = true ]; then
+            echo "Release ${tag} already exists; this duplicate tag-push run was skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Releasing **${tag}** in **${mode}** mode." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  release:
+    name: Build, sign and publish
+    needs: preflight
+    if: needs.preflight.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      RELEASE_MODE: ${{ needs.preflight.outputs.mode }}
+      RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
+      VERSION_NAME: ${{ needs.preflight.outputs.version_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.checkout_ref }}
+          fetch-depth: 0
+          fetch-tags: true
+          # The QA gate and Gradle run the checked-out code; keep every write token out of .git/config.
+          persist-credentials: false
+
+      - name: Load the release helper of this workflow's commit
+        run: |
+          # An existing tag such as v1.6.2 predates scripts/release_prep.py: always use the copy that matches this
+          # workflow file, never the one in the checked-out release tree.
+          mkdir -p "$RUNNER_TEMP/release-tools"
+          git show "${GITHUB_SHA}:scripts/release_prep.py" > "$RUNNER_TEMP/release-tools/release_prep.py"
+          echo "RELEASE_PREP=$RUNNER_TEMP/release-tools/release_prep.py" >> "$GITHUB_ENV"
+
+      - name: Verify the checkout
+        run: |
+          case "$RELEASE_MODE" in
+            existing-tag)
+              tag_commit="$(git rev-parse --verify --quiet "refs/tags/${RELEASE_TAG}^{commit}")" || {
+                echo "::error::Git tag refs/tags/${RELEASE_TAG} does not exist."
+                exit 1
+              }
+              if [ "$(git rev-parse HEAD)" != "$tag_commit" ]; then
+                echo "::error::HEAD $(git rev-parse HEAD) is not ${RELEASE_TAG} (${tag_commit})."
+                exit 1
+              fi
+              echo "Releasing existing tag ${RELEASE_TAG} at ${tag_commit}; git history is left as it is."
+              ;;
+            new-release)
+              if git rev-parse --verify --quiet "refs/tags/${RELEASE_TAG}" > /dev/null; then
+                echo "::error::Tag ${RELEASE_TAG} appeared after the preflight check. Run the workflow again with version ${RELEASE_TAG} to publish that tag as it is."
+                exit 1
+              fi
+              main_commit="$(git rev-parse --verify --quiet refs/remotes/origin/main)" || {
+                echo "::error::origin/main is missing from the checkout."
+                exit 1
+              }
+              if [ "$(git rev-parse HEAD)" != "$main_commit" ]; then
+                echo "::error::HEAD $(git rev-parse HEAD) is not origin/main (${main_commit})."
+                exit 1
+              fi
+              echo "Preparing ${RELEASE_TAG} on main at ${main_commit}"
+              ;;
+            *)
+              echo "::error::Unknown release mode '${RELEASE_MODE}'."
+              exit 1
+              ;;
+          esac
 
       - name: Check signing secrets
         env:
@@ -84,6 +225,75 @@ jobs:
             echo "::error::Missing repository secrets: ${missing[*]}"
             exit 1
           fi
+
+      - name: Check push access to main
+        if: env.RELEASE_MODE == 'new-release'
+        env:
+          RELEASE_PUSH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN }}
+          PUSH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN || github.token }}
+        run: |
+          if [ -z "$RELEASE_PUSH_TOKEN" ]; then
+            echo "::warning::RELEASE_PUSH_TOKEN is not set, so the release commit and tag will be pushed with the workflow token. A ruleset on main that requires pull requests rejects that push; add the fine-grained PAT (Contents: Read and write, owner allowed to bypass the main ruleset) as the RELEASE_PUSH_TOKEN repository secret."
+          fi
+          # The token travels as an HTTP header in the environment of this one git command: never in .git/config or
+          # the remote URL. Hooks are off, so nothing the build could have left in .git runs with it.
+          auth="$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
+          echo "::add-mask::${auth}"
+          # A dry run still authenticates against the receive-pack endpoint: a missing, expired or read-only token
+          # fails here, before the build, instead of after it. (Ruleset bypass can only be seen on the real push.)
+          if ! GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2 \
+            GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}" \
+            GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null \
+            git push --dry-run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/main; then
+            echo "::error::The push token cannot write to ${GITHUB_REPOSITORY}: RELEASE_PUSH_TOKEN may be missing, expired or without Contents: Read and write. Nothing was changed."
+            exit 1
+          fi
+
+      - name: Bump the version and write changelogs
+        id: prepare
+        if: env.RELEASE_MODE == 'new-release'
+        env:
+          THEME: ${{ inputs.theme }}
+          NOTES_EN: ${{ inputs.notes_en }}
+          NOTES_TR: ${{ inputs.notes_tr }}
+        run: python3 "$RELEASE_PREP" prepare
+
+      - name: Commit and tag the release locally
+        if: env.RELEASE_MODE == 'new-release'
+        env:
+          NEXT_VERSION_CODE: ${{ steps.prepare.outputs.next_version_code }}
+          PREVIOUS_VERSION_CODE: ${{ steps.prepare.outputs.previous_version_code }}
+          PREVIOUS_VERSION_NAME: ${{ steps.prepare.outputs.previous_version_name }}
+          DOC_CREATED: ${{ steps.prepare.outputs.doc_created }}
+        run: |
+          if [[ ! "$NEXT_VERSION_CODE" =~ ^[0-9]+$ ]]; then
+            echo "::error::The prepare step did not report the new versionCode."
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          files=(
+            app/build.gradle.kts
+            "fastlane/metadata/android/en-US/changelogs/${NEXT_VERSION_CODE}.txt"
+            "fastlane/metadata/android/tr-TR/changelogs/${NEXT_VERSION_CODE}.txt"
+          )
+          if [ "$DOC_CREATED" = true ]; then
+            files+=("docs/releases/${RELEASE_TAG}.md")
+          fi
+          git add -- "${files[@]}"
+          # Only the release files may change: anything else would ship in the tag without review.
+          if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+            echo "::error::Preparing the release changed files it should not have:"
+            git status --short
+            exit 1
+          fi
+          git commit --quiet \
+            -m "chore(release): prepare ${RELEASE_TAG}" \
+            -m "versionCode ${PREVIOUS_VERSION_CODE} -> ${NEXT_VERSION_CODE}, versionName ${PREVIOUS_VERSION_NAME} -> ${VERSION_NAME}." \
+            -m "Made by the one-click release workflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          git tag -a "$RELEASE_TAG" -m "Prosona ${RELEASE_TAG}"
+          echo "RELEASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git show --stat --format='%H%n%B' HEAD
 
       - name: Check versionName matches the tag
         run: |
@@ -231,99 +441,64 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Write release notes
+        env:
+          THEME: ${{ inputs.theme }}
+        # Title and body from docs/releases/<tag>.md (the tag's tree, else origin/main for a tag cut before its notes),
+        # else the fastlane changelogs; then the Privacy & Build Verification footer. A theme input renames the title.
+        # Writes $RUNNER_TEMP/release-title.txt and release-notes.md.
+        run: python3 "$RELEASE_PREP" notes
+
+      - name: Push the release commit and tag
+        if: env.RELEASE_MODE == 'new-release'
+        env:
+          PUSH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN || github.token }}
         run: |
-          # Title and body come from docs/releases/<tag>.md (see docs/releases/_TEMPLATE.md): first from the tag,
-          # else from origin/main, for a tag cut before its notes were written (e.g. v1.6.2). The checkout already
-          # holds full history, so a plain fetch refreshes origin/main; --depth=1 would make the clone shallow.
-          doc_path="docs/releases/${RELEASE_TAG}.md"
-          doc="$RUNNER_TEMP/release-doc.md"
-          body="$RUNNER_TEMP/release-body.md"
-          rm -f "$doc"
-          if [ -f "$doc_path" ]; then
-            tr -d '\r' < "$doc_path" > "$doc"
-            echo "Release notes: ${doc_path} at ${RELEASE_TAG}"
-          elif git fetch --no-tags --quiet origin +refs/heads/main:refs/remotes/origin/main \
-            && git cat-file -e "origin/main:${doc_path}" 2>/dev/null; then
-            git show "origin/main:${doc_path}" | tr -d '\r' > "$doc"
-            echo "Release notes: ${doc_path} on origin/main"
+          # The APK was built and verified from exactly this commit: refuse to push anything else.
+          if [ -z "${RELEASE_SHA:-}" ] \
+            || [ "$(git rev-parse HEAD)" != "$RELEASE_SHA" ] \
+            || [ "$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")" != "$RELEASE_SHA" ] \
+            || ! git diff --quiet HEAD; then
+            echo "::error::The checkout no longer matches the verified release commit; nothing was pushed."
+            git status --short
+            exit 1
           fi
-
-          if [ -f "$doc" ]; then
-            title_line="$(grep -n -m1 '^# ' "$doc" | cut -d: -f1 || true)"
-            if [ -z "$title_line" ]; then
-              echo "::error::${doc_path} has no '# ' title line."
-              exit 1
-            fi
-            title="$(sed -n "${title_line}s/^# *//p" "$doc" | sed 's/[[:space:]]*$//')"
-            if [ "$title" != "$RELEASE_TAG" ] && [ "${title#"$RELEASE_TAG" }" = "$title" ]; then
-              echo "::error::The title in ${doc_path} must start with ${RELEASE_TAG}."
-              exit 1
-            fi
-            # Body: every other line, minus HTML comments (template guidance) and leading blank lines.
-            awk -v skip="$title_line" '
-              NR == skip { next }
-              /<!--/ { in_comment = 1 }
-              !in_comment { print }
-              /-->/ { in_comment = 0 }
-            ' "$doc" | sed '/[^[:space:]]/,$!d' > "$body"
-            if ! grep -q '[^[:space:]]' "$body"; then
-              echo "::error::${doc_path} has a title but no release notes."
-              exit 1
-            fi
-            if printf '%s\n' "$title" | cat - "$body" | grep -qE 'vX\.Y\.Z|<Short Theme>|<Feature Area>|<Highlight>|<Özellik Alanı>|<Öne Çıkan>'; then
-              echo "::error::${doc_path} still holds _TEMPLATE.md placeholders."
-              exit 1
-            fi
-          else
-            en="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
-            tr="fastlane/metadata/android/tr-TR/changelogs/${VERSION_CODE}.txt"
-            if [ ! -f "$en" ]; then
-              echo "::error::Neither ${doc_path} nor ${en} exists."
-              exit 1
-            fi
-            echo "::warning::No ${doc_path} on the tag or origin/main; using the fastlane changelogs."
-            title="${RELEASE_TAG} — Prosona"
-            {
-              printf '### What'"'"'s New in %s\n\n' "$RELEASE_TAG"
-              cat "$en"
-              if [ -f "$tr" ]; then
-                printf '\n---\n\n### %s Yenilikleri\n\n' "$RELEASE_TAG"
-                cat "$tr"
-              fi
-            } > "$body"
+          auth="$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
+          echo "::add-mask::${auth}"
+          # --atomic: main and the tag land together or not at all, so a refused push leaves no orphan tag or bump.
+          if ! GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2 \
+            GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}" \
+            GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null \
+            git push --atomic "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" \
+              "${RELEASE_SHA}:refs/heads/main" "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"; then
+            echo "::error::Could not push the ${RELEASE_TAG} release commit to main and the tag ${RELEASE_TAG}. The push is atomic, so neither changed and no release was published. Check that RELEASE_PUSH_TOKEN is set, not expired, has Contents: Read and write, and that its owner may bypass the main ruleset; if main moved during this run, run the workflow again."
+            exit 1
           fi
-
-          # shellcheck disable=SC2016 # backticks below are Markdown code spans
-          {
-            cat "$body"
-            printf '\n---\n\n#### Privacy & Build Verification\n'
-            printf '* **F-Droid Ready:** Pure-Java `PdfBox-Android` (Apache-2.0), zero additional native `.so` libraries, zero `INTERNET` or broad storage permissions, and 16 KB page alignment verified.\n'
-            printf '* **APK:** `%s` (%s, Android %s+, 16 KB aligned)\n' "$APK_NAME" "$APK_ABI_LABEL" "$APK_MIN_ANDROID"
-            printf '* **SHA-256:** `%s` (also attached as `%s.sha256`; check with `sha256sum -c %s.sha256`)\n' \
-              "$APK_SHA256" "$APK_NAME" "$APK_NAME"
-            printf '* **Signing:** GitHub and F-Droid builds are signed with different keys, so neither installs as an update over the other. To switch, export a `.prosona.json` or `.prosona.zip` backup, uninstall, install the other build and import the backup.\n'
-            printf '* **İmza:** GitHub ve F-Droid sürümleri farklı anahtarlarla imzalanır; biri diğerinin üzerine güncelleme olarak kurulamaz. Geçiş için `.prosona.json` ya da `.prosona.zip` yedeğini dışa aktarın, uygulamayı kaldırın, diğer sürümü kurun ve yedeği içe aktarın.\n'
-          } > "$RUNNER_TEMP/release-notes.md"
-
-          echo "RELEASE_TITLE=${title}" >> "$GITHUB_ENV"
-          echo "Title: ${title}"
-          cat "$RUNNER_TEMP/release-notes.md"
+          echo "Pushed ${RELEASE_SHA} to main and tag ${RELEASE_TAG}."
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
             echo "::error::A GitHub release for ${RELEASE_TAG} already exists. Delete it first to publish again."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" \
+          title="$(cat "$RUNNER_TEMP/release-title.txt")"
+          if ! gh release create "$RELEASE_TAG" \
             --verify-tag \
-            --title "$RELEASE_TITLE" \
+            --title "$title" \
             --notes-file "$RUNNER_TEMP/release-notes.md" \
             "$RUNNER_TEMP/$APK_NAME" \
-            "$RUNNER_TEMP/$APK_NAME.sha256"
+            "$RUNNER_TEMP/$APK_NAME.sha256"; then
+            if [ "$RELEASE_MODE" = new-release ]; then
+              echo "::error::${RELEASE_TAG} is on GitHub but its release could not be created. Run the workflow again with version ${RELEASE_TAG}: it publishes the existing tag without changing git (a tag-push run queued behind this one may already do so)."
+            fi
+            exit 1
+          fi
+          url="$(gh release view "$RELEASE_TAG" --json url --jq .url)"
+          echo "Published ${url}"
+          echo "Published [${RELEASE_TAG}](${url}) with \`${APK_NAME}\` (SHA-256 \`${APK_SHA256}\`)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove keystore
         if: always()

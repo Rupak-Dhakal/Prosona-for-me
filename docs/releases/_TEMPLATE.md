@@ -7,7 +7,9 @@ from the tag, or from origin/main when a tag is released that predates its notes
   - every other line becomes the release body.
 Do not add a "#### Privacy & Build Verification" section: release.yml appends it automatically, with the uploaded APK
 name, ABI, minimum Android version, 16 KB alignment and the SHA-256 of the signed APK.
-Without this file the release falls back to "vX.Y.Z — Prosona" and the fastlane en-US/tr-TR changelogs.
+A one-click release (Actions › Prosona Release › Run workflow on main) uses this file when it is on main, and also
+derives the fastlane changelogs from it; without it, the run writes one from its notes inputs or the commits since the
+last tag. A tag released without this file falls back to "vX.Y.Z — Prosona" and the fastlane en-US/tr-TR changelogs.
 This comment is hidden on GitHub; it may stay or be removed.
 -->
 
