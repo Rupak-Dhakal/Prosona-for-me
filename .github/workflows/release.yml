@@ -178,8 +178,8 @@ jobs:
           # The APK must carry exactly the release key, never a debug or stray signing config.
           expected="$(keytool -exportcert -keystore "$keystore" -alias "$RELEASE_KEY_ALIAS" \
             -storepass:env RELEASE_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
-          signers="$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$RUNNER_TEMP/apk-certs.txt" || true)"
-          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-certs.txt")"
+          signers="$(grep -cE '^(Signer #[0-9]+|V[0-9.]+ Signer:) certificate SHA-256 digest: ' "$RUNNER_TEMP/apk-certs.txt" || true)"
+          actual="$(sed -nE 's/^(Signer #[0-9]+|V[0-9.]+ Signer:) certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-certs.txt" | tr '[:upper:]' '[:lower:]')"
           if [ "$signers" != "1" ] || [ "$actual" != "$expected" ]; then
             echo "::error::${apk_name} is not signed by the release key alone."
             exit 1
