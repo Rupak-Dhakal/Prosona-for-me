@@ -61,7 +61,8 @@ class SherpaSupertonicEngine(
     override fun synthesize(text: String, params: SynthesisParams, isCancelled: () -> Boolean): ShortArray? {
         check(!closed) { "engine closed" }
         val config = SupertonicGeneration.config(params, voiceCount)
-        val audio = tts.generateWithConfigAndCallback(text, config, SherpaProgressCallback(isCancelled))
+        val spoken = SupertonicGeneration.sanitizeForSupertonic(text, params.language)
+        val audio = tts.generateWithConfigAndCallback(spoken, config, SherpaProgressCallback(isCancelled))
         if (isCancelled()) return null
         return Pcm.toTrimmedPcm16(audio.samples, audio.sampleRate)
     }
@@ -89,4 +90,33 @@ internal object SupertonicGeneration {
         // Fixed seed: re-listening to a sentence sounds the same (PLAN §3.5 baseline).
         extra = mapOf("lang" to params.language.tag, "seed" to SEED.toString()),
     )
+
+    private const val COMBINING_CIRCUMFLEX = '\u0302'
+
+    /**
+     * Supertonic 3's Turkish voice does not read the circumflex vowels (â î û, from Arabic and Persian loans)
+     * reliably, so they are folded to the plain vowel here, on the way into the model only: display text, speakText
+     * and every offset keep them. Capital Î becomes dotted İ, because Turkish I without a dot is a different letter
+     * (MİLLÎ → MİLLİ). A decomposed vowel + U+0302 folds the same way, and a stray U+0302 is dropped. Every other
+     * letter, ç ğ ı İ ö ş ü included, passes through unchanged. Piper is not affected; English text is untouched.
+     */
+    fun sanitizeForSupertonic(text: String, language: BookLanguage): String {
+        if (language != BookLanguage.TR) return text
+        if (text.none { it in "âîûÂÎÛ" || it == COMBINING_CIRCUMFLEX }) return text
+        val out = StringBuilder(text.length)
+        for (c in text) {
+            when (c) {
+                'â' -> out.append('a')
+                'î' -> out.append('i')
+                'û' -> out.append('u')
+                'Â' -> out.append('A')
+                'Î' -> out.append('İ')
+                'Û' -> out.append('U')
+                // I + U+0302 is a decomposed Î: keep the dot it would have had once folded.
+                COMBINING_CIRCUMFLEX -> if (out.isNotEmpty() && out.last() == 'I') out.setCharAt(out.length - 1, 'İ')
+                else -> out.append(c)
+            }
+        }
+        return out.toString()
+    }
 }

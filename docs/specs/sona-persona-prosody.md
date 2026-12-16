@@ -91,12 +91,16 @@ Pauses at the same segment boundary **never stack**. `ProsodyPlanner` classifies
 
 | Priority | `BoundaryType` | `CALM` Base (`1.0x`, `pauseScale = 1.0`) | `NATURAL` Base | `BRISK` Base | Detection Rule (on Display Text) |
 |---|---|---|---|---|---|
-| **1 (Highest)** | `SECTION_OR_HEADING` | `1050 ms` | `850 ms` | `650 ms` | Current block is `HEADING`, or last segment of chapter |
-| **2** | `PARAGRAPH_BREAK` | `820 ms` | `640 ms` | `460 ms` | Next segment has a different `blockIndex` (even if ending in `.`, `?`, `!`, `…`, `—`) |
+| **1 (Highest)** | `SECTION_OR_HEADING` | `700 ms` | `580 ms` | `460 ms` | Current block is `HEADING`, or last segment of chapter |
+| **2** | `PARAGRAPH_BREAK` | `580 ms` | `470 ms` | `360 ms` | Next segment has a different `blockIndex` (even if ending in `.`, `?`, `!`, `…`, `—`) |
 | **3** | `ELLIPSIS_OR_PAUSE_DASH` | `520 ms` | `420 ms` | `300 ms` | Trailing `...` or Unicode `…`, or trailing/interruption em/en dash (`—` / `–`) — **excluding** mid-sentence parenthetical dashes (`— aside —`) |
 | **4** | `EXCLAMATION_OR_QUESTION` | `460 ms` | `360 ms` | `260 ms` | Trailing `?` or `!` (ignoring closing quotes/brackets) |
 | **5** | `SENTENCE_END` | `400 ms` | `310 ms` | `220 ms` | Standard trailing `.` (or default intra-block boundary) |
 | **6 (Lowest)** | `DIALOGUE_OR_SUBTLE` | `340 ms` | `260 ms` | `190 ms` | Dialogue opening/closing transition detected from text markers (`"`, `“`, `”`, `«`, `»`, leading `—`/`–`) when no stronger boundary applies |
+
+Minimum floors, shared by all presets: `SECTION_OR_HEADING` 340 ms, `PARAGRAPH_BREAK` 260 ms, `ELLIPSIS_OR_PAUSE_DASH` 200 ms, `EXCLAMATION_OR_QUESTION` 160 ms, `SENTENCE_END` 140 ms, `DIALOGUE_OR_SUBTLE` 110 ms.
+
+> **v1.7.0 calibration:** on-device listening showed the first section and paragraph values (CALM 1050/820, NATURAL 850/640, BRISK 650/460 ms; floors 450/320 ms) as dead air between paragraphs. Only those two rows changed; base tempos and the other rows stand.
 
 ### 5.4. Centralized Pause Formula (Single Application)
 

@@ -45,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -517,12 +519,13 @@ private fun BatteryHelpDialog(onDismiss: () -> Unit) {
 @Composable
 private fun PauseScaleRow(saved: Float, onCommit: (Float) -> Unit) {
     var draft by remember(saved) { mutableFloatStateOf(saved) }
+    // Locale.ROOT for machine-formatted numbers (Turkish decimal-comma safety).
+    val label = String.format(Locale.ROOT, "%.2f×", draft)
     Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_pause), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(
-                // Locale.ROOT for machine-formatted numbers (Turkish decimal-comma safety).
-                String.format(Locale.ROOT, "%.2f×", draft),
+                label,
                 style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS),
             )
         }
@@ -532,6 +535,8 @@ private fun PauseScaleRow(saved: Float, onCommit: (Float) -> Unit) {
             valueRange = 0.5f..2.0f,
             steps = 5,
             onValueChangeFinished = { if (abs(draft - saved) > 0.001f) onCommit(draft) },
+            // TalkBack reads "1.25×" as the Listening sheet's speed slider does, not a bare percentage.
+            modifier = Modifier.semantics { stateDescription = label },
         )
     }
 }

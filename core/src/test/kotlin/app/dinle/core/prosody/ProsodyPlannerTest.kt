@@ -241,17 +241,17 @@ class ProsodyPlannerTest {
 
     private val specBaseMs: Map<ProsodyPreset, Map<BoundaryType, Int>> = mapOf(
         ProsodyPreset.CALM to mapOf(
-            BoundaryType.SECTION_OR_HEADING to 1050, BoundaryType.PARAGRAPH_BREAK to 820,
+            BoundaryType.SECTION_OR_HEADING to 700, BoundaryType.PARAGRAPH_BREAK to 580,
             BoundaryType.ELLIPSIS_OR_PAUSE_DASH to 520, BoundaryType.EXCLAMATION_OR_QUESTION to 460,
             BoundaryType.SENTENCE_END to 400, BoundaryType.DIALOGUE_OR_SUBTLE to 340,
         ),
         ProsodyPreset.NATURAL to mapOf(
-            BoundaryType.SECTION_OR_HEADING to 850, BoundaryType.PARAGRAPH_BREAK to 640,
+            BoundaryType.SECTION_OR_HEADING to 580, BoundaryType.PARAGRAPH_BREAK to 470,
             BoundaryType.ELLIPSIS_OR_PAUSE_DASH to 420, BoundaryType.EXCLAMATION_OR_QUESTION to 360,
             BoundaryType.SENTENCE_END to 310, BoundaryType.DIALOGUE_OR_SUBTLE to 260,
         ),
         ProsodyPreset.BRISK to mapOf(
-            BoundaryType.SECTION_OR_HEADING to 650, BoundaryType.PARAGRAPH_BREAK to 460,
+            BoundaryType.SECTION_OR_HEADING to 460, BoundaryType.PARAGRAPH_BREAK to 360,
             BoundaryType.ELLIPSIS_OR_PAUSE_DASH to 300, BoundaryType.EXCLAMATION_OR_QUESTION to 260,
             BoundaryType.SENTENCE_END to 220, BoundaryType.DIALOGUE_OR_SUBTLE to 190,
         ),
@@ -276,12 +276,12 @@ class ProsodyPlannerTest {
 
     @Test
     fun pausesAtOneBoundaryNeverStack() {
-        // "…" at the end of a paragraph: one PARAGRAPH pause (820), not PARAGRAPH + ELLIPSIS (1340).
+        // "…" at the end of a paragraph: one PARAGRAPH pause (580), not PARAGRAPH + ELLIPSIS (1100).
         val p = pause(ctx("Hâlâ bekliyordu…", endsBlock = true, next = "Yeni paragraf."))
-        assertWithinJitter(820.0, p, "paragraph ending in an ellipsis")
-        // Heading that also ends the chapter: one SECTION pause (1050).
+        assertWithinJitter(580.0, p, "paragraph ending in an ellipsis")
+        // Heading that also ends the chapter: one SECTION pause (700).
         val s = pause(ctx("Son", isHeading = true, endsBlock = true, endsChapter = true, next = null))
-        assertWithinJitter(1050.0, s, "heading that ends the chapter")
+        assertWithinJitter(700.0, s, "heading that ends the chapter")
     }
 
     @Test
@@ -362,7 +362,7 @@ class ProsodyPlannerTest {
         val normal = pause(context)
         val scaled = pause(context, pauseScale = 1.5f)
         assertTrue("1.5x scale: $scaled vs $normal", abs(scaled - normal * 1.5) <= 1.5)
-        assertWithinJitter(1230.0, scaled, "CALM paragraph at pauseScale 1.5")
+        assertWithinJitter(870.0, scaled, "CALM paragraph at pauseScale 1.5")
     }
 
     @Test
@@ -382,9 +382,9 @@ class ProsodyPlannerTest {
 
     @Test
     fun floorScalesGentlyWithPauseScale() {
-        // BRISK section at 2x and pauseScale 0.5: 650 / 2 × 0.5 ≈ 162 ms, lifted to the floor 450 × √0.5 ≈ 318 ms.
+        // BRISK section at 2x and pauseScale 0.5: 460 / 2 × 0.5 = 115 ms, lifted to floor 340 × √0.5 ≈ 240 ms.
         val section = representative.getValue(BoundaryType.SECTION_OR_HEADING)
-        assertEquals(318, pause(section, ProsodyPreset.BRISK, userSpeed = 2.0f, pauseScale = 0.5f))
+        assertEquals(240, pause(section, ProsodyPreset.BRISK, userSpeed = 2.0f, pauseScale = 0.5f))
     }
 
     @Test
@@ -396,7 +396,7 @@ class ProsodyPlannerTest {
 
     @Test
     fun pauseNeverExceedsTheCeiling() {
-        // CALM section at 0.5x and pauseScale 2.0: 1050 × 2 × 2 = 4200 ms, capped at 2200 ms.
+        // CALM section at 0.5x and pauseScale 2.0: 700 × 2 × 2 = 2800 ms, capped at 2200 ms.
         val section = representative.getValue(BoundaryType.SECTION_OR_HEADING)
         assertEquals(2200, pause(section, ProsodyPreset.CALM, userSpeed = 0.5f, pauseScale = 2.0f))
     }

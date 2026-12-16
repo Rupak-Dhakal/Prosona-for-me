@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -49,12 +50,15 @@ import app.dinle.ui.theme.colorSchemeFor
 import app.dinle.ui.theme.resolve
 import app.dinle.ui.theme.tones
 
-/** The five reader themes as radio swatches (spec §10.5), in the reader's sheet and in Settings. */
+/**
+ * The five reader themes as radio swatches (spec §10.5), in the reader's sheet and in Settings. The row scrolls, and
+ * each swatch widens to its one-line label, so 200% font scale never breaks "Otomatik" or clips "Siyah".
+ */
 @Composable
 fun ThemeSwatches(selected: ReaderTheme, onSelect: (ReaderTheme) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.selectableGroup().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ReaderTheme.entries.forEach { theme ->
             Swatch(theme, theme == selected) { onSelect(theme) }
@@ -67,7 +71,7 @@ private fun Swatch(theme: ReaderTheme, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(
         Modifier
-            .width(64.dp)
+            .widthIn(min = 64.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -91,6 +95,8 @@ private fun Swatch(theme: ReaderTheme, selected: Boolean, onClick: () -> Unit) {
             stringResource(theme.label),
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
+            softWrap = false,
+            maxLines = 1,
             modifier = Modifier.padding(top = 4.dp),
         )
     }

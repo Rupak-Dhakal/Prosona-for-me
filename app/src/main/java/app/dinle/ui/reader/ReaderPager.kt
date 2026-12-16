@@ -308,18 +308,20 @@ private fun ChapterPages(
         }
     }
 
-    val speed = vm.settings.collectAsStateWithLifecycle().value.speed
+    val readerSettings = vm.settings.collectAsStateWithLifecycle().value
+    val speed = readerSettings.speed
+    val prosodyPreset = readerSettings.prosodyPreset
     val audible = listen.current?.takeIf { it.chapterIndex == chapterIndex }
 
     // §3.1 TTS follow: show the audible sentence's page. Never keyed on a page settle or an anchor update. When it
     // re-runs mid-sentence (resume, Return to audio, a fresh pager after re-pagination), the §13.1 estimate keeps a
-    // page the split turn already reached instead of pulling back. Status and speed are keys too: a speed change
-    // restarts the sentence (BUFFERING, clock reset), so the reader goes back to the page where it starts and the
-    // split turn is scheduled again. A3.1: PLAYING -> BUFFERING or PREPARING on the same sentence always resets the
-    // clock (a restart in place looks the same), so an underrun also goes back to the sentence's first page until the
-    // next sentence is heard.
+    // page the split turn already reached instead of pulling back. Status, speed and the rhythm preset are keys too:
+    // a speed or preset change restarts the sentence (BUFFERING, clock reset; a preset also changes the planned
+    // tempo), so the reader goes back to the page where it starts and the split turn is scheduled again.
+    // A3.1: PLAYING -> BUFFERING or PREPARING on the same sentence always resets the clock (a restart in place looks
+    // the same), so an underrun also goes back to the sentence's first page until the next sentence is heard.
     val followStart = spoken?.start?.takeIf { listen.active && state.follow && state.restore == null }
-    LaunchedEffect(followStart, listen.status, speed, pagerState) {
+    LaunchedEffect(followStart, listen.status, speed, prosodyPreset, pagerState) {
         val current = pages.sliceIndexOf(pagerState.currentPage) ?: -1
         val turns = if (followStart != null) vm.splitTurns(slices, spoken.start, spoken.end, speed) else emptyList()
         val elapsed = audible?.let(vm::sentenceElapsedMs) ?: 0L
@@ -329,10 +331,12 @@ private fun ChapterPages(
 
     // §13.1: a sentence split across pages turns the page when the voice is estimated to cross the boundary. Every
     // key that changes the estimate or the permission re-keys (cancels) the wait: a new sentence, pause or
-    // buffering, a speed change, re-pagination, a settled page (the turn itself, or the user's), follow turning off
-    // (a user swipe, tap turn, scrubber or dialog jump) and a pending restore.
+    // buffering, a speed or rhythm preset change, re-pagination, a settled page (the turn itself, or the user's),
+    // follow turning off (a user swipe, tap turn, scrubber or dialog jump) and a pending restore.
     val settledSlice = pages.sliceIndexOf(pagerState.settledPage)
-    LaunchedEffect(audible, listen.status, speed, slices, settledSlice, state.follow, state.restore, pagerState) {
+    LaunchedEffect(
+        audible, listen.status, speed, prosodyPreset, slices, settledSlice, state.follow, state.restore, pagerState,
+    ) {
         if (!splitTurnArmed(listen.status, state.follow, state.restore != null, audible, chapterIndex)) return@LaunchedEffect
         val seg = audible?.let { chapter.segments.getOrNull(it.segmentIndex) } ?: return@LaunchedEffect
         val current = settledSlice ?: return@LaunchedEffect

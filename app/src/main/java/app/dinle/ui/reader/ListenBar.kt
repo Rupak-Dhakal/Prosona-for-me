@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,9 +58,13 @@ private val PROGRESS_HEIGHT = 2.dp
 private val STATUS_ROW_HEIGHT = 48.dp
 private val CONTROLS_ROW_HEIGHT = 88.dp
 
+// From this font scale on (Android 14 offers up to 2.0) the status area takes two rows; at 1.0 it stays one.
+private const val LARGE_FONT_SCALE = 1.5f
+
 /**
  * The dock (spec §10.3): chapter progress, a status row (engine, speed, sleep; or an error with a way out) and the
- * transport. Its height is fixed in every playback and error state, so the reader's viewport never changes (I2).
+ * transport. Its height is fixed in every playback and error state, so the reader's viewport never changes (I2); only
+ * the font scale, a configuration change, can give the status area a second row.
  * Everything that changes a setting lives in the Listening sheet; the pills only show state and open it (D5).
  * A4: v1.6.1's Eco switch is gone (Standard | Power Saver lives in the sheet); the engine pill shows what is heard and
  * marks Auto-Eco from [downgradeReason] (PlaybackEngine.runtimeState), so it never reads as the user's choice.
@@ -100,26 +105,59 @@ fun ListenBar(
                 listen.status == PlaybackStatus.ERROR -> listen.error ?: ""
                 else -> listen.error
             }
-            Row(
-                Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT).padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (errorName != null) {
+            // Two status rows from font scale alone, never from content: the height still cannot change with playback
+            // or error state (I2), and a 200% engine label no longer collapses to "+ St…" beside speed and sleep.
+            val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+            val statusRows = if (largeText) 2 else 1
+            if (errorName != null) {
+                Row(
+                    Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT * statusRows).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     ErrorRow(listen.status == PlaybackStatus.ERROR, playbackErrorOf(errorName), onOpenModels)
-                } else {
-                    StatusPills(listen, enginePill(engine, listen.degraded, downgradeReason), speed, onOpenListening)
                 }
+            } else {
+                val pill = enginePill(engine, listen.degraded, downgradeReason)
+                StatusPills(listen, pill, speed, onOpenListening, largeText)
             }
             Controls(listen, onPlayPause, onSkip)
         }
     }
 }
 
+/** One 48dp row at normal sizes; from [LARGE_FONT_SCALE] the engine pill has its own row above speed and sleep. */
 @Composable
-private fun RowScope.StatusPills(listen: ListenState, pill: EnginePill, speed: Float, onOpenListening: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
+private fun StatusPills(
+    listen: ListenState,
+    pill: EnginePill,
+    speed: Float,
+    onOpenListening: () -> Unit,
+    largeText: Boolean,
+) {
     val openLabel = stringResource(R.string.listening_title)
+    val rowModifier = Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT).padding(horizontal = 12.dp)
+    val arrangement = Arrangement.spacedBy(8.dp)
+    if (largeText) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(rowModifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
+                EnginePillFor(pill, openLabel, onOpenListening, Modifier.weight(1f, fill = false))
+            }
+            Row(rowModifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
+                SpeedAndSleepPills(listen, speed, openLabel, onOpenListening)
+            }
+        }
+    } else {
+        Row(rowModifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
+            EnginePillFor(pill, openLabel, onOpenListening, Modifier.weight(1f, fill = false))
+            SpeedAndSleepPills(listen, speed, openLabel, onOpenListening)
+        }
+    }
+}
+
+@Composable
+private fun EnginePillFor(pill: EnginePill, openLabel: String, onOpenListening: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
     val powerSaver = pill == EnginePill.POWER_SAVER || pill == EnginePill.POWER_SAVER_AUTO
     val engineLabel = stringResource(
         when (pill) {
@@ -141,8 +179,18 @@ private fun RowScope.StatusPills(listen: ListenState, pill: EnginePill, speed: F
         contentColor = if (powerSaver) colors.onTertiaryContainer else colors.onSecondaryContainer,
         icon = if (powerSaver) R.drawable.ic_eco else R.drawable.ic_spark,
         onClick = onOpenListening,
-        modifier = Modifier.weight(1f, fill = false),
+        modifier = modifier,
     )
+}
+
+@Composable
+private fun RowScope.SpeedAndSleepPills(
+    listen: ListenState,
+    speed: Float,
+    openLabel: String,
+    onOpenListening: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
     // Locale.ROOT: a machine-formatted number, never "1,2×" (CLAUDE.md code style).
     val speedLabel = String.format(Locale.ROOT, "%.1f×", speed)
     Pill(

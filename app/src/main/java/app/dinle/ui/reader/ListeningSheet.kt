@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -215,8 +216,10 @@ fun EngineSegments(selected: EngineKind, onPick: (EngineKind) -> Unit, modifier:
                 onClick = { onPick(kind) },
                 shape = SegmentedButtonDefaults.itemShape(i, options.size),
                 modifier = Modifier.fillMaxHeight(),
+                // At 200% font scale "Güç Tasarrufu" wraps to two centred lines instead of crowding the icon.
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 icon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                label = { Text(stringResource(label), textAlign = TextAlign.Center) },
+                label = { Text(stringResource(label), textAlign = TextAlign.Center, maxLines = 2, softWrap = true) },
             )
         }
     }
