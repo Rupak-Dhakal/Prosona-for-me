@@ -1,14 +1,28 @@
 package app.dinle.ui.reader.paging
 
 import app.dinle.core.model.SegmentRef
+import app.dinle.core.prosody.ProsodyPlanner
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.PlaybackStatus
 import kotlin.math.roundToLong
 
 /** Turn to [pageIndex] once [atAudibleMs] of the current sentence has been heard (spec §13.1). */
 data class PageTurn(val pageIndex: Int, val atAudibleMs: Long)
 
-/** A sentence that ran uninterrupted into its successor, usable to calibrate the reading rate. */
-data class CompletedSentence(val ref: SegmentRef, val audibleMs: Long, val speed: Float)
+/**
+ * A sentence that ran uninterrupted into its successor, usable to calibrate the reading rate. [userSpeed], [preset]
+ * and [pauseScale] are the ones it was heard with, which the settings may have left by the time it is reported.
+ */
+data class CompletedSentence(
+    val ref: SegmentRef,
+    val audibleMs: Long,
+    val userSpeed: Float,
+    val preset: ProsodyPreset,
+    val pauseScale: Float,
+) {
+    /** The tempo the engine spoke it at (spec v3 §5.5): what the reading rate is measured against. */
+    val speed: Float get() = ProsodyPlanner.calibrateTempo(userSpeed, preset)
+}
 
 /**
  * Audible milliseconds spent in the current sentence (spec §13.1).
@@ -20,6 +34,8 @@ data class CompletedSentence(val ref: SegmentRef, val audibleMs: Long, val speed
 class SentenceClock {
     private var ref: SegmentRef? = null
     private var speed: Float = Float.NaN
+    private var preset: ProsodyPreset = ProsodyPreset.DEFAULT
+    private var pauseScale: Float = Float.NaN
     private var status: PlaybackStatus = PlaybackStatus.IDLE
     private var lastTickMs: Long = 0L
     private var accruedMs: Long = 0L
@@ -28,10 +44,17 @@ class SentenceClock {
     private var clean: Boolean = false
 
     /**
-     * Feed every observed state; returns a [CompletedSentence] when the previous sentence finished cleanly (for
-     * calibration), else null.
+     * Feed every observed state with the user's [speed] and the [preset] and [pauseScale] playback plans with; returns
+     * a [CompletedSentence] when the previous sentence finished cleanly (for calibration), else null.
      */
-    fun onState(status: PlaybackStatus, current: SegmentRef?, speed: Float, nowMs: Long): CompletedSentence? {
+    fun onState(
+        status: PlaybackStatus,
+        current: SegmentRef?,
+        speed: Float,
+        preset: ProsodyPreset,
+        pauseScale: Float,
+        nowMs: Long,
+    ): CompletedSentence? {
         // Time since the last observation belongs to the sentence that was audible then.
         if (this.status == PlaybackStatus.PLAYING) accruedMs += (nowMs - lastTickMs).coerceAtLeast(0L)
         var completed: CompletedSentence? = null
@@ -39,22 +62,28 @@ class SentenceClock {
         when {
             current != previous -> {
                 if (previous != null && clean && current != null && current.followsDirectly(previous)) {
-                    completed = CompletedSentence(previous, accruedMs, this.speed)
+                    // Its own prosody, even when this same emission already carries new settings.
+                    completed = CompletedSentence(previous, accruedMs, this.speed, this.preset, this.pauseScale)
                 }
                 ref = current
                 accruedMs = 0L
                 clean = current != null
                 this.speed = speed
+                this.preset = preset
+                this.pauseScale = pauseScale
             }
-            speed != this.speed -> {
-                // A speed change goes through restartAt: the engine re-synthesizes the sentence from its start.
+            speed != this.speed || preset != this.preset || pauseScale != this.pauseScale -> {
+                // A speed or prosody change goes through restartAt: the sentence is re-synthesized from its start.
                 accruedMs = 0L
                 clean = false
                 this.speed = speed
+                this.preset = preset
+                this.pauseScale = pauseScale
             }
-            this.status == PlaybackStatus.PAUSED &&
+            (this.status == PlaybackStatus.PLAYING || this.status == PlaybackStatus.PAUSED) &&
                 (status == PlaybackStatus.BUFFERING || status == PlaybackStatus.PREPARING) -> {
-                // The sink was dropped while paused, so the engine restarts the sentence from its beginning.
+                // A restart in place (voice, cast or engine; the sink dropped while paused) replays the sentence from
+                // its beginning. An underrun looks the same from here and is treated the same: never a clean sample.
                 accruedMs = 0L
                 clean = false
             }
@@ -93,16 +122,19 @@ class SplitSentenceTurnScheduler(
 ) {
     private var cps1x: Float = defaultCps.coerceIn(minCps, maxCps)
 
-    /** The calibrated 1× rate scaled by [speed], which is clamped to the player's 0.5..2 range. */
+    /** The calibrated 1× rate scaled by [speed], the engine's tempo, which is clamped to the player's 0.5..2 range. */
     fun charsPerSecond(speed: Float): Float = cps1x * clampSpeed(speed)
 
     /**
-     * Folds a completed sentence into the rate. Sentences under [MIN_CHARS] characters or [MIN_MS] ms are ignored:
-     * their time is dominated by fixed pauses, not by reading speed.
+     * Folds a completed sentence into the rate. [audibleMs] runs to the start of the next sentence, so it includes the
+     * sentence's planned [trailingPauseMs] (spec v3: up to 1,050 ms at a section break); only the rest is speech, and
+     * only speech measures the reading rate. The pause is clamped to the measured time. Sentences under [MIN_CHARS]
+     * characters or with under [MIN_MS] ms of speech are ignored: their time is dominated by fixed pauses.
      */
-    fun recordSentence(chars: Int, audibleMs: Long, speed: Float) {
-        if (chars < MIN_CHARS || audibleMs < MIN_MS) return
-        val sample = chars / (audibleMs / 1000f) / clampSpeed(speed)
+    fun recordSentence(chars: Int, audibleMs: Long, speed: Float, trailingPauseMs: Long = 0L) {
+        val speechMs = audibleMs - trailingPauseMs.coerceIn(0L, audibleMs.coerceAtLeast(0L))
+        if (chars < MIN_CHARS || speechMs < MIN_MS) return
+        val sample = chars / (speechMs / 1000f) / clampSpeed(speed)
         cps1x = (cps1x + ALPHA * (sample - cps1x)).coerceIn(minCps, maxCps)
     }
 

@@ -5,6 +5,7 @@ import app.dinle.core.cast.CastSlice
 import app.dinle.core.cast.CastSlices
 import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.cast.VoicedRange
+import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.cast.CastStamp
@@ -57,12 +58,20 @@ class CastPlanner(
         checkStamp = true
     }
 
+    /** Persona only on QUALITY, in a book whose effective mode is multi-voice and that has someone to voice. */
+    override suspend fun narration(book: Book, kind: EngineKind, narratorVoice: Int): VoiceCastMode {
+        if (kind != EngineKind.QUALITY) return VoiceCastMode.SINGLE_VOICE
+        val l = current(book.id, narratorVoice)
+        val cast = l.cast ?: return VoiceCastMode.SINGLE_VOICE
+        val voiced = effectiveMode(cast, l.defaults) == VoiceCastMode.MULTI_VOICE && cast.ranges.isNotEmpty()
+        return if (voiced) VoiceCastMode.MULTI_VOICE else VoiceCastMode.SINGLE_VOICE
+    }
+
     override suspend fun plan(request: CastRequest): List<SpeechSpan>? {
         if (request.kind != EngineKind.QUALITY) return null
         val l = current(request.book.id, request.narratorVoice)
         val cast = l.cast ?: return null
-        val mode = cast.mode.takeIf { it != VoiceCastMode.INHERIT } ?: l.defaults.mode
-        if (mode != VoiceCastMode.MULTI_VOICE) return null
+        if (effectiveMode(cast, l.defaults) != VoiceCastMode.MULTI_VOICE) return null
         val ranges = cast.ranges[request.ref].orEmpty()
         val narrator = cast.narratorVoice ?: request.narratorVoice
         if (ranges.isEmpty()) {
@@ -86,6 +95,10 @@ class CastPlanner(
             SpeechSpan(text, s.voiceId, s.isSpeakerCue, pauseAfter)
         }
     }
+
+    /** The book's own mode, or the global default for a book on INHERIT. */
+    private fun effectiveMode(cast: PlaybackCast, defaults: CastDefaults): VoiceCastMode =
+        cast.mode.takeIf { it != VoiceCastMode.INHERIT } ?: defaults.mode
 
     /** A character's words (not a cue, not narration): the slice lies on a speech range. */
     private fun isSpeech(ranges: List<VoicedRange>, s: CastSlice): Boolean =

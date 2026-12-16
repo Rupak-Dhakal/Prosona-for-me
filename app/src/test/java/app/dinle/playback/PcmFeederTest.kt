@@ -29,8 +29,7 @@ class PcmFeederTest {
 
     private fun pcm(n: Int): ShortArray = ShortArray(n) { (it % 1000 + 1).toShort() }
 
-    private fun chunk(pcm: ShortArray, endsBlock: Boolean = true, isHeading: Boolean = false) =
-        PcmChunk(1, SegmentRef(0, 0), 0, pcm, endsBlock, isHeading)
+    private fun chunk(pcm: ShortArray, gapMs: Int) = PcmChunk(1, SegmentRef(0, 0), 0, pcm, gapMs)
 
     private fun drain(feeder: PcmFeeder, track: FakeTrack) {
         var guard = 0
@@ -42,9 +41,9 @@ class PcmFeederTest {
 
     @Test
     fun longChapterBreakSilenceAt44100IsChunkedThroughTheZeroBuffer() {
-        // A chapter heading at the widest pause scale: 700 ms × 2.0 at 44.1 kHz = 61,740 silent frames.
-        val c = chunk(pcm(30_000), isHeading = true)
-        val gap = GapPolicy.gapFrames(c, pauseScale = 2.0f, sampleRate = 44_100)
+        // A planned 1,400 ms chapter-break pause at 44.1 kHz = 61,740 silent frames.
+        val c = chunk(pcm(30_000), gapMs = 1_400)
+        val gap = GapPolicy.framesFor(c.gapMs, sampleRateHz = 44_100)
         assertEquals(61_740, gap)
         val feeder = PcmFeeder()
         val track = FakeTrack()
@@ -59,8 +58,8 @@ class PcmFeederTest {
 
     @Test
     fun longChapterBreakSilenceAt48000WithPartialWrites() {
-        val c = chunk(pcm(48_000), isHeading = true)
-        val gap = GapPolicy.gapFrames(c, pauseScale = 2.0f, sampleRate = 48_000)
+        val c = chunk(pcm(48_000), gapMs = 1_400)
+        val gap = GapPolicy.framesFor(c.gapMs, sampleRateHz = 48_000)
         assertEquals(67_200, gap)
         val feeder = PcmFeeder()
         val track = FakeTrack(capacity = 1_237) // odd partial writes, never aligned with the zero buffer

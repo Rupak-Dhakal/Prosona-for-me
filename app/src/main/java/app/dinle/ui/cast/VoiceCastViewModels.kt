@@ -6,7 +6,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.dinle.AppContainer
 import app.dinle.core.model.Book
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -29,7 +28,7 @@ fun voiceCastViewModel(container: AppContainer, book: Book): VoiceCastViewModel 
                 onCastChanged = container.playbackEngine::castChanged,
                 bookId = book.id,
                 language = book.language,
-                activeEngine = container.playbackEngine.state.map { it.engine },
+                runtime = container.playbackEngine.runtimeState,
             )
         }
     },

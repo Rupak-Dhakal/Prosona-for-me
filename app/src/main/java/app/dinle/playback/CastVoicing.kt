@@ -1,5 +1,6 @@
 package app.dinle.playback
 
+import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.Book
 import app.dinle.core.model.ChapterText
 import app.dinle.core.model.SegmentRef
@@ -33,6 +34,12 @@ fun interface CastVoicing {
 
     /** A producer run starts (play, skip, restart): a chance to re-check what may have changed meanwhile. */
     fun runStarted() {}
+
+    /**
+     * Spec v3 A3: how [book] is heard on [kind] with [narratorVoice] as the run's speaker: MULTI_VOICE only when
+     * [plan] would really voice characters. A runtime readout; it never writes the book's own choice.
+     */
+    suspend fun narration(book: Book, kind: EngineKind, narratorVoice: Int): VoiceCastMode = VoiceCastMode.SINGLE_VOICE
 
     companion object {
         /** v1.4 behavior: every sentence on the single-voice path. */

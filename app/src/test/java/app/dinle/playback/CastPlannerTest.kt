@@ -292,4 +292,36 @@ class CastPlannerTest {
         p.planOf(1)
         assertEquals(1, loads)
     }
+
+    // ---- Spec v3 A3: the narration a run is really heard in (runtime state; nothing is written) ----
+
+    @Test
+    fun aMultiVoiceBookOnQualityIsHeardInManyVoices() = runTest {
+        cast = cast!!.copy(mode = VoiceCastMode.MULTI_VOICE)
+        assertEquals(VoiceCastMode.MULTI_VOICE, planner().narration(book, EngineKind.QUALITY, 1))
+    }
+
+    @Test
+    fun ecoIsAlwaysHeardInOneVoiceAndLeavesTheCastUnread() = runTest {
+        cast = cast!!.copy(mode = VoiceCastMode.MULTI_VOICE)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, planner().narration(book, EngineKind.ECO, 1))
+        assertEquals(0, loads)
+    }
+
+    @Test
+    fun inheritFollowsTheDefaultWhichIsNowSingleVoice() = runTest {
+        cast = cast!!.copy(mode = VoiceCastMode.INHERIT)
+        defaults = defaults.copy(mode = VoiceCastMode.SINGLE_VOICE)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, planner().narration(book, EngineKind.QUALITY, 1))
+        defaults = defaults.copy(mode = VoiceCastMode.MULTI_VOICE)
+        assertEquals(VoiceCastMode.MULTI_VOICE, planner().narration(book, EngineKind.QUALITY, 1))
+    }
+
+    @Test
+    fun aBookWithNoCastOrNobodyToVoiceIsHeardInOneVoice() = runTest {
+        cast = null
+        assertEquals(VoiceCastMode.SINGLE_VOICE, planner().narration(book, EngineKind.QUALITY, 1))
+        cast = PlaybackCast(VoiceCastMode.MULTI_VOICE, null, narratorVoice = 3, ranges = emptyMap())
+        assertEquals(VoiceCastMode.SINGLE_VOICE, planner().narration(book, EngineKind.QUALITY, 1))
+    }
 }

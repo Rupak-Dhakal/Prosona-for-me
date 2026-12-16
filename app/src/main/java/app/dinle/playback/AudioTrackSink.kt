@@ -11,26 +11,21 @@ import kotlin.concurrent.withLock
 
 /**
  * §3.3 sink: one "tts-audio" thread at THREAD_PRIORITY_AUDIO writes PCM16 mono into a MODE_STREAM AudioTrack,
- * appends the policy gap after each segment, and every 40 ms turns `getTimestamp` into audible-segment events.
+ * appends each chunk's planned trailing pause ([PcmChunk.gapMs]) after its speech, and every 40 ms turns
+ * `getTimestamp` into audible-segment events. The frame bookkeeping lives in the pure [SinkTimeline].
  *
  * Writes are non-blocking so the same thread can poll the clock while the track's buffer is full.
  * All mutable state is guarded by [lock]; listener calls happen outside it.
  */
 class AudioTrackSink : AudioSink {
-    private class Queued(val chunk: PcmChunk, val gapFrames: Int) {
-        val frames: Int get() = chunk.pcm.size + gapFrames
-    }
-
     private val lock = ReentrantLock()
     private val wake = lock.newCondition()
-    private val queue = ArrayDeque<Queued>()
-    private val boundaries = BoundaryTracker()
+    private val timeline = SinkTimeline()
     private val timestamp = AudioTimestamp()
 
     private var listener: AudioSink.Listener? = null
     private var acceptedEpoch = 0
     private var sampleRate = 0
-    private var pauseScale = 1f
     private var volume = 1f
     private var track: AudioTrack? = null
     private var trackBufferFrames = 0
@@ -40,15 +35,10 @@ class AudioTrackSink : AudioSink {
     // Frame counts below are relative to the last flush (§3.3 "rebase the frame counter").
     private var baseFrame = 0L
     private var flushNanos = 0L
-    private var writtenFrames = 0L
-    private var audioEndFrame = 0L     // end of the last real chunk; silence padding comes after it
-    private var queuedFrames = 0L
     private var playedFrames = 0L
-    private val feeder = PcmFeeder()
     private val output = PcmFeeder.Output { buf, offset, size ->
         track!!.write(buf, offset, size, AudioTrack.WRITE_NON_BLOCKING)
     }
-    private var tailPadded = true
     private var drainedReported = true
     private var lastPollNanos = 0L
 
@@ -63,8 +53,6 @@ class AudioTrackSink : AudioSink {
         resetTimeline()
     }
 
-    override fun setPauseScale(scale: Float) = lock.withLock { pauseScale = scale }
-
     override fun setVolume(volume: Float) = lock.withLock {
         this.volume = volume.coerceIn(0f, 1f)
         track?.setVolume(this.volume)
@@ -73,9 +61,7 @@ class AudioTrackSink : AudioSink {
 
     override fun enqueue(chunk: PcmChunk) = lock.withLock {
         if (chunk.epoch != acceptedEpoch || sampleRate == 0) return@withLock // stale run: dropped (§3.3 epoch fencing)
-        val queued = Queued(chunk, GapPolicy.gapFrames(chunk, pauseScale, sampleRate).coerceAtLeast(0))
-        queue.addLast(queued)
-        queuedFrames += queued.frames
+        timeline.enqueue(chunk, sampleRate)
         drainedReported = false
         wake.signal()
     }
@@ -110,8 +96,7 @@ class AudioTrackSink : AudioSink {
     override val bufferedMs: Long
         get() = lock.withLock {
             if (sampleRate == 0) return 0
-            val inTrack = (writtenFrames + feeder.pendingFrames - playedFrames).coerceAtLeast(0)
-            (queuedFrames + inTrack) * 1000 / sampleRate
+            timeline.bufferedFrames(playedFrames) * 1000 / sampleRate
         }
 
     override fun release() {
@@ -124,14 +109,8 @@ class AudioTrackSink : AudioSink {
     }
 
     private fun resetTimeline() {
-        queue.clear()
-        boundaries.clear()
-        queuedFrames = 0
-        writtenFrames = 0
-        audioEndFrame = 0
+        timeline.clear()
         playedFrames = 0
-        feeder.clear()
-        tailPadded = true
         drainedReported = true
         baseFrame = track?.headFrames() ?: 0
         flushNanos = System.nanoTime()
@@ -149,7 +128,7 @@ class AudioTrackSink : AudioSink {
                 if (released) return
                 target = listener
                 epoch = acceptedEpoch
-                if (!wantPlaying || sampleRate == 0 || (drainedReported && queue.isEmpty() && feeder.isIdle)) {
+                if (!wantPlaying || sampleRate == 0 || (drainedReported && timeline.isIdle)) {
                     wake.await() // paused or idle: no polling, no wakeups
                     return@withLock
                 }
@@ -159,8 +138,8 @@ class AudioTrackSink : AudioSink {
                     if (now - lastPollNanos >= POLL_NANOS) {
                         lastPollNanos = now
                         playedFrames = estimatePlayed(now)
-                        audible = boundaries.reached(playedFrames)
-                        if (!drainedReported && queue.isEmpty() && feeder.isIdle && playedFrames >= audioEndFrame) {
+                        audible = timeline.reached(playedFrames)
+                        if (!drainedReported && timeline.isDrained(playedFrames)) {
                             drainedReported = true
                             drainedEpoch = epoch
                         }
@@ -186,30 +165,9 @@ class AudioTrackSink : AudioSink {
                 it.play()
             }
         }
-        if (feeder.isIdle) {
-            if (queue.isNotEmpty()) {
-                takeNext()
-            } else if (!tailPadded && writtenFrames > 0) {
-                // MODE_STREAM may hold back a final partial buffer until its start threshold: pad the tail once.
-                // This is the path a chapter break takes while the next chapter is segmented (the old -2 crash).
-                tailPadded = true
-                feeder.padTail(trackBufferFrames)
-            }
-        }
-        val n = feeder.feed(output)
-        writtenFrames += n
-        return n > 0
-    }
-
-    private fun takeNext() {
-        val next = queue.removeFirst()
-        queuedFrames -= next.frames
-        val chunk = next.chunk
-        boundaries.add(BoundaryTracker.Boundary(writtenFrames, chunk.epoch, chunk.ref, chunk.charStart))
-        // PCM then the gap: the feeder writes the silence from its zero buffer, so nothing is copied here.
-        feeder.start(chunk.pcm, next.gapFrames)
-        audioEndFrame = writtenFrames + next.frames
-        tailPadded = false
+        // A track-buffer tail pad lets MODE_STREAM play a final partial buffer; this is the path a chapter break
+        // takes while the next chapter is segmented (the old -2 crash).
+        return timeline.write(output, tailPadFrames = trackBufferFrames) > 0
     }
 
     private fun estimatePlayed(now: Long): Long {

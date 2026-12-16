@@ -19,9 +19,10 @@
     <string name="chapter_of">Chapter %1$d of %2$d</string>
     <string name="chapter_number">Chapter %1$d</string>
     <string name="dialog_remove_title">Remove “%1$s”?</string>
-    <string name="engine_quality">Quality</string>
-    <string name="engine_eco">Eco</string>
-    <string name="engine_quality_lowered">Quality ↓</string>
+    <string name="engine_quality">Standard</string>
+    <string name="engine_eco">Power Saver</string>
+    <string name="engine_quality_lowered">Standard ↓</string>
+    <string name="engine_eco_auto">Power Saver · auto</string>
     <string name="voice_number">Voice %1$d</string>
 
     <!-- A.2 Library -->
@@ -71,8 +72,8 @@
     <string name="cd_resume">Resume</string>
     <string name="state_preparing_audio">Preparing audio</string>
     <string name="cd_engine">Voice engine: %1$s</string>
-    <string name="cd_eco_toggle">Eco: one light voice</string>
-    <string name="cd_engine_lowered">Voice engine: Quality, lowered to keep playback smooth</string>
+    <string name="cd_engine_lowered">Voice engine: Standard, lowered to keep playback smooth</string>
+    <string name="cd_engine_auto">Voice engine: Power Saver for now. Standard stays your choice.</string>
     <string name="cd_speed">Speed %1$s</string>
     <string name="dock_sleep">Sleep</string>
     <string name="dock_sleep_at">Sleep %1$s</string>
@@ -81,21 +82,33 @@
     <string name="cd_sleep_on">Sleep timer: %1$s</string>
     <string name="error_no_model">No voice is installed for this book\'s language.</string>
     <string name="error_model_load">The voice could not be loaded.</string>
-    <string name="error_low_memory">Not enough memory for this voice. Try Eco.</string>
+    <string name="error_low_memory">Not enough memory for this voice. Try Power Saver.</string>
     <string name="error_synthesis">The voice stopped at this sentence. Press Play to try again.</string>
     <string name="error_audio_output">Audio output failed. Check your headphones or speaker.</string>
     <string name="error_unknown">Playback stopped.</string>
     <string name="engine_switch_failed">Could not switch the voice engine. %1$s</string>
-    <string name="autoeco_runway">Quality can\'t keep up on this phone right now, so Eco took over.</string>
-    <string name="autoeco_hot">The phone is very hot, so Eco took over.</string>
-    <string name="autoeco_use_quality">Use Quality</string>
+    <string name="autoeco_runway">Standard can\'t keep up on this phone right now, so Power Saver took over.</string>
+    <string name="autoeco_hot">The phone is very hot, so Power Saver took over.</string>
+    <string name="autoeco_use_quality">Use Standard</string>
 
     <!-- A.5 Listening sheet -->
     <string name="listening_title">Listening</string>
     <string name="listening_engine">Voice engine</string>
-    <string name="listening_quality_help">Rich, human-like intonation—ideal for novels, plays, and multi-voice character casts.</string>
+    <string name="listening_quality_help">Rich, human-like intonation—ideal for novels, plays, and Persona character casts.</string>
     <string name="listening_eco_help">Crisp, responsive single-voice playback—great for non-fiction, study, and long sessions on light power.</string>
-    <string name="listening_lowered_help">Quality is lowered for now to keep playback smooth.</string>
+    <string name="listening_lowered_help">Standard is lowered for now to keep playback smooth.</string>
+    <string name="listening_notice_lowered_hot">Standard is lowered for now while the phone cools down.</string>
+    <string name="listening_notice_lowered_battery">Standard is lowered for now to save battery.</string>
+    <string name="listening_notice_auto_hot">Power Saver is reading for now while the phone cools down. Standard stays your choice and is tried again next time you play.</string>
+    <string name="listening_notice_auto_runway">Power Saver is reading for now so playback keeps up. Standard stays your choice and is tried again next time you play.</string>
+    <string name="listening_notice_other">Reading with %1$s for now; your choice is unchanged.</string>
+    <string name="listening_rhythm">Rhythm</string>
+    <string name="prosody_calm">Calm</string>
+    <string name="prosody_natural">Natural</string>
+    <string name="prosody_brisk">Brisk</string>
+    <string name="prosody_calm_help">Unhurried, with room to breathe between sentences.</string>
+    <string name="prosody_natural_help">An everyday reading pace.</string>
+    <string name="prosody_brisk_help">Quicker, with shorter pauses.</string>
     <string name="listening_voice">Voice</string>
     <string name="cd_previous_voice">Previous voice</string>
     <string name="cd_next_voice">Next voice</string>
@@ -151,12 +164,13 @@
     <string name="settings_follow">Follow the voice</string>
     <string name="settings_follow_help">Scroll along with the voice when a book opens.</string>
     <string name="settings_default_engine">Default voice engine</string>
-    <string name="settings_default_engine_help">Quality for expressive storytelling; Eco for light, all-day single-voice listening.</string>
-    <string name="settings_auto_eco">Switch to Eco when hot</string>
-    <string name="settings_auto_eco_help">If the phone overheats or Quality can\'t keep up, Prosona switches to Eco at the next sentence. It never switches back on its own.</string>
+    <string name="settings_default_engine_help">Standard for expressive storytelling; Power Saver for light, all-day single-voice listening.</string>
+    <string name="settings_auto_eco">Switch to Power Saver when hot</string>
+    <string name="settings_auto_eco_help">If the phone overheats or Standard can\'t keep up, Prosona switches to Power Saver at the next sentence. Your choice stays Standard and is tried again next time you play.</string>
     <string name="settings_save_battery">Save battery by lowering quality</string>
     <string name="settings_save_battery_help" formatted="false">Also lowers voice quality in battery saver, below 20% battery, or when the phone is warm. Off: full quality unless the phone overheats or can\'t keep up.</string>
     <string name="settings_pause">Pause between sentences</string>
+    <string name="settings_rhythm">Default rhythm</string>
     <string name="settings_voice_slot" translatable="false">%1$s · %2$s</string>
     <string name="settings_no_voice">No voice installed for this language</string>
     <string name="settings_play_once">%1$s · play once to list its voices</string>
@@ -194,8 +208,8 @@
     <string name="voices_add_file_help">.tar.bz2 or .zip</string>
     <string name="voices_add_folder">Unpacked folder</string>
     <string name="voices_add_folder_help">A folder that holds the model files</string>
-    <string name="voices_group_quality">Quality · Supertonic 3</string>
-    <string name="voices_group_eco">Eco · Piper</string>
+    <string name="voices_group_quality">Standard · Supertonic 3</string>
+    <string name="voices_group_eco">Power Saver · Piper</string>
     <string name="cd_remove_voice">Remove %1$s</string>
     <string name="voices_remove_body">This frees %1$s on this phone. You can add it again later from the same file.</string>
     <string name="voices_licence_title">License: %1$s</string>
@@ -576,17 +590,23 @@
     <string name="backup_export_fonts">Custom fonts are included in the .prosona.zip archive.</string>
     <string name="backup_error_font_mismatch">A font in the archive does not match its name.</string>
     <!-- v1.5.0: multi-voice cast -->
-    <string name="listening_voice_mode">Voices</string>
-    <string name="cast_mode_multi">Multi-voice</string>
-    <string name="cast_mode_single">Single voice</string>
+    <string name="listening_voice_mode">Narration</string>
+    <string name="cast_mode_multi">Persona</string>
+    <string name="cast_mode_single">Sona</string>
+    <string name="cast_mode_multi_sub">Character voices</string>
+    <string name="cast_mode_single_sub">One narrator</string>
     <string name="cast_mode_default">Use default</string>
     <string name="cast_mode_default_help">The default comes from Settings: %1$s.</string>
     <string name="cast_mode_multi_help">Each character gets their own voice. The narrator reads the rest.</string>
     <string name="cast_mode_single_help">Your default voice reads the whole book.</string>
     <string name="listening_voice_cast">Voice cast</string>
+    <string name="narration_analyzing">Finding this book\'s characters…</string>
+    <string name="narration_no_cast">No distinct character dialogue found in this book</string>
+    <string name="narration_fallback_power_saver">Uses a single voice in Power Saver; your cast returns automatically in Standard mode</string>
+    <string name="narration_fallback_thermal">Uses a single voice while the phone cools down; your cast returns automatically in Standard mode</string>
+    <string name="narration_fallback_runway">Uses a single voice while Power Saver keeps playback smooth; your cast returns automatically in Standard mode</string>
     <string name="cast_analyzing">Analyzing…</string>
     <string name="cast_none_found">No characters found</string>
-    <string name="cast_eco_hint">Multi-voice uses Quality; Eco reads in one voice.</string>
     <string name="cast_title">Voice cast</string>
     <string name="cast_more_options">More options</string>
     <string name="cast_reanalyze">Re-analyze book</string>
@@ -616,12 +636,12 @@
     <string name="cast_merge_title">Merge %1$s into</string>
     <string name="cast_merge_help">Their lines join the character you pick and are read in that character\'s voice.</string>
     <string name="cast_preview_busy">Stop playback to preview a voice.</string>
-    <string name="cast_preview_no_voice">Previews need a Quality voice for this language.</string>
+    <string name="cast_preview_no_voice">Previews need a Standard voice for this language.</string>
     <string name="cast_empty_analyzing">Prosona is reading the book to find who speaks. This happens on your phone and takes a moment.</string>
     <string name="cast_empty_none">No speakers were found. The narrator reads the whole book.</string>
     <string name="cast_done">Done</string>
-    <string name="settings_default_voice_mode">Default voice mode</string>
-    <string name="settings_default_voice_mode_help">Multi-voice gives each character their own Quality voice. A book\'s own choice in Voice cast comes first.</string>
+    <string name="settings_default_voice_mode">Default narration</string>
+    <string name="settings_default_voice_mode_help">Persona gives each character their own Standard voice; Sona reads in one narrator voice. A book\'s own choice in Voice cast comes first.</string>
     <string name="settings_skip_cues">Skip spoken character names in plays</string>
     <string name="settings_skip_cues_help">When off, each speaker\'s name is read before their line.</string>
     <plurals name="cast_character_count">

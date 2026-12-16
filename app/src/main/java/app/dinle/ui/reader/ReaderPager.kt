@@ -315,7 +315,9 @@ private fun ChapterPages(
     // re-runs mid-sentence (resume, Return to audio, a fresh pager after re-pagination), the §13.1 estimate keeps a
     // page the split turn already reached instead of pulling back. Status and speed are keys too: a speed change
     // restarts the sentence (BUFFERING, clock reset), so the reader goes back to the page where it starts and the
-    // split turn is scheduled again; an underrun keeps the clock, so the page stays.
+    // split turn is scheduled again. A3.1: PLAYING -> BUFFERING or PREPARING on the same sentence always resets the
+    // clock (a restart in place looks the same), so an underrun also goes back to the sentence's first page until the
+    // next sentence is heard.
     val followStart = spoken?.start?.takeIf { listen.active && state.follow && state.restore == null }
     LaunchedEffect(followStart, listen.status, speed, pagerState) {
         val current = pages.sliceIndexOf(pagerState.currentPage) ?: -1

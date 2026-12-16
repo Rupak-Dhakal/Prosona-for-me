@@ -1,6 +1,7 @@
 package app.dinle.ui.reader.paging
 
 import app.dinle.core.model.SegmentRef
+import app.dinle.core.prosody.ProsodyPreset.CALM
 import app.dinle.core.tts.PlaybackStatus
 import app.dinle.core.tts.PlaybackStatus.BUFFERING
 import app.dinle.core.tts.PlaybackStatus.PAUSED
@@ -74,31 +75,31 @@ class SplitTurnPlanTest {
 
     @Test fun pauseCancelsAndResumeContinuesFromTheHeardTime() {
         val clock = SentenceClock()
-        clock.onState(PLAYING, here, 1f, nowMs = 0)
+        clock.onState(PLAYING, here, 1f, CALM, 1f, nowMs = 0)
         assertEquals(PendingTurn(1, 1000), plan(clock.elapsedMs(0)))
         // Paused after 600 ms: the effect re-keys on the status and is disarmed.
-        clock.onState(PAUSED, here, 1f, nowMs = 600)
+        clock.onState(PAUSED, here, 1f, CALM, 1f, nowMs = 600)
         assertFalse(splitTurnArmed(PAUSED, true, false, here, 3))
         // Resumed 10 s later: only the 400 ms still to hear remain.
-        clock.onState(PLAYING, here, 1f, nowMs = 10_600)
+        clock.onState(PLAYING, here, 1f, CALM, 1f, nowMs = 10_600)
         assertEquals(PendingTurn(1, 400), plan(clock.elapsedMs(10_600)))
     }
 
     @Test fun speedChangeRestartsTheSentenceSoTheWaitStartsOver() {
         val clock = SentenceClock()
-        clock.onState(PLAYING, here, 1f, nowMs = 0)
-        clock.onState(PLAYING, here, 2f, nowMs = 800)
+        clock.onState(PLAYING, here, 1f, CALM, 1f, nowMs = 0)
+        clock.onState(PLAYING, here, 2f, CALM, 1f, nowMs = 800)
         // restartAt re-synthesizes from the sentence start: the full (faster) wait again.
         assertEquals(PendingTurn(1, 500), pendingSplitTurn(scheduler.turnsFor(slices, 0, 30, 2f), 0, clock.elapsedMs(800)))
     }
 
     @Test fun restartAfterALongPauseStartsOver() {
         val clock = SentenceClock()
-        clock.onState(PLAYING, here, 1f, nowMs = 0)
-        clock.onState(PAUSED, here, 1f, nowMs = 700)
-        clock.onState(BUFFERING, here, 1f, nowMs = 60_000)
+        clock.onState(PLAYING, here, 1f, CALM, 1f, nowMs = 0)
+        clock.onState(PAUSED, here, 1f, CALM, 1f, nowMs = 700)
+        clock.onState(BUFFERING, here, 1f, CALM, 1f, nowMs = 60_000)
         assertFalse(splitTurnArmed(BUFFERING, true, false, here, 3))
-        clock.onState(PLAYING, here, 1f, nowMs = 60_100)
+        clock.onState(PLAYING, here, 1f, CALM, 1f, nowMs = 60_100)
         assertEquals(PendingTurn(1, 1000), plan(clock.elapsedMs(60_100)))
     }
 

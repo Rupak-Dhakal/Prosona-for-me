@@ -590,4 +590,45 @@ class ResourceGovernorTest {
         assertEquals(Level.FULL, governor.level.value)
         assertTrue(governor.describe(), governor.describe().contains("recovery=120s"))
     }
+
+    // ---- Spec v3 A3: what a new session may start on after Auto-Eco ----
+
+    @Test
+    fun criticalBlocksQualityOnlyOnceItHasHeldForTheDwell() {
+        signals(Thermal.CRITICAL)
+        assertFalse(governor.blocksQuality())
+        now += ResourceGovernor.THERMAL_DWELL_MS
+        assertTrue(governor.blocksQuality())
+        signals(Thermal.NONE)
+        assertFalse("cooled: the next session may start on Quality", governor.blocksQuality())
+    }
+
+    @Test
+    fun aRunwayEpisodeDoesNotBlockANewSession() { // it describes the run that starved, not the phone
+        startRunwayEpisode()
+        repeat(6) { atRtf(1.3, buffered = 10_000, steps = 4) }
+        repeat(6) { atRtf(1.3, buffered = 10_000, steps = 3) }
+        assertEquals(Level.ECO, level())
+        assertEquals(Cause.RUNWAY, governor.cause())
+        assertFalse(governor.blocksQuality())
+    }
+
+    @Test
+    fun adaptiveSevereBlocksButPowerSavingAloneDoesNot() {
+        governor.setMode(GovernorMode.ADAPTIVE)
+        signals(powerSave = true)
+        assertEquals(Level.MINIMAL, level())
+        assertFalse(governor.blocksQuality()) // fewer steps, never Eco
+        signals(Thermal.SEVERE)
+        now += ResourceGovernor.THERMAL_DWELL_MS
+        assertTrue(governor.blocksQuality())
+    }
+
+    @Test
+    fun askingChangesNoLevel() {
+        signals(Thermal.CRITICAL)
+        now += ResourceGovernor.THERMAL_DWELL_MS
+        assertTrue(governor.blocksQuality())
+        assertEquals(Level.FULL, governor.level.value) // only evaluate() moves the level
+    }
 }

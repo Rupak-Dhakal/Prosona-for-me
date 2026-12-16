@@ -52,6 +52,8 @@ data class BookCast(
     val narrator: CastCharacter?,
     /** By line count, most first. */
     val characters: List<CastCharacter>,
+    /** When an analysis was last stored (books.castAnalyzedAt); null if the book was never analyzed. */
+    val analyzedAt: Long? = null,
 )
 
 /** What playback needs of a book's cast: its choices and who speaks where. */
@@ -243,6 +245,7 @@ class CastRepository(private val dao: CastDao, private val clock: () -> Long = S
             analyzed = row.castAnalyzerVersion >= BookCastAnalyzer.VERSION,
             narrator = narrators.firstOrNull()?.let(::toCharacter),
             characters = characters.map(::toCharacter).sortedWith(compareByDescending<CastCharacter> { it.utteranceCount }.thenBy { it.id }),
+            analyzedAt = row.castAnalyzedAt,
         )
     }
 

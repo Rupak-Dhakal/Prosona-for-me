@@ -1,14 +1,19 @@
 package app.dinle.data
 
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.dinle.backup.PreferencesBackup
+import app.dinle.core.backup.BackupPreferences
 import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
 import app.dinle.playback.ProfileResolver
 import kotlinx.coroutines.CoroutineScope
@@ -32,9 +37,19 @@ class SettingsRepositoryTest {
 
     private fun <T> withRepository(file: File, block: suspend (SettingsRepository) -> T): T = withStore(file) { block(SettingsRepository(it)) }
 
-    private fun <T> withStore(file: File, block: suspend (DataStore<Preferences>) -> T): T = runBlocking {
+    private fun <T> withStore(file: File, block: suspend (DataStore<Preferences>) -> T): T = withStore(file, emptyList(), block)
+
+    /** The store as the app opens it: with the one-time Sona default migration (A4). */
+    private fun <T> withMigratedRepository(file: File, block: suspend (SettingsRepository) -> T): T =
+        withStore(file, listOf(SonaDefaultMigration)) { block(SettingsRepository(it)) }
+
+    private fun <T> withStore(
+        file: File,
+        migrations: List<DataMigration<Preferences>>,
+        block: suspend (DataStore<Preferences>) -> T,
+    ): T = runBlocking {
         val job = SupervisorJob()
-        val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { file }
+        val store = PreferenceDataStoreFactory.create(migrations = migrations, scope = CoroutineScope(Dispatchers.IO + job)) { file }
         try {
             block(store)
         } finally {
@@ -313,9 +328,9 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun voiceCastDefaultsAreMultiVoiceAndSpokenCues() {
+    fun voiceCastDefaultsAreSingleVoiceAndSpokenCues() { // spec v3 §4: fresh installs start on Sona
         val s = withRepository(File(tmp.root, "fresh.preferences_pb")) { it.settings.first() }
-        assertEquals(VoiceCastMode.MULTI_VOICE, s.defaultVoiceCastMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, s.defaultVoiceCastMode)
         assertFalse(s.defaultSkipDramaSpeakerCues)
     }
 
@@ -331,13 +346,161 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun inheritOrAnUnknownStoredModeReadsAsMultiVoice() {
+    fun aMultiVoiceDefaultStoredAfterTheMigrationIsKept() { // once migrated, a stored Persona is the user's own choice
+        val file = File(tmp.root, "persona.preferences_pb")
+        withStore(file) { store ->
+            store.edit {
+                it[stringPreferencesKey("default_voice_cast_mode")] = "MULTI_VOICE"
+                it[flag] = true
+            }
+        }
+        assertEquals(VoiceCastMode.MULTI_VOICE, withMigratedRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        withMigratedRepository(file) { repo -> repo.update { it.copy(speed = 1.2f) } } // an unrelated change rewrites every key
+        assertEquals(VoiceCastMode.MULTI_VOICE, withMigratedRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+    }
+
+    @Test
+    fun inheritOrAnUnknownStoredModeReadsAsTheSingleVoiceDefault() {
         val file = File(tmp.root, "odd.preferences_pb")
         withStore(file) { store -> store.edit { it[stringPreferencesKey("default_voice_cast_mode")] = "INHERIT" } }
-        assertEquals(VoiceCastMode.MULTI_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
         withStore(file) { store -> store.edit { it[stringPreferencesKey("default_voice_cast_mode")] = "CHORUS" } }
-        assertEquals(VoiceCastMode.MULTI_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
         withRepository(file) { repo -> repo.update { it.copy(defaultVoiceCastMode = VoiceCastMode.INHERIT) } }
-        assertEquals(VoiceCastMode.MULTI_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+    }
+
+    // ---- spec v3 §5.2: prosody preset ----
+
+    @Test
+    fun prosodyPresetDefaultsToCalm() { // also what an install from before the key reads
+        val s = withRepository(File(tmp.root, "fresh.preferences_pb")) { it.settings.first() }
+        assertEquals(ProsodyPreset.CALM, s.prosodyPreset)
+    }
+
+    @Test
+    fun everyProsodyPresetSurvivesANewStore() {
+        val file = File(tmp.root, "prosody.preferences_pb")
+        for (preset in listOf(ProsodyPreset.NATURAL, ProsodyPreset.BRISK, ProsodyPreset.CALM)) {
+            withRepository(file) { it.setProsodyPreset(preset) }
+            assertEquals(preset, withRepository(file) { it.settings.first() }.prosodyPreset)
+        }
+    }
+
+    @Test
+    fun prosodyPresetIsStoredByNameUnderItsKey() {
+        val file = File(tmp.root, "prosody.preferences_pb")
+        withRepository(file) { it.setProsodyPreset(ProsodyPreset.BRISK) }
+        assertEquals("BRISK", withStore(file) { store -> store.data.first()[stringPreferencesKey("prosody_preset")] })
+    }
+
+    @Test
+    fun anUnknownOrCorruptProsodyPresetReadsAsCalm() {
+        val file = File(tmp.root, "prosody.preferences_pb")
+        for (stored in listOf("TURBO", "", "calm")) {
+            withStore(file) { store -> store.edit { it[stringPreferencesKey("prosody_preset")] = stored } }
+            assertEquals(stored, ProsodyPreset.CALM, withRepository(file) { it.settings.first() }.prosodyPreset)
+        }
+    }
+
+    @Test
+    fun settingThePresetKeepsPauseScaleAndCastDefault() {
+        val file = File(tmp.root, "prosody.preferences_pb")
+        withRepository(file) { repo ->
+            repo.update { it.copy(pauseScale = 1.5f, defaultVoiceCastMode = VoiceCastMode.MULTI_VOICE) }
+            repo.setProsodyPreset(ProsodyPreset.NATURAL)
+        }
+        val s = withRepository(file) { it.settings.first() }
+        assertEquals(1.5f, s.pauseScale)
+        assertEquals(VoiceCastMode.MULTI_VOICE, s.defaultVoiceCastMode)
+        assertEquals(ProsodyPreset.NATURAL, s.prosodyPreset)
+    }
+
+    // ---- A4: the one-time Sona default migration (sona_default_migrated_v1) ----
+
+    private val flag = booleanPreferencesKey("sona_default_migrated_v1")
+    private val castDefault = stringPreferencesKey("default_voice_cast_mode")
+
+    private fun raw(file: File): Preferences = withStore(file) { it.data.first() }
+
+    private fun legacyStore(file: File, mode: String) =
+        withStore(file) { store -> store.edit { it[castDefault] = mode; it[floatPreferencesKey("speed")] = 1.1f } }
+
+    @Test
+    fun aLegacyMultiVoiceDefaultIsMigratedOnceToSona() {
+        val file = File(tmp.root, "legacy-multi.preferences_pb")
+        legacyStore(file, "MULTI_VOICE") // v1.5–v1.6.2: update() wrote the old default with every unrelated change
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withMigratedRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals("SINGLE_VOICE", raw(file)[castDefault])
+        assertEquals(true, raw(file)[flag])
+        assertEquals(1.1f, withMigratedRepository(file) { it.settings.first() }.speed) // nothing else is touched
+    }
+
+    @Test
+    fun aLegacySingleVoiceDefaultStaysSona() {
+        val file = File(tmp.root, "legacy-single.preferences_pb")
+        legacyStore(file, "SINGLE_VOICE")
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withMigratedRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals(true, raw(file)[flag])
+    }
+
+    @Test
+    fun aFreshInstallStartsOnSonaWithTheFlagSet() {
+        val file = File(tmp.root, "fresh-migrated.preferences_pb")
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withMigratedRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        assertEquals(true, raw(file)[flag])
+    }
+
+    @Test
+    fun personaChosenAfterTheMigrationSurvivesRestartsAndUpdates() {
+        val file = File(tmp.root, "chosen.preferences_pb")
+        legacyStore(file, "MULTI_VOICE")
+        withMigratedRepository(file) { repo -> repo.update { it.copy(defaultVoiceCastMode = VoiceCastMode.MULTI_VOICE) } }
+        repeat(3) { i -> // restarts, each with an unrelated change that rewrites every key
+            withMigratedRepository(file) { repo -> repo.update { it.copy(speed = 1.0f + i / 10f) } }
+            assertEquals(VoiceCastMode.MULTI_VOICE, withMigratedRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+        }
+        assertEquals(true, raw(file)[flag])
+    }
+
+    @Test
+    fun theMigrationRunsOnceAndUpdatesKeepTheFlag() {
+        val file = File(tmp.root, "once.preferences_pb")
+        legacyStore(file, "MULTI_VOICE")
+        withMigratedRepository(file) { it.settings.first() }
+        withMigratedRepository(file) { repo -> repo.update { it.copy(pauseScale = 1.5f) } }
+        assertEquals(true, raw(file)[flag])
+        // A Persona written behind the repository's back (as a restore would) is not migrated again.
+        withStore(file) { store -> store.edit { it[castDefault] = "MULTI_VOICE" } }
+        assertEquals(VoiceCastMode.MULTI_VOICE, withMigratedRepository(file) { it.settings.first() }.defaultVoiceCastMode)
+    }
+
+    /** A restored Persona default is the user's own earlier choice: the restore marks the flag, so it is never undone. */
+    @Test
+    fun anExplicitPersonaRestoreSetsTheFlagAndSurvivesRestarts() {
+        val restore = BackupPreferences(defaultVoiceCastMode = "MULTI_VOICE")
+        val migrated = File(tmp.root, "restore-migrated.preferences_pb")
+        legacyStore(migrated, "MULTI_VOICE")
+        assertEquals(VoiceCastMode.SINGLE_VOICE, withMigratedRepository(migrated) { it.settings.first() }.defaultVoiceCastMode)
+        withMigratedRepository(migrated) { repo -> repo.update { PreferencesBackup.applyPreferences(it, restore) } }
+        repeat(2) { assertEquals(VoiceCastMode.MULTI_VOICE, withMigratedRepository(migrated) { it.settings.first() }.defaultVoiceCastMode) }
+        assertEquals(true, raw(migrated)[flag])
+        // Even a store the migration never saw (no flag at all) comes out of a restore with the flag set.
+        val unmigrated = File(tmp.root, "restore-unmigrated.preferences_pb")
+        legacyStore(unmigrated, "SINGLE_VOICE")
+        withRepository(unmigrated) { repo -> repo.update { PreferencesBackup.applyPreferences(it, restore) } }
+        assertEquals(true, raw(unmigrated)[flag])
+        assertEquals(VoiceCastMode.MULTI_VOICE, withMigratedRepository(unmigrated) { it.settings.first() }.defaultVoiceCastMode)
+    }
+
+    @Test
+    fun theMigrationReadsTheFlagAloneAndWritesBothKeys() = runBlocking {
+        val legacy = preferencesOf(castDefault to "MULTI_VOICE")
+        assertTrue(SonaDefaultMigration.shouldMigrate(legacy))
+        val migrated = SonaDefaultMigration.migrate(legacy)
+        assertEquals("SINGLE_VOICE", migrated[castDefault])
+        assertEquals(true, migrated[flag])
+        assertFalse(SonaDefaultMigration.shouldMigrate(migrated))
+        assertFalse(SonaDefaultMigration.shouldMigrate(preferencesOf(flag to true, castDefault to "MULTI_VOICE")))
     }
 }

@@ -5,7 +5,7 @@
 // 4. OfflineTtsSupertonicModelConfig(durationPredictor, textEncoder, vectorEstimator, vocoder, ttsJson, unicodeIndexer, voiceStyle).
 // 5. OfflineTtsVitsModelConfig(model, lexicon, tokens, dataDir /* IGNORED since 2.0 */, dictDir, noiseScale, noiseScaleW, lengthScale).
 // 6. GenerationConfig(silenceScale, speed, sid, …, numSteps = 5, extra: Map<String,String>?, phonemeCodepoints: Array<IntArray>?).
-//    Supertonic extra keys: "lang" (default "en"), "seed" (−1 = random), "speed" (else config.speed, default 1.05), "num_steps".
+//    Supertonic extra keys: "lang" (default "en"), "seed" (−1 = random), "speed" (else config.speed), "num_steps".
 // 7. generateWithConfigAndCallback(text, config, callback: (FloatArray) -> Int): GeneratedAudio(samples: FloatArray, sampleRate).
 //    Callback returning 0 stops generation after the current chunk; non-zero continues.
 //    Pass a SherpaProgressCallback, never a lambda: JNI needs invoke([F)Ljava/lang/Integer; (see that class).
@@ -60,14 +60,7 @@ class SherpaSupertonicEngine(
 
     override fun synthesize(text: String, params: SynthesisParams, isCancelled: () -> Boolean): ShortArray? {
         check(!closed) { "engine closed" }
-        val config = GenerationConfig(
-            // Supertonic's natural pace is 1.05 (its default), so our 1.0 maps onto it.
-            speed = params.speed * NATURAL_SPEED,
-            sid = params.voiceId.coerceIn(0, voiceCount - 1),
-            numSteps = params.numSteps,
-            // Fixed seed: re-listening to a sentence sounds the same (PLAN §3.5 baseline).
-            extra = mapOf("lang" to params.language.tag, "seed" to SEED.toString()),
-        )
+        val config = SupertonicGeneration.config(params, voiceCount)
         val audio = tts.generateWithConfigAndCallback(text, config, SherpaProgressCallback(isCancelled))
         if (isCancelled()) return null
         return Pcm.toTrimmedPcm16(audio.samples, audio.sampleRate)
@@ -79,8 +72,21 @@ class SherpaSupertonicEngine(
         tts.free()
     }
 
-    private companion object {
-        const val NATURAL_SPEED = 1.05f
-        const val SEED = 42
-    }
+}
+
+/** The per-call Supertonic settings, kept apart from the native engine so they are unit-tested. */
+internal object SupertonicGeneration {
+    private const val SEED = 42
+
+    /**
+     * Spec v3 §5.1: [SynthesisParams.speed] is already the final tempo (ProsodyPlanner.calibrateTempo, 0.5..2.0), so it
+     * reaches the model unscaled, exactly as on Piper. The old hidden ×1.05 "natural pace" is now the BRISK preset.
+     */
+    fun config(params: SynthesisParams, voiceCount: Int): GenerationConfig = GenerationConfig(
+        speed = params.speed,
+        sid = params.voiceId.coerceIn(0, voiceCount - 1),
+        numSteps = params.numSteps,
+        // Fixed seed: re-listening to a sentence sounds the same (PLAN §3.5 baseline).
+        extra = mapOf("lang" to params.language.tag, "seed" to SEED.toString()),
+    )
 }

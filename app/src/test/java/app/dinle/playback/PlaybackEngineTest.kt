@@ -1,8 +1,12 @@
 package app.dinle.playback
 
+import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.PositionSource
 import app.dinle.core.model.SegmentRef
+import app.dinle.core.prosody.ProsodyPlanner
+import app.dinle.core.prosody.ProsodyPreset
+import app.dinle.core.prosody.SegmentContext
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.PlaybackError
 import app.dinle.core.tts.PlaybackStatus
@@ -289,7 +293,7 @@ class PlaybackEngineTest {
         runCurrent()
         assertEquals(SegmentRef(0, 1), sink.queue.first().ref)
         assertEquals("c0s1.", host.synthesized.first().first)
-        assertEquals(1.5f, host.synthesized.first().second.speed)
+        assertEquals(1.35f, host.synthesized.first().second.speed, 1e-6f) // 1.5x × CALM's 0.90 (spec v3)
     }
 
     @Test
@@ -878,5 +882,452 @@ class PlaybackEngineTest {
         sink.hearNext()
         runCurrent()
         assertTrue(engine.state.value.degraded)
+    }
+
+    // ---- Spec v3 A3: preferred vs effective, Stop after Auto-Eco, live prosody changes ----
+
+    /** Plays, then Auto-Eco (CRITICAL past its dwell) switches to ECO where segment 1 starts. */
+    private fun TestScope.autoEcoAtSegmentOne(segmentCount: Int = 12): PlaybackEngine {
+        val engine = engine(segmentCount)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.CRITICAL)
+        passTheDwell()
+        sink.hearNext()
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        return engine
+    }
+
+    @Test
+    fun runtimeStateReportsWhatIsReallyPlayingAndThePreset() = runTest {
+        settings = settings.copy(prosodyPreset = ProsodyPreset.NATURAL)
+        val engine = engine(4)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        val r = engine.runtimeState.value
+        assertEquals(EngineKind.QUALITY, r.effectiveEngine)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, r.effectiveNarrationMode) // no cast: one voice
+        assertEquals(ResourceGovernor.Level.FULL, r.governorLevel)
+        assertFalse(r.degraded)
+        assertEquals(DowngradeReason.NONE, r.downgradeReason)
+        assertEquals(ProsodyPreset.NATURAL, r.prosodyPreset)
+    }
+
+    @Test
+    fun autoEcoLeavesTheSavedEngineOnQualityAndReportsEcoAtRuntime() = runTest {
+        val engine = autoEcoAtSegmentOne()
+        assertTrue("Auto-Eco never writes the engine preference", savedEngines.isEmpty())
+        val r = engine.runtimeState.value
+        assertEquals(EngineKind.ECO, r.effectiveEngine)
+        assertEquals(VoiceCastMode.SINGLE_VOICE, r.effectiveNarrationMode)
+        assertEquals(ResourceGovernor.Level.ECO, r.governorLevel)
+        assertEquals(DowngradeReason.THERMAL, r.downgradeReason)
+    }
+
+    @Test
+    fun aDegradedQualityRunReportsItsCause() = runTest {
+        settings = settings.copy(autoEco = false)
+        host.audioMs = 25_000
+        val engine = engine(12)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.CRITICAL)
+        passTheDwell()
+        hearBurst()
+        sink.hearNext()
+        runCurrent()
+        val r = engine.runtimeState.value
+        assertEquals(EngineKind.QUALITY, r.effectiveEngine)
+        assertTrue(r.degraded)
+        assertEquals(DowngradeReason.THERMAL, r.downgradeReason)
+    }
+
+    @Test
+    fun stopAfterAutoEcoReturnsToTheSavedEngineWithoutWritingIt() = runTest {
+        val engine = autoEcoAtSegmentOne()
+        engine.stop()
+        runCurrent()
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertEquals(EngineKind.QUALITY, engine.runtimeState.value.effectiveEngine)
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+        // The switch back happens while nothing is engaged: that path must honour save = false too.
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun playAfterStopStartsOnQualityAtFullStepsOnceThePhoneHasCooled() = runTest {
+        val engine = autoEcoAtSegmentOne()
+        engine.stop()
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.NONE)
+        host.synthesized.clear()
+        val acquiredBefore = host.acquired.size
+
+        engine.play(FakeBook.id, SegmentRef(0, 1))
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertEquals(44_100, sink.sampleRate)
+        assertTrue(host.acquired.drop(acquiredBefore).all { it.kind == EngineKind.QUALITY })
+        assertTrue("the new session starts clean", host.synthesized.all { it.second.numSteps == 5 })
+        assertEquals(ResourceGovernor.Level.FULL, governor!!.level.value)
+        sink.hearNext()
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.runtimeState.value.effectiveEngine)
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun playAfterStopWhileStillCriticalStaysOnEcoUntilACooledSession() = runTest {
+        val engine = autoEcoAtSegmentOne()
+        val events = mutableListOf<PlaybackEvent>()
+        backgroundScope.launch { engine.events.collect { events += it } }
+        engine.stop()
+        runCurrent()
+
+        engine.play(FakeBook.id, SegmentRef(0, 1)) // the phone is still CRITICAL
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals(22_050, sink.sampleRate)
+        assertEquals(EngineKind.ECO, engine.runtimeState.value.effectiveEngine)
+        assertEquals(DowngradeReason.THERMAL, engine.runtimeState.value.downgradeReason)
+        assertEquals(listOf<PlaybackEvent>(PlaybackEvent.AutoEco(ResourceGovernor.Cause.THERMAL)), events)
+
+        engine.stop()
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.NONE)
+        engine.play(FakeBook.id, SegmentRef(0, 1))
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun aRunwayAutoEcoEndsWithItsSession() = runTest { // a runway ECO never recovers on its own
+        host.synthMs = 6_000
+        host.audioMs = 1_000
+        val engine = engine(40)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        advanceTimeBy(10 * host.synthMs + 1)
+        runCurrent()
+        sink.hearNext()
+        advanceTimeBy(host.synthMs + 1)
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals(DowngradeReason.RUNWAY, engine.runtimeState.value.downgradeReason)
+
+        engine.stop()
+        advanceTimeBy(host.synthMs + 1) // Stop joins the ECO producer, which is inside a 6 s "native" call
+        runCurrent()
+        host.synthMs = 0
+        host.synthesized.clear()
+        engine.play(FakeBook.id, SegmentRef(0, 2))
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertTrue(host.synthesized.isNotEmpty())
+        assertTrue(host.synthesized.all { it.second.numSteps == 5 })
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun theUsersOwnSwitchWhileStoppedIsSaved() = runTest {
+        val engine = engine(4)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        engine.stop()
+        runCurrent()
+        engine.switchEngine(EngineKind.ECO)
+        runCurrent()
+        assertEquals(listOf(EngineKind.ECO), savedEngines)
+        assertEquals(EngineKind.ECO, engine.runtimeState.value.effectiveEngine)
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason) // the user's choice
+    }
+
+    @Test
+    fun stopWithoutAutoEcoKeepsTheEngineAndSavesNothing() = runTest {
+        settings = Settings(engine = EngineKind.ECO)
+        val engine = engine(4)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        engine.stop()
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun aPresetChangeRestartsTheCurrentSentenceAtTheNewTempoWithoutAReload() = runTest {
+        val engine = engine(6)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        sink.hearNext() // hearing s1, made at CALM's 0.90x
+        runCurrent()
+        val profiles = host.acquired.distinct()
+        host.synthesized.clear()
+
+        engine.setProsody(ProsodyPreset.BRISK, pauseScale = 1f)
+        runCurrent()
+        assertEquals(SegmentRef(0, 1), sink.queue.first().ref)
+        assertEquals("not the CALM buffer from the ring", "c0s1.", host.synthesized.first().first)
+        host.synthesized.forEach { assertEquals(1.05f, it.second.speed, 1e-6f) }
+        assertEquals("the same model, never reloaded", profiles, host.acquired.distinct())
+        assertEquals(0, host.releases)
+        assertEquals(ProsodyPreset.BRISK, engine.runtimeState.value.prosodyPreset)
+    }
+
+    @Test
+    fun aPauseScaleChangeIsHeardFromTheCurrentSentenceAndReusesItsSpeech() = runTest {
+        val engine = engine(6)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        sink.hearNext()
+        runCurrent()
+        host.synthesized.clear()
+
+        engine.setProsody(ProsodyPreset.CALM, pauseScale = 2.0f)
+        runCurrent()
+        val chunk = sink.queue.first()
+        assertEquals(SegmentRef(0, 1), chunk.ref)
+        assertTrue("same tempo: s1's speech comes from the ring", host.synthesized.none { it.first == "c0s1." })
+        val chapter = FakeBook.book(6).second(0)
+        val planned = ProsodyPlanner.plan(SegmentContext.of(chapter, 1), BookLanguage.EN, ProsodyPreset.CALM, 1f, 2.0f)
+        assertEquals(planned.trailingPauseMs, chunk.gapMs)
+    }
+
+    @Test
+    fun anUnchangedProsodyDoesNotRestart() = runTest {
+        val engine = engine(6)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        runCurrent()
+        val flushes = sink.flushes
+        engine.setProsody(ProsodyPreset.CALM, pauseScale = 1f)
+        runCurrent()
+        assertEquals(flushes, sink.flushes)
+    }
+
+    @Test
+    fun aProsodyChangeWhileStoppedOnlyUpdatesTheRuntimeState() = runTest {
+        val engine = engine(6)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        engine.stop()
+        runCurrent()
+        val flushes = sink.flushes
+        engine.setProsody(ProsodyPreset.BRISK, pauseScale = 1f)
+        runCurrent()
+        assertEquals(flushes, sink.flushes)
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+        assertEquals(ProsodyPreset.BRISK, engine.runtimeState.value.prosodyPreset)
+    }
+
+    // ---- A3.1 P0-1: the user's own Eco during an Auto-Eco session is a choice, not a no-op ----
+
+    /** A starved producer escalates to ECO (cause RUNWAY), applied where segment 1 starts. */
+    private fun TestScope.runwayAutoEco(): PlaybackEngine {
+        host.synthMs = 6_000
+        host.audioMs = 1_000
+        val engine = engine(40)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        advanceTimeBy(10 * host.synthMs + 1)
+        runCurrent()
+        sink.hearNext()
+        advanceTimeBy(host.synthMs + 1) // the restart joins the producer, which is inside a 6 s "native" call
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals(DowngradeReason.RUNWAY, engine.runtimeState.value.downgradeReason)
+        return engine
+    }
+
+    @Test
+    fun choosingEcoDuringAThermalAutoEcoSavesItAndEndsTheDowngrade() = runTest {
+        val engine = autoEcoAtSegmentOne()
+        val events = mutableListOf<PlaybackEvent>()
+        backgroundScope.launch { engine.events.collect { events += it } }
+        val flushes = sink.flushes
+        val acquired = host.acquired.size
+
+        engine.switchEngine(EngineKind.ECO) // already on ECO, but now because the user says so
+        runCurrent()
+        assertEquals(listOf(EngineKind.ECO), savedEngines)
+        assertEquals(EngineKind.ECO, engine.runtimeState.value.effectiveEngine)
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+        assertEquals("nothing to restart", flushes, sink.flushes)
+        assertEquals(acquired, host.acquired.size)
+
+        // The fake store does not feed the choice back into settings (still QUALITY): ECO must hold on its own.
+        engine.stop()
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        engine.play(FakeBook.id, SegmentRef(0, 2)) // the phone is still CRITICAL: no new Auto-Eco either
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals(22_050, sink.sampleRate)
+        sink.hearNext()
+        runCurrent()
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+        assertEquals(listOf(EngineKind.ECO), savedEngines)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun choosingEcoDuringARunwayAutoEcoSavesItAndEndsTheDowngrade() = runTest {
+        val engine = runwayAutoEco()
+        engine.switchEngine(EngineKind.ECO)
+        runCurrent()
+        assertEquals(listOf(EngineKind.ECO), savedEngines)
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+
+        engine.stop()
+        advanceTimeBy(host.synthMs + 1) // Stop joins the ECO producer, which is inside a 6 s "native" call
+        runCurrent()
+        host.synthMs = 0
+        engine.play(FakeBook.id, SegmentRef(0, 2)) // a runway episode never blocks Quality: only the choice keeps ECO
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals(listOf(EngineKind.ECO), savedEngines)
+    }
+
+    @Test
+    fun aSameEngineSwitchWithoutSaveRestartsNothingAndWritesNothing() = runTest {
+        val engine = engine(12)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.CRITICAL)
+        passTheDwell() // arms Auto-Eco for the next sentence start
+        engine.switchEngine(EngineKind.ECO) // the user gets there first
+        runCurrent()
+        assertEquals(listOf(EngineKind.ECO), savedEngines)
+        val flushes = sink.flushes
+        val acquired = host.acquired.size
+
+        sink.hearNext() // the armed Auto-Eco switches to ECO with save = false: the engine already is ECO
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals("no second write", listOf(EngineKind.ECO), savedEngines)
+        assertEquals(flushes, sink.flushes)
+        assertEquals(acquired, host.acquired.size)
+    }
+
+    @Test
+    fun choosingEcoWhileAutoEcoIsArmedDisarmsIt() = runTest { // A4: the user got there before the sentence start
+        val engine = engine(12)
+        val events = mutableListOf<PlaybackEvent>()
+        backgroundScope.launch { engine.events.collect { events += it } }
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.CRITICAL)
+        passTheDwell() // Auto-Eco armed for the next sentence start, not yet applied
+        engine.switchEngine(EngineKind.ECO)
+        runCurrent()
+
+        sink.hearNext() // the sentence start Auto-Eco was waiting for
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertTrue("no Auto-Eco notice for the user's own choice", events.isEmpty())
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+        assertEquals(listOf(EngineKind.ECO), savedEngines)
+
+        // Not an Auto-Eco session, so Stop does not take the user's choice back.
+        engine.stop()
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+    }
+
+    // ---- A3.1 P1-3: the end of a session clears its degraded readout ----
+
+    /** Auto-Eco off and CRITICAL: Quality drops to 3 steps, and the lowered audio is heard. */
+    private fun TestScope.degradedQuality(segmentCount: Int = 12): PlaybackEngine {
+        settings = settings.copy(autoEco = false)
+        host.audioMs = 25_000
+        val engine = engine(segmentCount)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.CRITICAL)
+        passTheDwell()
+        hearBurst()
+        sink.hearNext()
+        runCurrent()
+        assertTrue(engine.state.value.degraded)
+        assertTrue(engine.runtimeState.value.degraded)
+        assertEquals(DowngradeReason.THERMAL, engine.runtimeState.value.downgradeReason)
+        return engine
+    }
+
+    private fun assertNotDegraded(engine: PlaybackEngine) {
+        assertFalse("state.degraded", engine.state.value.degraded)
+        assertFalse("runtimeState.degraded", engine.runtimeState.value.degraded)
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+    }
+
+    @Test
+    fun stopClearsTheDegradedReadout() = runTest {
+        val engine = degradedQuality()
+        engine.stop()
+        runCurrent()
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+        assertNotDegraded(engine)
+    }
+
+    @Test
+    fun theEndOfTheBookClearsTheDegradedReadout() = runTest {
+        val engine = degradedQuality(segmentCount = 4) // the lowered segment heard is the book's last
+        sink.drain()
+        runCurrent()
+        assertEquals(PlaybackStatus.ENDED, engine.status)
+        assertNotDegraded(engine)
+    }
+
+    @Test
+    fun aFailureClearsTheDegradedReadout() = runTest {
+        val engine = degradedQuality()
+        host.failingKinds += setOf(EngineKind.ECO, EngineKind.QUALITY)
+        engine.switchEngine(EngineKind.ECO)
+        runCurrent()
+        assertEquals(PlaybackStatus.ERROR, engine.status)
+        assertNotDegraded(engine)
+    }
+
+    @Test
+    fun stopAfterAutoEcoClearsTheDegradedReadout() = runTest {
+        val engine = autoEcoAtSegmentOne()
+        engine.stop()
+        runCurrent()
+        assertNotDegraded(engine)
+    }
+
+    // ---- A3.1 P2-1: a new session's Auto-Eco names heat, whatever the governor's last episode was ----
+
+    @Test
+    fun heatAfterARunwaySessionStartsAutoEcoWithTheThermalCause() = runTest {
+        val engine = runwayAutoEco()
+        engine.stop()
+        advanceTimeBy(host.synthMs + 1)
+        runCurrent()
+        host.synthMs = 0
+        val events = mutableListOf<PlaybackEvent>()
+        backgroundScope.launch { engine.events.collect { events += it } }
+
+        thermal(ResourceGovernor.Thermal.CRITICAL) // the phone heats up while nothing plays
+        advanceTimeBy(ResourceGovernor.THERMAL_DWELL_MS + 1)
+        assertEquals("the governor still names the old episode", ResourceGovernor.Cause.RUNWAY, governor!!.cause())
+
+        engine.play(FakeBook.id, SegmentRef(0, 2))
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals(listOf<PlaybackEvent>(PlaybackEvent.AutoEco(ResourceGovernor.Cause.THERMAL)), events)
+        assertEquals(DowngradeReason.THERMAL, engine.runtimeState.value.downgradeReason)
+        assertTrue(savedEngines.isEmpty())
     }
 }

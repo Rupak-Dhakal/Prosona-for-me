@@ -18,6 +18,9 @@ import app.dinle.core.model.ChapterText
 import app.dinle.core.model.PositionSource
 import app.dinle.core.model.ReadingPosition
 import app.dinle.core.model.SegmentRef
+import app.dinle.core.prosody.ProsodyPlanner
+import app.dinle.core.prosody.ProsodyPreset
+import app.dinle.core.prosody.SegmentContext
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.PlaybackController
 import app.dinle.core.tts.PlaybackState
@@ -36,6 +39,7 @@ import app.dinle.data.repository.BookmarkRepository
 import app.dinle.data.repository.PronunciationRepository
 import app.dinle.data.repository.SentenceTarget
 import app.dinle.importer.EpubImporter
+import app.dinle.playback.EffectivePlaybackState
 import app.dinle.playback.PlaybackEngine
 import app.dinle.playback.PlaybackEvent
 import app.dinle.playback.ProfileResolver
@@ -104,6 +108,14 @@ data class ListenState(
     val engaged: Boolean get() = active || status == PlaybackStatus.PAUSED
 }
 
+/**
+ * Whether the user's engine pick [kind] reaches the engine, given the engine [playing] and the [saved] choice. Only a
+ * pick that changes neither is dropped: during Auto-Eco the engine plays ECO while QUALITY is still saved, and picking
+ * ECO then must reach the engine, which saves it and ends Auto-Eco (A3.1).
+ */
+fun forwardsEngineChoice(kind: EngineKind, playing: EngineKind?, saved: EngineKind): Boolean =
+    saved != kind || (playing ?: saved) != kind
+
 class ReaderViewModel(
     private val bookId: BookId,
     private val books: BookRepository,
@@ -121,6 +133,11 @@ class ReaderViewModel(
     /** v1.2: bookmarks and quotes; pronunciation rules (only counted here, applied by the playback seam). */
     private val bookmarkRepository: BookmarkRepository,
     pronunciation: PronunciationRepository,
+    /**
+     * A4: PlaybackEngine.runtimeState, what really plays (Auto-Eco, a lowered Standard). Shown beside the preference in
+     * [settings], never written back to it.
+     */
+    val runtime: StateFlow<EffectivePlaybackState> = MutableStateFlow(EffectivePlaybackState()),
 ) : ViewModel() {
     private val _state = MutableStateFlow(ReaderUiState())
     val state: StateFlow<ReaderUiState> = _state.asStateFlow()
@@ -137,16 +154,6 @@ class ReaderViewModel(
         val kind = l.engine ?: s.engine
         val count = ProfileResolver.model(kind, language, s, installed)?.voiceCount ?: 0
         if (count > 1) VoiceChoice(kind, language, count, s.voiceFor(kind, language).coerceIn(0, count - 1)) else null
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** v1.6.1: the listen bar's Eco switch; null unless this book's language has both a Quality and an Eco voice. */
-    val ecoToggle: StateFlow<EcoToggleState?> = combine(_state, settings, models, listen) { st, s, installed, l ->
-        val language = st.book?.language ?: return@combine null
-        EcoToggle.state(
-            engine = l.engine ?: s.engine,
-            qualityInstalled = ProfileResolver.profile(EngineKind.QUALITY, language, s, installed) != null,
-            ecoInstalled = ProfileResolver.profile(EngineKind.ECO, language, s, installed) != null,
-        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** v1.2: this book's bookmarks and quotes, in reading order (Contents › Bookmarks and the margin marks). */
@@ -217,9 +224,13 @@ class ReaderViewModel(
     init {
         // §13.1: feed the clock every state (and speed), from the start, independent of the book load below.
         viewModelScope.launch {
-            combine(listen, settingsRepository.settings.map { it.speed }.distinctUntilChanged(), ::Pair).collect { (l, speed) ->
+            val tempo = settingsRepository.settings.map { Triple(it.speed, it.prosodyPreset, it.pauseScale) }.distinctUntilChanged()
+            combine(listen, tempo, ::Pair).collect { (l, t) ->
                 clockRef = l.current
-                sentenceClock.onState(l.status, l.current, speed, SystemClock.elapsedRealtime())?.let(::calibrate)
+                // Spec v3: the clock keeps each sentence's own prosody, so calibrate() never plans with newer settings.
+                val (speed, preset, pauseScale) = t
+                sentenceClock.onState(l.status, l.current, speed, preset, pauseScale, SystemClock.elapsedRealtime())
+                    ?.let(::calibrate)
             }
         }
         viewModelScope.launch {
@@ -487,11 +498,14 @@ class ReaderViewModel(
         if (ref == clockRef) sentenceClock.elapsedMs(SystemClock.elapsedRealtime()) else 0L
 
     /**
-     * v1.4 rc2 §13.1: every estimated mid-sentence turn for the sentence `[segStart, segEnd)` at [speed], one per page
-     * boundary of [slices] inside it, in order. Empty when the sentence is on one page.
+     * v1.4 rc2 §13.1: every estimated mid-sentence turn for the sentence `[segStart, segEnd)` at the user's [speed],
+     * one per page boundary of [slices] inside it, in order. Empty when the sentence is on one page. The rate was
+     * measured against the engine's tempo (spec v3 §5.5), so the estimate runs at that tempo too.
      */
-    fun splitTurns(slices: List<PageSlice>, segStart: Int, segEnd: Int, speed: Float): List<PageTurn> =
-        turnScheduler.turnsFor(slices, segStart, segEnd, speed)
+    fun splitTurns(slices: List<PageSlice>, segStart: Int, segEnd: Int, speed: Float): List<PageTurn> {
+        val tempo = ProsodyPlanner.calibrateTempo(speed, settings.value.prosodyPreset)
+        return turnScheduler.turnsFor(slices, segStart, segEnd, tempo)
+    }
 
     /**
      * §13.1 calibration: a sentence heard without interruption into its successor teaches the reading rate. Only a
@@ -500,7 +514,14 @@ class ReaderViewModel(
     private fun calibrate(done: CompletedSentence) {
         val chapter = _state.value.chapter?.takeIf { it.chapterIndex == done.ref.chapterIndex } ?: return
         val seg = chapter.segments.getOrNull(done.ref.segmentIndex) ?: return
-        turnScheduler.recordSentence(seg.end - seg.start, done.audibleMs, done.speed)
+        val language = _state.value.book?.language ?: return
+        // Spec v3: the measured time runs to the next sentence, so it holds this one's planned trailing pause, planned
+        // here exactly as the producer did, with the prosody it was heard with; only the speech before it is reading
+        // time, at the tempo it was spoken.
+        val context = SegmentContext.of(chapter, done.ref.segmentIndex)
+        val plan = ProsodyPlanner.plan(context, language, done.preset, done.userSpeed, done.pauseScale)
+        val pauseMs = plan.trailingPauseMs
+        turnScheduler.recordSentence(seg.end - seg.start, done.audibleMs, done.speed, pauseMs.toLong())
     }
 
     /** A user drag (never a programmatic scroll) during playback stops following the voice. */
@@ -609,13 +630,16 @@ class ReaderViewModel(
         if (listen.value.engaged) controller.skip(delta)
     }
 
-    /** The Listening sheet's engine choice (D5) and Auto-Eco's "Use Quality"; a no-op for the engine in use. */
+    /**
+     * The Listening sheet's Standard | Power Saver choice (D5) and Auto-Eco's "Use Standard"; a no-op for the engine
+     * used and saved. During Auto-Eco both picks reach the engine: Power Saver saves it, Standard ends the episode.
+     */
     fun useEngine(kind: EngineKind) {
-        if ((listen.value.engine ?: settings.value.engine) != kind) controller.switchEngine(kind)
+        if (forwardsEngineChoice(kind, listen.value.engine, settings.value.engine)) controller.switchEngine(kind)
     }
 
-    /** v1.6.1: one tap on the listen bar's Eco switch. Same path as the sheet's engine row, so playback restarts in place. */
-    fun toggleEco() = useEngine(EcoToggle.next(listen.value.engine ?: settings.value.engine))
+    /** A4 Rhythm: saved in Settings; AppContainer hands it to playback, which restarts the sentence with it. */
+    fun setProsodyPreset(preset: ProsodyPreset) = updateSettings { it.copy(prosodyPreset = preset) }
 
     fun setReaderTheme(theme: ReaderTheme) = updateSettings { it.copy(readerTheme = theme) }
 

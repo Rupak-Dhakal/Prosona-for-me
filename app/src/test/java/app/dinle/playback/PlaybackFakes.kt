@@ -129,8 +129,6 @@ class FakeSink : AudioSink {
         this.sampleRate = sampleRate
     }
 
-    override fun setPauseScale(scale: Float) = Unit
-
     val volumes = mutableListOf<Float>()
 
     override fun setVolume(volume: Float) {
