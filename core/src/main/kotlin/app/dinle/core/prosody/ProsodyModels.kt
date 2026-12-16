@@ -134,7 +134,8 @@ data class SegmentContext(
             return SegmentContext(
                 segmentIndex = segmentIndex,
                 displayText = chapter.text.substring(segment.start, segment.end),
-                isHeading = chapter.blocks[segment.blockIndex].kind == BlockKind.HEADING,
+                // A segment whose block is missing (stale index, empty block list) reads as body text, not a crash.
+                isHeading = chapter.blocks.getOrNull(segment.blockIndex)?.kind == BlockKind.HEADING,
                 endsBlock = next == null || next.blockIndex != segment.blockIndex,
                 endsChapter = next == null,
                 nextDisplayText = next?.let { chapter.text.substring(it.start, it.end) },

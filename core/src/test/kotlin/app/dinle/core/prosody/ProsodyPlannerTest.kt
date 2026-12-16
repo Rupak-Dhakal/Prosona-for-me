@@ -2,8 +2,11 @@ package app.dinle.core.prosody
 
 import app.dinle.core.epub.BookIndexer
 import app.dinle.core.epub.RawBlock
+import app.dinle.core.model.Block
 import app.dinle.core.model.BlockKind
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.model.ChapterText
+import app.dinle.core.model.TextSegment
 import app.dinle.core.tts.SynthesisParams
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -162,6 +165,31 @@ class ProsodyPlannerTest {
     fun trailingDashThatClosesAnAsideIsNotAPause() {
         assertEquals(BoundaryType.SENTENCE_END, type(ctx("Ali — o yorgun adam —", next = "sonunda sustu.")))
         assertEquals(BoundaryType.SENTENCE_END, type(ctx("He — the tall one —", next = "left early."), en))
+    }
+
+    // ---- A3.1 P2-2: a number range is not an aside -------------------------------------------------------------------
+
+    @Test
+    fun numberRangeEnDashDoesNotOpenAnAside() {
+        assertEquals(BoundaryType.ELLIPSIS_OR_PAUSE_DASH, type(ctx("1990–1995 yıllarında—", next = "kapı açıldı.")))
+        assertEquals(BoundaryType.ELLIPSIS_OR_PAUSE_DASH, type(ctx("Between 1990–1995—", next = "nothing."), en))
+    }
+
+    @Test
+    fun realAsidesStillCloseAroundANumberRange() {
+        assertEquals(BoundaryType.SENTENCE_END, type(ctx("Ali — hiç düşünmeden — kapıyı açtı.")))
+        assertEquals(BoundaryType.SENTENCE_END, type(ctx("Ali — bir an için—", next = "durdu.")))
+        assertEquals(BoundaryType.SENTENCE_END, type(ctx("Ali — 1990–1995 arası —", next = "orada yaşadı.")))
+        // En-dash asides pair with en dashes; the range between digits is skipped even when the trailing mark is one.
+        assertEquals(BoundaryType.SENTENCE_END, type(ctx("He – the tall one –", next = "left early."), en))
+        assertEquals(BoundaryType.SENTENCE_END, type(ctx("Ali – 1990–1995 arası –", next = "orada yaşadı.")))
+    }
+
+    @Test
+    fun onlyADashOfTheTrailingKindPairsWithIt() {
+        // An en-dash aside left open does not turn a trailing em-dash interruption into a closing mark.
+        assertEquals(BoundaryType.ELLIPSIS_OR_PAUSE_DASH, type(ctx("Ali – yorgun ve Ayşe —", next = "sustu.")))
+        assertEquals(BoundaryType.ELLIPSIS_OR_PAUSE_DASH, type(ctx("Ali — yorgun ve Ayşe –", next = "sustu.")))
     }
 
     @Test
@@ -415,5 +443,47 @@ class ProsodyPlannerTest {
         assertEquals(listOf(0, 1, 2, 3, 4), contexts.map { it.segmentIndex })
         assertEquals("Kapı yavaşça açıldı.", contexts[1].nextDisplayText)
         assertEquals(null, contexts[4].nextDisplayText)
+    }
+
+    // ---- A3.1 P1-1: a segment whose block is missing is not a heading, and never a crash ------------------------------
+
+    /** Two sentences of one paragraph whose [blockIndex] names no block in [blocks]. */
+    private fun chapterWithMissingBlock(blockIndex: Int, blocks: List<Block>): ChapterText {
+        val first = "Bir cümle."
+        val text = "$first İki cümle."
+        return ChapterText(
+            chapterIndex = 0,
+            text = text,
+            blocks = blocks,
+            segments = listOf(
+                TextSegment(0, blockIndex, 0, first.length, first),
+                TextSegment(1, blockIndex, first.length + 1, text.length, "İki cümle."),
+            ),
+        )
+    }
+
+    private fun assertPlansAsBody(chapter: ChapterText, label: String) {
+        val context = SegmentContext.of(chapter, 0)
+        assertEquals("$label: isHeading", false, context.isHeading)
+        assertEquals("$label: endsBlock", false, context.endsBlock)
+        assertEquals(label, BoundaryType.SENTENCE_END, ProsodyPlanner.classify(context, tr))
+        val plan = ProsodyPlanner.plan(context, tr, ProsodyPreset.CALM, 1.0f, 1.0f)
+        assertEquals(label, BoundaryType.SENTENCE_END, plan.boundaryType)
+        assertTrue("$label: ${plan.trailingPauseMs}", plan.trailingPauseMs > 0)
+        // The chapter's last segment is still a section end, from the segment list alone.
+        assertEquals(label, BoundaryType.SECTION_OR_HEADING, ProsodyPlanner.classify(SegmentContext.of(chapter, 1), tr))
+    }
+
+    @Test
+    fun outOfRangeBlockIndexIsNotAHeading() {
+        // Block 0 is a heading: a lookup that fell back to it would wrongly read the paragraph as a section title.
+        val heading = listOf(Block(0, BlockKind.HEADING, 0, 21))
+        assertPlansAsBody(chapterWithMissingBlock(blockIndex = 5, blocks = heading), "blockIndex past the end")
+        assertPlansAsBody(chapterWithMissingBlock(blockIndex = -1, blocks = heading), "negative blockIndex")
+    }
+
+    @Test
+    fun emptyBlockListIsNotAHeading() {
+        assertPlansAsBody(chapterWithMissingBlock(blockIndex = 0, blocks = emptyList()), "no blocks")
     }
 }

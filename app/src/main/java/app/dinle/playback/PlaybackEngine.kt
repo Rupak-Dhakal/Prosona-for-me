@@ -328,7 +328,8 @@ class PlaybackEngine(
         restoreQuality = false
         if (wanted != EngineKind.QUALITY) return wanted
         if (governor.blocksQuality() && autoEcoAllowed()) {
-            startAutoEco(governor.cause() ?: ResourceGovernor.Cause.THERMAL)
+            // blocksQuality() asks about heat alone; cause() may still name the last session's runway episode.
+            startAutoEco(ResourceGovernor.Cause.THERMAL)
             return EngineKind.ECO
         }
         userChoseQuality() // the episode is over: start clean at full steps, not at its leftover level
@@ -408,7 +409,17 @@ class PlaybackEngine(
             if (save) saveEngineChoice(target)
             return
         }
-        if (target == previous) return
+        if (target == previous) {
+            // Already on it (Auto-Eco got there first): nothing restarts, but the user's own choice still ends
+            // Auto-Eco and is saved, so Stop does not take it back. Auto-Eco's own call (save = false) stays a no-op.
+            if (save) {
+                if (target == EngineKind.QUALITY) userChoseQuality()
+                endAutoEcoByUser()
+                publishRuntime()
+                saveEngineChoice(target)
+            }
+            return
+        }
         val ref = _state.value.current ?: return
         // Before the restart, so the new run's first evaluate() already reads FULL (5 steps).
         if (save && target == EngineKind.QUALITY) userChoseQuality()
@@ -479,9 +490,10 @@ class PlaybackEngine(
         playWhenReady = false
         halt()
         ring.clear()
-        publish { it.copy(status = PlaybackStatus.IDLE, bufferedMs = 0) }
+        publish { it.copy(status = PlaybackStatus.IDLE, bufferedMs = 0, degraded = false) }
         positions.flush()
         endAutoEcoSession() // after IDLE: nothing is engaged, so this switch restarts nothing
+        publishRuntime()
     }
 
     private suspend fun onAudible(msg: Msg.Audible) {
@@ -713,7 +725,8 @@ class PlaybackEngine(
         playWhenReady = false
         halt()
         ring.clear()
-        publish { it.copy(status = PlaybackStatus.ENDED, bufferedMs = 0) }
+        publish { it.copy(status = PlaybackStatus.ENDED, bufferedMs = 0, degraded = false) }
+        publishRuntime()
         positions.flush()
     }
 
@@ -721,7 +734,8 @@ class PlaybackEngine(
         playWhenReady = false
         halt()
         ring.clear()
-        publish { it.copy(status = PlaybackStatus.ERROR, error = error, bufferedMs = 0) }
+        publish { it.copy(status = PlaybackStatus.ERROR, error = error, bufferedMs = 0, degraded = false) }
+        publishRuntime()
         positions.flush()
     }
 

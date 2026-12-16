@@ -19,7 +19,6 @@ import app.dinle.core.model.PositionSource
 import app.dinle.core.model.ReadingPosition
 import app.dinle.core.model.SegmentRef
 import app.dinle.core.prosody.ProsodyPlanner
-import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.prosody.SegmentContext
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.PlaybackController
@@ -106,6 +105,14 @@ data class ListenState(
     val active: Boolean get() = status in PlaybackEngine.ACTIVE
     val engaged: Boolean get() = active || status == PlaybackStatus.PAUSED
 }
+
+/**
+ * Whether the user's engine pick [kind] reaches the engine, given the engine [playing] and the [saved] choice. Only a
+ * pick that changes neither is dropped: during Auto-Eco the engine plays ECO while QUALITY is still saved, and picking
+ * ECO then must reach the engine, which saves it and ends Auto-Eco (A3.1).
+ */
+fun forwardsEngineChoice(kind: EngineKind, playing: EngineKind?, saved: EngineKind): Boolean =
+    saved != kind || (playing ?: saved) != kind
 
 class ReaderViewModel(
     private val bookId: BookId,
@@ -217,17 +224,16 @@ class ReaderViewModel(
     /** The sentence [sentenceClock] last saw, so a pager that runs ahead of the collector never reads a stale time. */
     private var clockRef: SegmentRef? = null
 
-    /** Spec v3: the preset and pause scale playback plans with, to take a sentence's trailing pause out of [calibrate]. */
-    private var clockProsody: Pair<ProsodyPreset, Float> = ProsodyPreset.DEFAULT to 1f
-
     init {
         // §13.1: feed the clock every state (and speed), from the start, independent of the book load below.
         viewModelScope.launch {
             val tempo = settingsRepository.settings.map { Triple(it.speed, it.prosodyPreset, it.pauseScale) }.distinctUntilChanged()
             combine(listen, tempo, ::Pair).collect { (l, t) ->
                 clockRef = l.current
-                clockProsody = t.second to t.third
-                sentenceClock.onState(l.status, l.current, t.first, SystemClock.elapsedRealtime())?.let(::calibrate)
+                // Spec v3: the clock keeps each sentence's own prosody, so calibrate() never plans with newer settings.
+                val (speed, preset, pauseScale) = t
+                sentenceClock.onState(l.status, l.current, speed, preset, pauseScale, SystemClock.elapsedRealtime())
+                    ?.let(::calibrate)
             }
         }
         viewModelScope.launch {
@@ -495,11 +501,14 @@ class ReaderViewModel(
         if (ref == clockRef) sentenceClock.elapsedMs(SystemClock.elapsedRealtime()) else 0L
 
     /**
-     * v1.4 rc2 §13.1: every estimated mid-sentence turn for the sentence `[segStart, segEnd)` at [speed], one per page
-     * boundary of [slices] inside it, in order. Empty when the sentence is on one page.
+     * v1.4 rc2 §13.1: every estimated mid-sentence turn for the sentence `[segStart, segEnd)` at the user's [speed],
+     * one per page boundary of [slices] inside it, in order. Empty when the sentence is on one page. The rate was
+     * measured against the engine's tempo (spec v3 §5.5), so the estimate runs at that tempo too.
      */
-    fun splitTurns(slices: List<PageSlice>, segStart: Int, segEnd: Int, speed: Float): List<PageTurn> =
-        turnScheduler.turnsFor(slices, segStart, segEnd, speed)
+    fun splitTurns(slices: List<PageSlice>, segStart: Int, segEnd: Int, speed: Float): List<PageTurn> {
+        val tempo = ProsodyPlanner.calibrateTempo(speed, settings.value.prosodyPreset)
+        return turnScheduler.turnsFor(slices, segStart, segEnd, tempo)
+    }
 
     /**
      * §13.1 calibration: a sentence heard without interruption into its successor teaches the reading rate. Only a
@@ -510,10 +519,11 @@ class ReaderViewModel(
         val seg = chapter.segments.getOrNull(done.ref.segmentIndex) ?: return
         val language = _state.value.book?.language ?: return
         // Spec v3: the measured time runs to the next sentence, so it holds this one's planned trailing pause, planned
-        // here exactly as the producer did; only the speech before it is reading time.
-        val (preset, pauseScale) = clockProsody
+        // here exactly as the producer did, with the prosody it was heard with; only the speech before it is reading
+        // time, at the tempo it was spoken.
         val context = SegmentContext.of(chapter, done.ref.segmentIndex)
-        val pauseMs = ProsodyPlanner.plan(context, language, preset, done.speed, pauseScale).trailingPauseMs
+        val plan = ProsodyPlanner.plan(context, language, done.preset, done.userSpeed, done.pauseScale)
+        val pauseMs = plan.trailingPauseMs
         turnScheduler.recordSentence(seg.end - seg.start, done.audibleMs, done.speed, pauseMs.toLong())
     }
 
@@ -623,9 +633,9 @@ class ReaderViewModel(
         if (listen.value.engaged) controller.skip(delta)
     }
 
-    /** The Listening sheet's engine choice (D5) and Auto-Eco's "Use Quality"; a no-op for the engine in use. */
+    /** The Listening sheet's engine choice (D5) and Auto-Eco's "Use Quality"; a no-op for the engine used and saved. */
     fun useEngine(kind: EngineKind) {
-        if ((listen.value.engine ?: settings.value.engine) != kind) controller.switchEngine(kind)
+        if (forwardsEngineChoice(kind, listen.value.engine, settings.value.engine)) controller.switchEngine(kind)
     }
 
     /** v1.6.1: one tap on the listen bar's Eco switch. Same path as the sheet's engine row, so playback restarts in place. */

@@ -33,17 +33,23 @@ class LanguageProsodyRules private constructor(
 
     /**
      * "Ali — o yorgun adam —": the trailing dash closes an aside, which reads as a comma, not a pause. An odd number
-     * of dashes before it means one is still open; a leading dialogue dash ("— Ama ben —") opens the line, not an aside.
+     * of dashes of the same kind before it means one is still open; a leading dialogue dash ("— Ama ben —") opens the
+     * line, not an aside, and an en dash between digits ("1990–1995") is a range, not an aside mark.
      */
     private fun closesAside(core: String): Boolean {
+        val dash = core.last()
         val body = core.dropLast(1)
         var from = body.indexOfFirst { !it.isWhitespace() && it !in OPENERS }
         if (from < 0) return false
         if (body[from] in DASHES) from++
-        return body.substring(from).count { it in DASHES } % 2 == 1
+        return (from until body.length).count { body[it] == dash && !isNumberRange(body, it) } % 2 == 1
     }
 
+    private fun isNumberRange(text: String, at: Int): Boolean =
+        text[at] == EN_DASH && text.getOrNull(at - 1)?.isDigit() == true && text.getOrNull(at + 1)?.isDigit() == true
+
     companion object {
+        private const val EN_DASH = '–'
         private const val DASHES = "—–"
         private const val QUOTES = "\"“”«»"
         private const val OPENERS = "\"“«‘'(["
