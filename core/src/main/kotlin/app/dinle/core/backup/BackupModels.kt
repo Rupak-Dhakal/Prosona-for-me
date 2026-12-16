@@ -193,6 +193,16 @@ data class BackupPreferences(
      * when non-null, like [appTheme].
      */
     val accentPalette: String? = null,
+    /**
+     * v1.7 ProsodyPreset.name ("CALM", "NATURAL" or "BRISK"); null for a file from before v1.7. Written only when
+     * non-null, like [appTheme]. An unknown name is :app's to ignore.
+     */
+    val prosodyPreset: String? = null,
+    /**
+     * v1.7 default VoiceCastMode.name ("SINGLE_VOICE" = Sona, "MULTI_VOICE" = Persona); null for a file from before
+     * v1.7, which leaves the local default alone. Written only when non-null, like [appTheme].
+     */
+    val defaultVoiceCastMode: String? = null,
 )
 
 /**

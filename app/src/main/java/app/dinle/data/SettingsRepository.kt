@@ -1,6 +1,7 @@
 package app.dinle.data
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -82,7 +83,8 @@ data class Settings(
     val brightnessStripExpanded: Boolean = true,
     /**
      * v1.5.0 spec §3.2: how books on INHERIT read dialogue; MULTI_VOICE or SINGLE_VOICE, never INHERIT. Spec v3 §4: a
-     * missing key now reads SINGLE_VOICE (Sona); a stored MULTI_VOICE (Persona) is kept.
+     * missing key reads SINGLE_VOICE (Sona); [SonaDefaultMigration] resets an older stored value once, and a
+     * MULTI_VOICE (Persona) chosen after it is kept.
      */
     val defaultVoiceCastMode: VoiceCastMode = VoiceCastMode.SINGLE_VOICE,
     /** v1.5.0: books that inherit leave spoken character names in plays to the narrator (false) or skip them. */
@@ -113,7 +115,10 @@ data class Settings(
     }
 }
 
-private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    produceMigrations = { listOf(SonaDefaultMigration) },
+)
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.settingsStore)
@@ -126,6 +131,24 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     /** Spec v3 §5.2: playback picks it up through its settings collector, at the current sentence. */
     suspend fun setProsodyPreset(preset: ProsodyPreset) = update { it.copy(prosodyPreset = preset) }
+}
+
+/**
+ * A4: v1.5–v1.6.2 rewrote every key on any change, so a stored MULTI_VOICE default may never have been chosen. Once,
+ * before the first read, the global default becomes SINGLE_VOICE (Sona) and [FLAG_KEY] is set; from then on a stored
+ * MULTI_VOICE (Persona) is the user's choice and is kept. Books' own modes are in Room and are never touched here.
+ */
+object SonaDefaultMigration : DataMigration<Preferences> {
+    const val FLAG_KEY: String = "sona_default_migrated_v1"
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData[Keys.sonaDefaultMigrated] != true
+
+    override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply {
+        this[Keys.defaultVoiceCastMode] = VoiceCastMode.SINGLE_VOICE.name
+        this[Keys.sonaDefaultMigrated] = true
+    }.toPreferences()
+
+    override suspend fun cleanUp() = Unit
 }
 
 // Keys are per language so EN and TR books can each keep their own model and voice.
@@ -153,6 +176,7 @@ private object Keys {
     val defaultVoiceCastMode = stringPreferencesKey("default_voice_cast_mode")
     val defaultSkipDramaSpeakerCues = booleanPreferencesKey("default_skip_drama_speaker_cues")
     val prosodyPreset = stringPreferencesKey("prosody_preset")
+    val sonaDefaultMigrated = booleanPreferencesKey(SonaDefaultMigration.FLAG_KEY)
     fun qualityModel(l: BookLanguage) = stringPreferencesKey("quality_model_${l.tag}")
     fun ecoModel(l: BookLanguage) = stringPreferencesKey("eco_model_${l.tag}")
     fun qualityVoice(l: BookLanguage) = intPreferencesKey("quality_voice_${l.tag}")
@@ -232,4 +256,7 @@ private fun MutablePreferences.write(s: Settings) {
         (s.defaultVoiceCastMode.takeIf { it != VoiceCastMode.INHERIT } ?: Settings().defaultVoiceCastMode).name
     this[Keys.defaultSkipDramaSpeakerCues] = s.defaultSkipDramaSpeakerCues
     this[Keys.prosodyPreset] = s.prosodyPreset.name
+    // Every write follows the migration (DataStore runs it before any read or write), so the default written here,
+    // a restored one included, is never reset by it.
+    this[Keys.sonaDefaultMigrated] = true
 }

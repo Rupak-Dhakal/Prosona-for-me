@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.AccentPalette
 import app.dinle.data.AppLanguage
@@ -94,6 +95,9 @@ class SettingsViewModel(
     }
 
     fun setPauseScale(scale: Float) = update { it.copy(pauseScale = scale.coerceIn(0.5f, 2.0f)) }
+
+    /** A4 Rhythm: the default preset; a playing book hears it from the current sentence (AppContainer → setProsody). */
+    fun setProsodyPreset(preset: ProsodyPreset) = update { it.copy(prosodyPreset = preset) }
 
     fun setAutoEco(on: Boolean) = update { it.copy(autoEco = on) }
 

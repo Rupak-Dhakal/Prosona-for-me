@@ -1218,6 +1218,33 @@ class PlaybackEngineTest {
         assertEquals(acquired, host.acquired.size)
     }
 
+    @Test
+    fun choosingEcoWhileAutoEcoIsArmedDisarmsIt() = runTest { // A4: the user got there before the sentence start
+        val engine = engine(12)
+        val events = mutableListOf<PlaybackEvent>()
+        backgroundScope.launch { engine.events.collect { events += it } }
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.CRITICAL)
+        passTheDwell() // Auto-Eco armed for the next sentence start, not yet applied
+        engine.switchEngine(EngineKind.ECO)
+        runCurrent()
+
+        sink.hearNext() // the sentence start Auto-Eco was waiting for
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertTrue("no Auto-Eco notice for the user's own choice", events.isEmpty())
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+        assertEquals(listOf(EngineKind.ECO), savedEngines)
+
+        // Not an Auto-Eco session, so Stop does not take the user's choice back.
+        engine.stop()
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+    }
+
     // ---- A3.1 P1-3: the end of a session clears its degraded readout ----
 
     /** Auto-Eco off and CRITICAL: Quality drops to 3 steps, and the lowered audio is heard. */

@@ -2,7 +2,9 @@ package app.dinle.backup
 
 import app.dinle.core.backup.BackupPreferences
 import app.dinle.core.backup.BackupReaderPreferences
+import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.AccentPalette
 import app.dinle.data.AppTheme
@@ -22,6 +24,10 @@ import app.dinle.ui.reader.ReaderBrightness
  * an out-of-range number leaves that setting as it is instead of failing the restore. The exceptions are the app
  * theme (v1.5.2 §2.6): an unknown name there resets it to SYSTEM, see [restoredAppTheme]; and the accent (v1.6.1),
  * which a missing or unknown name resets to TERRACOTTA, see [restoredAccentPalette].
+ *
+ * A4 adds the Rhythm preset and the default narration (Sona / Persona) under the forgiving rule: a missing or unknown
+ * name keeps this phone's value. A restored narration default is written by SettingsRepository.update, which also marks
+ * the one-time Sona migration done, so the restored choice is never migrated away.
  */
 object PreferencesBackup {
     // The ranges the app itself enforces: SettingsViewModel's setters and PlaybackEngine.setSpeed.
@@ -51,6 +57,8 @@ object PreferencesBackup {
         ),
         appTheme = s.appTheme.name,
         accentPalette = s.accentPalette.name,
+        prosodyPreset = s.prosodyPreset.name,
+        defaultVoiceCastMode = s.defaultVoiceCastMode.name,
     )
 
     fun applyPreferences(settings: Settings, p: BackupPreferences): Settings {
@@ -70,6 +78,11 @@ object PreferencesBackup {
         p.engine?.let { name -> EngineKind.entries.firstOrNull { it.name == name } }?.let { s = s.copy(engine = it) }
         p.appTheme?.let { s = s.copy(appTheme = restoredAppTheme(it)) }
         s = s.copy(accentPalette = restoredAccentPalette(p.accentPalette))
+        p.prosodyPreset?.let { name -> ProsodyPreset.entries.firstOrNull { it.name == name } }?.let { s = s.copy(prosodyPreset = it) }
+        // INHERIT is a per-book choice, never a global default (SettingsViewModel refuses it too).
+        p.defaultVoiceCastMode
+            ?.let { name -> VoiceCastMode.entries.firstOrNull { it.name == name && it != VoiceCastMode.INHERIT } }
+            ?.let { s = s.copy(defaultVoiceCastMode = it) }
         s = s.copy(
             qualityVoiceIds = s.qualityVoiceIds + voicesFor(p.voices[QUALITY]),
             ecoVoiceIds = s.ecoVoiceIds + voicesFor(p.voices[ECO]),

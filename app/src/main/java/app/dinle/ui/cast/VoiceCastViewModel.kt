@@ -11,6 +11,8 @@ import app.dinle.data.Settings
 import app.dinle.data.cast.BookCast
 import app.dinle.data.cast.CastCharacter
 import app.dinle.data.cast.CastRepository
+import app.dinle.playback.DowngradeReason
+import app.dinle.playback.EffectivePlaybackState
 import app.dinle.tts.PreviewAvailability
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -24,27 +26,66 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** A4: whether Narration can offer Persona for a book, read from its analysis (never from its character count). */
+enum class PersonaAvailability {
+    /** The current analyzer has not read the book: Persona is on offer, and picking it asks for the analysis now. */
+    NOT_ANALYZED,
+
+    /** Analyzed, with a cast: Persona switches instantly. */
+    CAST_AVAILABLE,
+
+    /** Analyzed, and no distinct character dialogue found: Persona is disabled, even if locked characters remain. */
+    NO_DISTINCT_CAST,
+}
+
 /**
- * v1.5.0: Eco reads in one voice, so the hint is due exactly when Eco is the engine in use and the book would
- * otherwise be read in several voices (its own Multi-voice, or Use default resolving to it). One rule for the
- * Listening sheet and Voice cast, so the two can never disagree.
+ * A4: a lock outlives every re-analysis, so a book whose latest analysis found no dialogue can still list characters;
+ * only the stored style says whether a cast was found. A stamp-less "analyzed" book is not a finished "nothing found".
  */
-fun ecoHintVisible(engine: EngineKind, effectiveMode: VoiceCastMode): Boolean =
-    engine == EngineKind.ECO && effectiveMode == VoiceCastMode.MULTI_VOICE
+fun personaAvailability(cast: BookCast?): PersonaAvailability = when {
+    cast == null || !cast.analyzed -> PersonaAvailability.NOT_ANALYZED
+    cast.style != null -> PersonaAvailability.CAST_AVAILABLE
+    cast.analyzedAt != null -> PersonaAvailability.NO_DISTINCT_CAST
+    else -> PersonaAvailability.NOT_ANALYZED
+}
+
+/** A4: why a Persona book is heard in one voice right now. Power Saver reads in one voice; the cast itself is kept. */
+enum class PersonaFallback { POWER_SAVER, THERMAL, RUNWAY }
+
+/**
+ * The calm note under Narration: due exactly when Power Saver is the engine in use and the book would otherwise be
+ * read in several voices (its own Persona, or Use default resolving to it). Auto-Eco names its cause; the user's own
+ * Power Saver (or a power-saving downgrade) reads as Power Saver. One rule for the Listening sheet and Voice cast, so
+ * the two can never disagree.
+ */
+fun personaFallback(
+    engine: EngineKind,
+    effectiveMode: VoiceCastMode,
+    availability: PersonaAvailability,
+    reason: DowngradeReason,
+): PersonaFallback? = when {
+    engine != EngineKind.ECO || effectiveMode != VoiceCastMode.MULTI_VOICE -> null
+    availability == PersonaAvailability.NO_DISTINCT_CAST -> null
+    reason == DowngradeReason.THERMAL -> PersonaFallback.THERMAL
+    reason == DowngradeReason.RUNWAY -> PersonaFallback.RUNWAY
+    else -> PersonaFallback.POWER_SAVER
+}
 
 /** What the Listening sheet's Voices section and the Voice cast screen show for one book. */
 data class VoiceCastUi(
     /** Null until the first read, or when the book is gone. */
     val cast: BookCast? = null,
-    val defaultMode: VoiceCastMode = VoiceCastMode.MULTI_VOICE,
+    val defaultMode: VoiceCastMode = VoiceCastMode.SINGLE_VOICE,
     val defaultSkipCues: Boolean = false,
     /** The default Quality voice of the book's language: the narrator's voice unless it is picked here. */
     val defaultNarratorVoice: Int = 0,
     val preview: PreviewAvailability = PreviewAvailability.NO_VOICE,
     /** The book's language, which decides which voices are recommended. */
     val language: BookLanguage = BookLanguage.EN,
-    /** The engine reading now: playback's engine once it has one, else the one chosen in Settings. */
+    /** The engine reading now: playback's runtime engine once it has one, else the one chosen in Settings. */
     val engine: EngineKind = EngineKind.QUALITY,
+    /** Why playback runs below the user's choice (PlaybackEngine.runtimeState); never written back to a preference. */
+    val downgradeReason: DowngradeReason = DowngradeReason.NONE,
 ) {
     val mode: VoiceCastMode get() = cast?.mode ?: VoiceCastMode.INHERIT
     val effectiveMode: VoiceCastMode get() = mode.takeIf { it != VoiceCastMode.INHERIT } ?: defaultMode
@@ -56,8 +97,14 @@ data class VoiceCastUi(
      * scraping noise), so the row says so. Nothing is changed for the user, globally or for the book.
      */
     val narratorNotRecommended: Boolean get() = !VoiceCatalog.profile(language, narratorVoice).autoCastEligible
-    /** The one-line "Multi-voice uses Quality; Eco reads in one voice." hint (see [ecoHintVisible]). */
-    val showsEcoHint: Boolean get() = ecoHintVisible(engine, effectiveMode)
+    val personaAvailability: PersonaAvailability get() = personaAvailability(cast)
+
+    /** What Narration shows selected: Persona only where a cast can be heard or still be found. Nothing is written. */
+    val narrationSelection: VoiceCastMode
+        get() = if (personaAvailability == PersonaAvailability.NO_DISTINCT_CAST) VoiceCastMode.SINGLE_VOICE else effectiveMode
+
+    /** The calm note while Power Saver reads a Persona book in one voice (see [personaFallback]). */
+    val personaFallback: PersonaFallback? get() = personaFallback(engine, effectiveMode, personaAvailability, downgradeReason)
     val analyzing: Boolean get() = cast != null && !cast.analyzed
     val characters: List<CastCharacter> get() = cast?.characters.orEmpty()
 }
@@ -77,11 +124,11 @@ class VoiceCastViewModel(
     private val onCastChanged: () -> Unit,
     private val bookId: BookId,
     private val language: BookLanguage,
-    /** Playback's engine (null until it has loaded one): the live engine, ahead of the saved choice. */
-    activeEngine: Flow<EngineKind?> = flowOf(null),
+    /** PlaybackEngine.runtimeState: the live engine (null before the first Play), ahead of the saved choice. */
+    runtime: Flow<EffectivePlaybackState> = flowOf(EffectivePlaybackState()),
 ) : ViewModel() {
     val state: StateFlow<VoiceCastUi> =
-        combine(repository.observe(bookId), settings, previewAvailability, activeEngine) { cast, s, preview, active ->
+        combine(repository.observe(bookId), settings, previewAvailability, runtime) { cast, s, preview, live ->
             VoiceCastUi(
                 cast = cast,
                 defaultMode = s.defaultVoiceCastMode,
@@ -89,7 +136,8 @@ class VoiceCastViewModel(
                 defaultNarratorVoice = s.voiceFor(EngineKind.QUALITY, language),
                 preview = preview,
                 language = language,
-                engine = active ?: s.engine,
+                engine = live.effectiveEngine ?: s.engine,
+                downgradeReason = live.downgradeReason,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoiceCastUi())
 
@@ -108,7 +156,19 @@ class VoiceCastViewModel(
         viewModelScope.launch { if (freeNarrator()) onCastChanged() }
     }
 
-    fun setMode(mode: VoiceCastMode) = write { repository.setMode(bookId, mode) }
+    /**
+     * A4 Narration. Persona on a book the analyzer has not read yet asks for its analysis now, ahead of the background
+     * queue; on a book whose analysis found no dialogue it is disabled, so a stray call changes nothing.
+     */
+    fun setMode(mode: VoiceCastMode) {
+        viewModelScope.launch {
+            val availability = personaAvailability(repository.cast(bookId))
+            if (mode == VoiceCastMode.MULTI_VOICE && availability == PersonaAvailability.NO_DISTINCT_CAST) return@launch
+            repository.setMode(bookId, mode)
+            onCastChanged()
+            if (mode == VoiceCastMode.MULTI_VOICE && availability == PersonaAvailability.NOT_ANALYZED) analyze(bookId)
+        }
+    }
 
     fun setSkipCues(skip: Boolean) = write { repository.setSkipCues(bookId, skip) }
 

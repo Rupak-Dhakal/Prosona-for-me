@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,12 +38,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.core.cast.VoiceCastMode
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.SleepTimer
+import app.dinle.playback.EffectivePlaybackState
+import app.dinle.ui.cast.PersonaAvailability
 import app.dinle.ui.cast.VoiceCastUi
 import app.dinle.ui.cast.VoiceModeSegments
-import app.dinle.ui.cast.ecoHintVisible
 import app.dinle.ui.cast.equalHeight
+import app.dinle.ui.cast.noteRes
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.Stepper
@@ -62,13 +67,18 @@ private const val SPEED_INNER_STEPS = 6
 private val SLEEP_MINUTES = listOf(5, 15, 30, 45, 60)
 
 /**
- * Spec §10.4: everything about listening in one place, the engine switch included (D5). It stays open after a
- * choice; engine, voice and sleep go through the existing ReaderViewModel paths, speed only when the slider is let go.
+ * Spec §10.4 and A4: everything about listening in one place, on two axes. Narration (Sona | Persona) and Rhythm come
+ * first, then Speed, then Standard | Power Saver. The engine row always shows the preference ([preferredEngine], from
+ * Settings); what really plays ([runtime]: Auto-Eco, a lowered Standard) is a calm notice beneath it, never a changed
+ * selection, and nothing here writes it back. The sheet stays open after a choice; engine, voice, rhythm and sleep go
+ * through the existing ReaderViewModel paths, speed only when the slider is let go.
  */
 @Composable
 fun ListeningSheet(
     listen: ListenState,
-    engine: EngineKind,
+    preferredEngine: EngineKind,
+    runtime: EffectivePlaybackState,
+    prosodyPreset: ProsodyPreset,
     speed: Float,
     voice: VoiceChoice?,
     vm: ReaderViewModel,
@@ -80,34 +90,118 @@ fun ListeningSheet(
     onOpenVoiceCast: () -> Unit = {},
 ) {
     DinleSheet(title = stringResource(R.string.listening_title), onDismiss = onDismiss) {
-        EngineSection(engine, listen.degraded, vm::useEngine)
-        if (voice != null && voice.count > 1) VoiceSection(voice, vm::setVoice)
-        if (cast?.cast != null) CastSection(cast, engine, onVoiceMode, onOpenVoiceCast)
+        if (cast?.cast != null) NarrationSection(cast, onVoiceMode, onOpenVoiceCast)
+        RhythmSection(prosodyPreset, vm::setProsodyPreset)
         SpeedSection(speed, vm::setSpeed)
+        EngineSection(preferredEngine, runtimeNotice(preferredEngine, runtime), vm::useEngine)
+        if (voice != null && voice.count > 1) VoiceSection(voice, vm::setVoice)
         SleepSection(listen, vm::setSleepTimer)
         PronunciationSection(pronunciationRuleCount, onOpenPronunciation)
     }
 }
 
+/** A4 Narration: Sona | Persona for this book, its three Persona states, and the way into its voice cast. */
 @Composable
-private fun EngineSection(engine: EngineKind, degraded: Boolean, onPick: (EngineKind) -> Unit) {
-    SectionTitle(stringResource(R.string.listening_engine))
-    EngineSegments(engine, onPick)
-    Text(
-        stringResource(
-            when {
-                engine == EngineKind.QUALITY && degraded -> R.string.listening_lowered_help
-                engine == EngineKind.QUALITY -> R.string.listening_quality_help
-                else -> R.string.listening_eco_help
-            },
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 8.dp),
+private fun NarrationSection(cast: VoiceCastUi, onMode: (VoiceCastMode) -> Unit, onOpen: () -> Unit) {
+    SectionTitle(stringResource(R.string.listening_voice_mode))
+    val availability = cast.personaAvailability
+    VoiceModeSegments(
+        cast.narrationSelection,
+        onMode,
+        personaEnabled = availability != PersonaAvailability.NO_DISTINCT_CAST,
+        subtitles = true,
+    )
+    // State 1: Persona was picked before the analyzer read the book; it is reading it now.
+    if (cast.analyzing && cast.narrationSelection == VoiceCastMode.MULTI_VOICE) {
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            Note(stringResource(R.string.narration_analyzing), Modifier.padding(start = 8.dp))
+        }
+    }
+    // State 3 disables Persona; States 1 and 2 keep it, with a note while Power Saver reads it in one voice.
+    val note = if (availability == PersonaAvailability.NO_DISTINCT_CAST) R.string.narration_no_cast else cast.personaFallback?.noteRes()
+    note?.let { Note(stringResource(it), Modifier.padding(top = 8.dp)) }
+    val count = cast.characters.size
+    LinkCard(
+        icon = R.drawable.ic_graphic_eq,
+        title = stringResource(R.string.listening_voice_cast),
+        detail = when {
+            cast.analyzing -> stringResource(R.string.cast_analyzing)
+            count == 0 -> stringResource(R.string.cast_none_found)
+            else -> pluralStringResource(R.plurals.cast_character_count, count, count)
+        },
+        onClick = onOpen,
+        modifier = Modifier.padding(top = 12.dp),
     )
 }
 
-/** Quality | Eco, each with its own icon in place of the check mark. Shared with Settings. */
+@Composable
+private fun RhythmSection(selected: ProsodyPreset, onPick: (ProsodyPreset) -> Unit) {
+    SectionTitle(stringResource(R.string.listening_rhythm))
+    RhythmSegments(selected, onPick)
+    Note(stringResource(rhythmHelp(selected)), Modifier.padding(top = 8.dp))
+}
+
+/** The preferred engine, and a calm notice when playback runs another for now (see [runtimeNotice]). */
+@Composable
+private fun EngineSection(preferred: EngineKind, notice: RuntimeNotice?, onPick: (EngineKind) -> Unit) {
+    SectionTitle(stringResource(R.string.listening_engine))
+    EngineSegments(preferred, onPick)
+    Note(
+        stringResource(if (preferred == EngineKind.QUALITY) R.string.listening_quality_help else R.string.listening_eco_help),
+        Modifier.padding(top = 8.dp),
+    )
+    if (notice != null) {
+        // The engine heard is the other one: Standard lowered counts as Standard, so name it only for OTHER_ENGINE.
+        val other = stringResource(if (preferred == EngineKind.QUALITY) R.string.engine_eco else R.string.engine_quality)
+        RuntimeNoticeCard(
+            text = when (notice) {
+                RuntimeNotice.AUTO_HOT -> stringResource(R.string.listening_notice_auto_hot)
+                RuntimeNotice.AUTO_RUNWAY -> stringResource(R.string.listening_notice_auto_runway)
+                RuntimeNotice.LOWERED -> stringResource(R.string.listening_lowered_help)
+                RuntimeNotice.LOWERED_HOT -> stringResource(R.string.listening_notice_lowered_hot)
+                RuntimeNotice.LOWERED_BATTERY -> stringResource(R.string.listening_notice_lowered_battery)
+                RuntimeNotice.OTHER_ENGINE -> stringResource(R.string.listening_notice_other, other)
+            },
+            // Auto-Eco ends here as from its snackbar: Standard reaches the engine (forwardsEngineChoice).
+            onUseStandard = if (notice.offersStandard) ({ onPick(EngineKind.QUALITY) }) else null,
+        )
+    }
+}
+
+/** A quiet card, not an alert: the preference stands, and this only says what is heard for now. */
+@Composable
+private fun RuntimeNoticeCard(text: String, onUseStandard: (() -> Unit)?) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = if (onUseStandard != null) 4.dp else 12.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    painterResource(R.drawable.ic_info),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp).size(18.dp),
+                )
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 12.dp, end = 8.dp),
+                )
+            }
+            if (onUseStandard != null) {
+                TextButton(onClick = onUseStandard, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.autoeco_use_quality))
+                }
+            }
+        }
+    }
+}
+
+/** Standard | Power Saver, each with its own icon in place of the check mark. Shared with Settings. */
 @Composable
 fun EngineSegments(selected: EngineKind, onPick: (EngineKind) -> Unit, modifier: Modifier = Modifier) {
     val options = listOf(
@@ -126,6 +220,12 @@ fun EngineSegments(selected: EngineKind, onPick: (EngineKind) -> Unit, modifier:
             )
         }
     }
+}
+
+/** The sheet's one style of help line. */
+@Composable
+private fun Note(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
 @Composable
@@ -153,34 +253,6 @@ private fun VoiceSection(voice: VoiceChoice, onPick: (Int) -> Unit) {
             plusEnabled = voice.current < voice.count - 1,
         )
     }
-}
-
-/** v1.5.0 spec §4: this book's voice mode and the way into its voice cast. */
-@Composable
-private fun CastSection(cast: VoiceCastUi, engine: EngineKind, onMode: (VoiceCastMode) -> Unit, onOpen: () -> Unit) {
-    SectionTitle(stringResource(R.string.listening_voice_mode))
-    VoiceModeSegments(cast.effectiveMode, onMode)
-    // The reader's live engine (playback's, else the saved choice): the same engine the Quality | Eco row shows.
-    if (ecoHintVisible(engine, cast.effectiveMode)) {
-        Text(
-            stringResource(R.string.cast_eco_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-    }
-    val count = cast.characters.size
-    LinkCard(
-        icon = R.drawable.ic_graphic_eq,
-        title = stringResource(R.string.listening_voice_cast),
-        detail = when {
-            cast.analyzing -> stringResource(R.string.cast_analyzing)
-            count == 0 -> stringResource(R.string.cast_none_found)
-            else -> pluralStringResource(R.plurals.cast_character_count, count, count)
-        },
-        onClick = onOpen,
-        modifier = Modifier.padding(top = 12.dp),
-    )
 }
 
 /** A tonal card row that opens something: icon, title and detail (both wrap), chevron. */

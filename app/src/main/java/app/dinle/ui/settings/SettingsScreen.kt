@@ -35,7 +35,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,9 +66,12 @@ import app.dinle.ui.common.label
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.library.languageName
 import app.dinle.ui.reader.EngineSegments
+import app.dinle.ui.reader.RhythmSegments
 import app.dinle.ui.reader.TextSteppers
+import app.dinle.ui.reader.rhythmHelp
 import app.dinle.ui.theme.TABULAR_NUMS
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * Spec §10.7: reading, listening, voices and about, as grouped cards. Writes go straight to DataStore; playback reads
@@ -183,20 +188,14 @@ fun SettingsScreen(
             )
 
             SectionTitle(stringResource(R.string.settings_listening))
+            // A4: the Listening sheet's two axes, in its order: Narration and Rhythm, then Standard | Power Saver.
             SettingsGroup(
                 listOf(
                     {
                         Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(R.string.settings_default_engine), style = MaterialTheme.typography.bodyLarge)
-                            SettingsSupporting(stringResource(R.string.settings_default_engine_help))
-                            EngineSegments(s.engine, vm::setEngine, Modifier.padding(top = 12.dp))
-                        }
-                    },
-                    {
-                        Column(Modifier.padding(16.dp)) {
                             Text(stringResource(R.string.settings_default_voice_mode), style = MaterialTheme.typography.bodyLarge)
                             SettingsSupporting(stringResource(R.string.settings_default_voice_mode_help))
-                            VoiceModeSegments(s.defaultVoiceCastMode, vm::setDefaultVoiceCastMode, Modifier.padding(top = 12.dp))
+                            VoiceModeSegments(s.defaultVoiceCastMode, vm::setDefaultVoiceCastMode, Modifier.padding(top = 12.dp), subtitles = true)
                         }
                     },
                     {
@@ -207,6 +206,21 @@ fun SettingsScreen(
                             vm::setDefaultSkipCues,
                         )
                     },
+                    {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(stringResource(R.string.settings_rhythm), style = MaterialTheme.typography.bodyLarge)
+                            SettingsSupporting(stringResource(rhythmHelp(s.prosodyPreset)))
+                            RhythmSegments(s.prosodyPreset, vm::setProsodyPreset, Modifier.padding(top = 12.dp))
+                        }
+                    },
+                    { PauseScaleRow(s.pauseScale, vm::setPauseScale) },
+                    {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(stringResource(R.string.settings_default_engine), style = MaterialTheme.typography.bodyLarge)
+                            SettingsSupporting(stringResource(R.string.settings_default_engine_help))
+                            EngineSegments(s.engine, vm::setEngine, Modifier.padding(top = 12.dp))
+                        }
+                    },
                     { SettingsSwitchRow(stringResource(R.string.settings_auto_eco), stringResource(R.string.settings_auto_eco_help), s.autoEco, vm::setAutoEco) },
                     {
                         SettingsSwitchRow(
@@ -215,19 +229,6 @@ fun SettingsScreen(
                             s.governorMode == GovernorMode.ADAPTIVE,
                             vm::setSaveBattery,
                         )
-                    },
-                    {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.settings_pause), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                Text(
-                                    // Locale.ROOT for machine-formatted numbers (Turkish decimal-comma safety).
-                                    String.format(Locale.ROOT, "%.2f×", s.pauseScale),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS),
-                                )
-                            }
-                            Slider(value = s.pauseScale, onValueChange = vm::setPauseScale, valueRange = 0.5f..2.0f, steps = 5)
-                        }
                     },
                 ),
             )
@@ -507,4 +508,30 @@ private fun BatteryHelpDialog(onDismiss: () -> Unit) {
             }
         },
     )
+}
+
+/**
+ * A3.1 P2-3: a local draft while dragging, saved once on release. Saving every drag step rewrote DataStore and, with a
+ * book playing, restarted the sentence (setProsody) on each step, like the Listening sheet's speed slider avoids.
+ */
+@Composable
+private fun PauseScaleRow(saved: Float, onCommit: (Float) -> Unit) {
+    var draft by remember(saved) { mutableFloatStateOf(saved) }
+    Column(Modifier.padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_pause), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(
+                // Locale.ROOT for machine-formatted numbers (Turkish decimal-comma safety).
+                String.format(Locale.ROOT, "%.2f×", draft),
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS),
+            )
+        }
+        Slider(
+            value = draft,
+            onValueChange = { draft = it },
+            valueRange = 0.5f..2.0f,
+            steps = 5,
+            onValueChangeFinished = { if (abs(draft - saved) > 0.001f) onCommit(draft) },
+        )
+    }
 }

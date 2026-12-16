@@ -73,6 +73,52 @@ class StringResourcesTest {
         assertTrue(tr.getValue("cast_mode_default_help").values.single().contains("Ayarlar")) // the help text is unchanged
     }
 
+    private fun single(map: Map<String, Entry>, key: String): String = map.getValue(key).values.single()
+
+    /** A4: Sona | Persona and the Rhythm presets stay short labels in both languages (one line per segment). */
+    @Test fun a4NarrationAndRhythmLabelsAreShort() {
+        listOf(en, tr).forEach { lang ->
+            assertEquals("Sona", single(lang, "cast_mode_single"))
+            assertEquals("Persona", single(lang, "cast_mode_multi"))
+        }
+        assertEquals(listOf("Calm", "Natural", "Brisk"), listOf("prosody_calm", "prosody_natural", "prosody_brisk").map { single(en, it) })
+        assertEquals(listOf("Sakin", "Doğal", "Akıcı"), listOf("prosody_calm", "prosody_natural", "prosody_brisk").map { single(tr, it) })
+        listOf("cast_mode_multi", "cast_mode_single", "prosody_calm", "prosody_natural", "prosody_brisk").forEach { key ->
+            assertTrue(key, single(en, key).length <= 10)
+            assertTrue(key, single(tr, key).length <= 10)
+        }
+        assertTrue(single(tr, "cast_mode_default").length <= 10) // English "Use default" predates A4 and wraps fine
+    }
+
+    /** A4: the engines are Standard and Power Saver; Quality and Eco are gone from every string, as engine names. */
+    @Test fun a4EnginesAreStandardAndPowerSaver() {
+        assertEquals("Standard", single(en, "engine_quality"))
+        assertEquals("Power Saver", single(en, "engine_eco"))
+        assertEquals("Standart", single(tr, "engine_quality"))
+        assertEquals("Güç Tasarrufu", single(tr, "engine_eco"))
+        val oldEn = Regex("\\b(Quality|Eco)\\b")
+        val oldTr = Regex("\\b(Kalite|Eko)\\b")
+        en.forEach { (key, e) -> e.values.forEach { assertTrue("$key: $it", !oldEn.containsMatchIn(it)) } }
+        tr.forEach { (key, e) -> e.values.forEach { assertTrue("$key: $it", !oldTr.containsMatchIn(it)) } }
+    }
+
+    /** A4: the State 3 and Power Saver notes, word for word as the spec locks them. */
+    @Test fun a4NarrationNotesAreTheSpecsWords() {
+        assertEquals("No distinct character dialogue found in this book", single(en, "narration_no_cast"))
+        assertEquals("Bu kitapta ayrı karakter diyaloğu bulunamadı", single(tr, "narration_no_cast"))
+        assertEquals("Uses a single voice in Power Saver; your cast returns automatically in Standard mode", single(en, "narration_fallback_power_saver"))
+        assertEquals("Güç Tasarrufu etkinken tek sesle çalınır; Standart motora dönünce kadro geri gelir", single(tr, "narration_fallback_power_saver"))
+    }
+
+    /** A4 Turkish policy: the brand, the "Dinle" verb keys and the legacy .dinle backup copy stay as they are. */
+    @Test fun a4TurkishPolicyKeysAreKept() {
+        assertEquals("Prosona", single(en, "app_name"))
+        assertEquals("Dinle", single(tr, "pron_preview_listen"))
+        assertEquals("Buradan dinle", single(tr, "sentence_listen_from_here"))
+        assertTrue(single(tr, "backup_restore_body").contains(".dinle.json, .dinle.zip"))
+        assertTrue(single(tr, "backup_error_not_backup").contains("Dinle"))
+    }
+
     @Test fun v15NarratorHintExistsInBothLanguages() {
         assertEquals(listOf("Not recommended for this language — tap to change"), en.getValue("cast_narrator_not_recommended").values)
         assertEquals(listOf("Bu dil için önerilmez — değiştirmek için dokunun"), tr.getValue("cast_narrator_not_recommended").values)

@@ -122,7 +122,7 @@ fun VoiceCastScreen(vm: VoiceCastViewModel, onDismiss: () -> Unit) {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
                 ) {
                     item { ModeSection(ui, vm::setMode) }
-                    if (ui.showsEcoHint) item { EcoHint() }
+                    ui.personaFallback?.let { fallback -> item { FallbackNote(fallback) } }
                     if (ui.cast?.style == CastStyle.DRAMA) {
                         item {
                             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = CardShape, modifier = Modifier.padding(top = 16.dp)) {
@@ -226,12 +226,18 @@ fun VoiceCastScreen(vm: VoiceCastViewModel, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * A4: Sona | Persona | Use default. With no distinct dialogue found (State 3, read from the analysis, even when locked
+ * characters remain) Persona is greyed out and a book still set to it shows as Sona, which is what is heard.
+ */
 @Composable
 private fun ModeSection(ui: VoiceCastUi, onPick: (VoiceCastMode) -> Unit) {
+    val noCast = ui.personaAvailability == PersonaAvailability.NO_DISTINCT_CAST
+    val shown = if (noCast && ui.mode == VoiceCastMode.MULTI_VOICE) VoiceCastMode.SINGLE_VOICE else ui.mode
     Column(Modifier.padding(top = 8.dp)) {
-        VoiceModeSegments(ui.mode, onPick, includeDefault = true)
+        VoiceModeSegments(shown, onPick, includeDefault = true, personaEnabled = !noCast)
         Text(
-            when (ui.mode) {
+            when (shown) {
                 VoiceCastMode.INHERIT -> stringResource(R.string.cast_mode_default_help, modeName(ui.defaultMode))
                 VoiceCastMode.SINGLE_VOICE -> stringResource(R.string.cast_mode_single_help)
                 VoiceCastMode.MULTI_VOICE -> stringResource(R.string.cast_mode_multi_help)
@@ -240,15 +246,23 @@ private fun ModeSection(ui: VoiceCastUi, onPick: (VoiceCastMode) -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
+        if (noCast) {
+            Text(
+                stringResource(R.string.narration_no_cast),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
     }
 }
 
-/** Eco is reading, so this book's voice cast waits for Quality: said once, without blocking anything. */
+/** Power Saver is reading, so this book's cast waits for Standard: said once, without blocking anything. */
 @Composable
-private fun EcoHint() {
+private fun FallbackNote(fallback: PersonaFallback) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = CardShape, modifier = Modifier.padding(top = 16.dp).fillMaxWidth()) {
         Text(
-            stringResource(R.string.cast_eco_hint),
+            stringResource(fallback.noteRes()),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

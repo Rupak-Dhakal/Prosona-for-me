@@ -441,9 +441,13 @@ class PlaybackEngine(
         if (save) kind?.let { saveEngineChoice(it) }
     }
 
-    /** The user picked an engine by hand: whatever Auto-Eco did is over, and nothing is restored behind their back. */
+    /**
+     * The user picked an engine by hand: whatever Auto-Eco did is over, and nothing is restored behind their back. An
+     * Auto-Eco armed for the next sentence start is dropped too: it would claim the user's own choice as its own.
+     */
     private fun endAutoEcoByUser() {
         autoEcoActive = false
+        autoEcoPending = false
         restoreQuality = false
     }
 

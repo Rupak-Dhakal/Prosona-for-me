@@ -19,6 +19,7 @@ import app.dinle.core.model.PositionSource
 import app.dinle.core.model.ReadingPosition
 import app.dinle.core.model.SegmentRef
 import app.dinle.core.prosody.ProsodyPlanner
+import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.prosody.SegmentContext
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.PlaybackController
@@ -38,6 +39,7 @@ import app.dinle.data.repository.BookmarkRepository
 import app.dinle.data.repository.PronunciationRepository
 import app.dinle.data.repository.SentenceTarget
 import app.dinle.importer.EpubImporter
+import app.dinle.playback.EffectivePlaybackState
 import app.dinle.playback.PlaybackEngine
 import app.dinle.playback.PlaybackEvent
 import app.dinle.playback.ProfileResolver
@@ -131,6 +133,11 @@ class ReaderViewModel(
     /** v1.2: bookmarks and quotes; pronunciation rules (only counted here, applied by the playback seam). */
     private val bookmarkRepository: BookmarkRepository,
     pronunciation: PronunciationRepository,
+    /**
+     * A4: PlaybackEngine.runtimeState, what really plays (Auto-Eco, a lowered Standard). Shown beside the preference in
+     * [settings], never written back to it.
+     */
+    val runtime: StateFlow<EffectivePlaybackState> = MutableStateFlow(EffectivePlaybackState()),
 ) : ViewModel() {
     private val _state = MutableStateFlow(ReaderUiState())
     val state: StateFlow<ReaderUiState> = _state.asStateFlow()
@@ -147,16 +154,6 @@ class ReaderViewModel(
         val kind = l.engine ?: s.engine
         val count = ProfileResolver.model(kind, language, s, installed)?.voiceCount ?: 0
         if (count > 1) VoiceChoice(kind, language, count, s.voiceFor(kind, language).coerceIn(0, count - 1)) else null
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** v1.6.1: the listen bar's Eco switch; null unless this book's language has both a Quality and an Eco voice. */
-    val ecoToggle: StateFlow<EcoToggleState?> = combine(_state, settings, models, listen) { st, s, installed, l ->
-        val language = st.book?.language ?: return@combine null
-        EcoToggle.state(
-            engine = l.engine ?: s.engine,
-            qualityInstalled = ProfileResolver.profile(EngineKind.QUALITY, language, s, installed) != null,
-            ecoInstalled = ProfileResolver.profile(EngineKind.ECO, language, s, installed) != null,
-        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** v1.2: this book's bookmarks and quotes, in reading order (Contents › Bookmarks and the margin marks). */
@@ -633,13 +630,16 @@ class ReaderViewModel(
         if (listen.value.engaged) controller.skip(delta)
     }
 
-    /** The Listening sheet's engine choice (D5) and Auto-Eco's "Use Quality"; a no-op for the engine used and saved. */
+    /**
+     * The Listening sheet's Standard | Power Saver choice (D5) and Auto-Eco's "Use Standard"; a no-op for the engine
+     * used and saved. During Auto-Eco both picks reach the engine: Power Saver saves it, Standard ends the episode.
+     */
     fun useEngine(kind: EngineKind) {
         if (forwardsEngineChoice(kind, listen.value.engine, settings.value.engine)) controller.switchEngine(kind)
     }
 
-    /** v1.6.1: one tap on the listen bar's Eco switch. Same path as the sheet's engine row, so playback restarts in place. */
-    fun toggleEco() = useEngine(EcoToggle.next(listen.value.engine ?: settings.value.engine))
+    /** A4 Rhythm: saved in Settings; AppContainer hands it to playback, which restarts the sentence with it. */
+    fun setProsodyPreset(preset: ProsodyPreset) = updateSettings { it.copy(prosodyPreset = preset) }
 
     fun setReaderTheme(theme: ReaderTheme) = updateSettings { it.copy(readerTheme = theme) }
 

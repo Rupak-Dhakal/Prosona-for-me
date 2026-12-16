@@ -165,6 +165,7 @@ fun ReaderScreen(
                     container.playback, container.playbackEngine.events, container.playbackEngine.sleepTimer,
                     container.modelRepository.observeModels(), container.playbackEngine::voiceChanged,
                     container.bookmarkRepository, container.pronunciationRepository,
+                    runtime = container.playbackEngine.runtimeState,
                 )
             }
         },
@@ -219,6 +220,7 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
     var pronunciationSample by rememberSaveable { mutableStateOf<String?>(null) }
     val settings by vm.settings.collectAsStateWithLifecycle()
     val listen by vm.listen.collectAsStateWithLifecycle()
+    val runtime by vm.runtime.collectAsStateWithLifecycle()
     val voice by vm.voice.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<ReaderSheet?>(null) }
     val snackbar = remember { SnackbarHostState() }
@@ -241,8 +243,8 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
     val probe = remember { ViewportProbe() }
     val book = state.book
     val chapter = state.chapter
+    // What is heard (the dock pill); the Listening sheet shows the preference, settings.engine, and this beside it.
     val engine = listen.engine ?: settings.engine
-    val ecoToggle by vm.ecoToggle.collectAsStateWithLifecycle()
     // v1.4 §4.1: the chosen font; an id that no longer resolves (deleted custom font) reads as Literata.
     val fontRepository = container.customFontRepository
     val customFonts by fontRepository.fonts.collectAsStateWithLifecycle()
@@ -286,8 +288,7 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
                     onSkip = vm::skip,
                     onOpenListening = { sheet = ReaderSheet.Listening },
                     onOpenModels = onOpenModels,
-                    ecoToggle = ecoToggle,
-                    onToggleEco = vm::toggleEco,
+                    downgradeReason = runtime.downgradeReason,
                 )
             }
         },
@@ -373,7 +374,13 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
             val castVm = book?.let { voiceCastViewModel(container, it) }
             val cast = castVm?.state?.collectAsStateWithLifecycle()?.value
             ListeningSheet(
-                listen, engine, settings.speed, voice, vm,
+                listen,
+                preferredEngine = settings.engine,
+                runtime = runtime,
+                prosodyPreset = settings.prosodyPreset,
+                speed = settings.speed,
+                voice = voice,
+                vm = vm,
                 pronunciationRuleCount = ruleCount,
                 onOpenPronunciation = {
                     pronunciationSample = null
