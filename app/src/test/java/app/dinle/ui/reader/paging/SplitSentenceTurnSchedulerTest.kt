@@ -226,24 +226,24 @@ class SplitSentenceTurnSchedulerTest {
 
     @Test fun aParagraphPauseDoesNotSlowTheCalibratedRate() {
         val s = SplitSentenceTurnScheduler()
-        // 200 chars of speech in 10 s (20 cps), then CALM's 820 ms paragraph pause before the next sentence starts.
-        s.recordSentence(chars = 200, audibleMs = 10_820, speed = 1f, trailingPauseMs = 820)
-        assertEquals(16.5f, s.charsPerSecond(1f), delta) // as for 20 cps; with the pause counted it would be 15.95
+        // 200 chars of speech in 10 s (20 cps), then CALM's 580 ms paragraph pause before the next sentence starts.
+        s.recordSentence(chars = 200, audibleMs = 10_580, speed = 1f, trailingPauseMs = 580)
+        assertEquals(16.5f, s.charsPerSecond(1f), delta) // as for 20 cps; with the pause counted, about 16.17
     }
 
     @Test fun aSectionPauseDoesNotSlowTheCalibratedRate() {
         val s = SplitSentenceTurnScheduler()
-        s.recordSentence(chars = 200, audibleMs = 11_050, speed = 1f, trailingPauseMs = 1_050)
+        s.recordSentence(chars = 200, audibleMs = 10_700, speed = 1f, trailingPauseMs = 700) // CALM's section pause
         assertEquals(16.5f, s.charsPerSecond(1f), delta)
         val counted = SplitSentenceTurnScheduler()
-        counted.recordSentence(chars = 200, audibleMs = 11_050, speed = 1f) // the pause counted as speech
-        assertTrue(counted.charsPerSecond(1f) < 16f)
+        counted.recordSentence(chars = 200, audibleMs = 10_700, speed = 1f) // the pause counted as speech
+        assertTrue(counted.charsPerSecond(1f) < 16.2f) // about 16.11
     }
 
     @Test fun thePauseIsRemovedAtTheSpeedItWasPlannedFor() {
         val s = SplitSentenceTurnScheduler()
-        // At 2x: 200 chars in 5 s of speech (40 cps = 20 at 1x) and a 410 ms paragraph pause (820 / 2).
-        s.recordSentence(chars = 200, audibleMs = 5_410, speed = 2f, trailingPauseMs = 410)
+        // At 2x: 200 chars in 5 s of speech (40 cps = 20 at 1x) and a 290 ms paragraph pause (580 / 2).
+        s.recordSentence(chars = 200, audibleMs = 5_290, speed = 2f, trailingPauseMs = 290)
         assertEquals(16.5f, s.charsPerSecond(1f), delta)
     }
 

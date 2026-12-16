@@ -101,7 +101,7 @@ class MultiVoicePlaybackTest {
         assertEquals(2 * clip + inner, chunk.pcm.size) // the buffer holds no trailing pause...
         val planned = ProsodyPlanner.plan(SegmentContext.of(chapters(0), 1), BookLanguage.EN, ProsodyPreset.NATURAL, 1f, 2.0f)
         assertEquals(planned.trailingPauseMs, chunk.gapMs) // ...the sink adds the planned one, once
-        assertTrue(chunk.gapMs in 1177..1383) // NATURAL paragraph 640 ms × 2.0 ±8%
+        assertTrue(chunk.gapMs in 864..1016) // NATURAL paragraph 470 ms × 2.0 ±8%
     }
 
     @Test

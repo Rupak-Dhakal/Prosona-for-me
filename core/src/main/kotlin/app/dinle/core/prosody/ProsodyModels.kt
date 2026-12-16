@@ -61,15 +61,16 @@ data class ProsodyProfile(
         const val JITTER_RATIO: Float = 0.08f
 
         // Shared by all presets and below BRISK's bases, so a floor only binds once speed or pauseScale shorten a pause.
+        // Section and paragraph values were lowered after on-device listening: the earlier ones felt like dead air.
         private val FLOORS: Map<BoundaryType, Int> = pauses(
-            section = 450, paragraph = 320, ellipsisOrDash = 200, exclamationOrQuestion = 160, sentence = 140,
+            section = 340, paragraph = 260, ellipsisOrDash = 200, exclamationOrQuestion = 160, sentence = 140,
             dialogue = 110,
         )
 
         val CALM: ProsodyProfile = ProsodyProfile(
             baseTempo = 0.90f,
             basePauseMs = pauses(
-                section = 1050, paragraph = 820, ellipsisOrDash = 520, exclamationOrQuestion = 460, sentence = 400,
+                section = 700, paragraph = 580, ellipsisOrDash = 520, exclamationOrQuestion = 460, sentence = 400,
                 dialogue = 340,
             ),
             floorPauseMs = FLOORS,
@@ -77,7 +78,7 @@ data class ProsodyProfile(
         val NATURAL: ProsodyProfile = ProsodyProfile(
             baseTempo = 0.96f,
             basePauseMs = pauses(
-                section = 850, paragraph = 640, ellipsisOrDash = 420, exclamationOrQuestion = 360, sentence = 310,
+                section = 580, paragraph = 470, ellipsisOrDash = 420, exclamationOrQuestion = 360, sentence = 310,
                 dialogue = 260,
             ),
             floorPauseMs = FLOORS,
@@ -85,7 +86,7 @@ data class ProsodyProfile(
         val BRISK: ProsodyProfile = ProsodyProfile(
             baseTempo = 1.05f,
             basePauseMs = pauses(
-                section = 650, paragraph = 460, ellipsisOrDash = 300, exclamationOrQuestion = 260, sentence = 220,
+                section = 460, paragraph = 360, ellipsisOrDash = 300, exclamationOrQuestion = 260, sentence = 220,
                 dialogue = 190,
             ),
             floorPauseMs = FLOORS,

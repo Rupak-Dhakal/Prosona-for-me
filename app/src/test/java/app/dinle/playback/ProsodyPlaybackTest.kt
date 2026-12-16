@@ -109,9 +109,9 @@ class ProsodyPlaybackTest {
         runCurrent()
         for (s in 0..3) assertEquals("segment $s", plan(s).trailingPauseMs, gapOf(s))
         assertBand(400, gapOf(0)) // CALM sentence
-        assertBand(820, gapOf(1)) // CALM paragraph
+        assertBand(580, gapOf(1)) // CALM paragraph
         assertBand(400, gapOf(2))
-        assertBand(1050, gapOf(3)) // the chapter's last sentence: a section break
+        assertBand(700, gapOf(3)) // the chapter's last sentence: a section break
     }
 
     @Test
@@ -121,7 +121,7 @@ class ProsodyPlaybackTest {
         engine.play(FakeBook.id, SegmentRef(0, 0))
         runCurrent()
         for (s in 0..3) assertEquals(plan(s, pauseScale = 2.0f).trailingPauseMs, gapOf(s))
-        assertBand(1640, gapOf(1)) // 820 × 2, not × 4
+        assertBand(1160, gapOf(1)) // 580 × 2, not × 4
         // The sink turns those milliseconds into frames with no scale of its own.
         assertEquals(GapPolicy.framesFor(gapOf(1), 44_100), Math.round(gapOf(1) * 44.1).toInt())
     }
@@ -134,7 +134,7 @@ class ProsodyPlaybackTest {
         runCurrent()
         host.synthesized.forEach { assertEquals(1.80f, it.second.speed, 1e-6f) } // 2.0 × 0.90
         assertEquals(plan(1, speed = 2.0f).trailingPauseMs, gapOf(1))
-        assertBand(410, gapOf(1)) // 820 / 2
+        assertBand(290, gapOf(1)) // 580 / 2
     }
 
     @Test
@@ -157,7 +157,7 @@ class ProsodyPlaybackTest {
         engine.play(FakeBook.id, SegmentRef(0, 0))
         runCurrent()
         sink.hearNext()
-        sink.hearNext() // s1 is heard; its 820 ms pause follows, and s2's first frame has not been reached
+        sink.hearNext() // s1 is heard; its 580 ms pause follows, and s2's first frame has not been reached
         runCurrent()
         assertEquals(SegmentRef(0, 1), engine.state.value.current)
         val s1 = chapters(0).segments[1].start

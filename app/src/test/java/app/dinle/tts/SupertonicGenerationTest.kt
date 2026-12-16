@@ -31,4 +31,47 @@ class SupertonicGenerationTest {
         assertEquals(9, config.sid) // clamped to the model's speakers
         assertEquals(mapOf("lang" to "tr", "seed" to "42"), config.extra)
     }
+
+    // ---- v1.7.0: Turkish circumflexes are folded only on the way into Supertonic ----
+
+    private fun tr(text: String): String = SupertonicGeneration.sanitizeForSupertonic(text, BookLanguage.TR)
+
+    @Test
+    fun lowercaseCircumflexesFoldToTheirPlainVowels() {
+        assertEquals(
+            "Hala kağıt üstünde milli bir mahkum hikayesi yazıyor.",
+            tr("Hâlâ kâğıt üstünde millî bir mahkûm hikâyesi yazıyor."),
+        )
+        assertEquals(
+            "Hala rüzgarda kar bekliyor, ama bu kar değil.",
+            tr("Hala rüzgârda kar bekliyor, ama bu kâr değil."),
+        )
+    }
+
+    @Test
+    fun uppercaseCircumflexesFoldAndCapitalIKeepsItsDot() {
+        assertEquals("Adem, İman, Üsküdar, RÜZGAR", tr("Âdem, Îman, Üsküdar, RÜZGÂR"))
+        assertEquals("MİLLİ MAHKUM", tr("MİLLÎ MAHKÛM"))
+    }
+
+    @Test
+    fun decomposedCircumflexesFoldTheSameWayAndAStrayMarkIsDropped() {
+        // a/i/u/A/I/U followed by U+0302 COMBINING CIRCUMFLEX ACCENT, as some EPUBs encode them.
+        assertEquals("Hala milli İman RÜZGAR", tr("Ha\u0302la\u0302 milli\u0302 I\u0302man RÜZGA\u0302R"))
+        assertEquals("ok", tr("\u0302o\u0302k"))
+    }
+
+    @Test
+    fun everyOtherTurkishLetterIsLeftByteIdentical() {
+        val letters = "çÇğĞıIİiöÖşŞüÜ aeouAEOU"
+        assertEquals(letters, tr(letters))
+        val sentence = "Işık, ılık süt içen çocuğun gözünde İstanbul'u gördü; ÖĞÜŞÇ."
+        assertEquals(sentence, tr(sentence))
+    }
+
+    @Test
+    fun englishTextIsNotTouched() {
+        val text = "The rôle of Âdem in the café — millî? No."
+        assertEquals(text, SupertonicGeneration.sanitizeForSupertonic(text, BookLanguage.EN))
+    }
 }
