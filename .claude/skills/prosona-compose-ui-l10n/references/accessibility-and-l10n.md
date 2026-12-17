@@ -46,6 +46,7 @@ Long descriptive text goes in subtitle or help strings (`cast_mode_single_sub`, 
 | `ThemeSwatches` at 2.0, TR | "Otomatik" and "Siyah" on one line each; the row scrolls instead of clipping |
 | Settings at 2.0, TR | Four groups; voice rows read "Ana ses · Türkçe" with a friendly pack name, never a raw model id; Default speed and pause sliders keep their labels on one line |
 | `VoiceModeSegments` at 2.0 (Voice cast, three segments) | All segments the same height; no stepped top border |
+| Sona / Persona with subtitles at 2.0, TR | "Persona / Karakter sesleri" wraps inside its border, checked or not, in Settings and the Listening sheet |
 | `RhythmSegments` at 2.0 | Three labels fit; help line below, not inside |
 | Pause and speed sliders, TalkBack | Announce "1.25×" / "1.0×" while adjusting; the sentence restarts once, on release |
 | Persona in State 3 | Disabled segment announced as disabled; `narration_no_cast` note read after it |
@@ -77,6 +78,7 @@ Then `./gradlew :app:lintDebug :app:assembleDebug`. Relevant classes:
 - `VoicePackNamesTest`: friendly pack labels, never raw ids.
 - `SettingsViewModelTest`: retired engine setters, default speed commit, legacy Power Saver store.
 - `VoiceCastViewModelTest`: Persona states and fallback.
+- `SegmentLabelFitTest`: a wrapped segment label stays inside its border beside the check mark.
 - `SettingsRepositoryTest`: `SonaDefaultMigration` idempotency, prosody preset fallback, safety-net normalization.
 - `PreferencesBackupProsodyTest`: additive backup fields.
 - `ContentsTabsFitTest`, `PagerOverlayLayoutTest`: layout fit.
@@ -90,3 +92,6 @@ Then `./gradlew :app:lintDebug :app:assembleDebug`. Relevant classes:
 - "Güç Tasarrufu" crowded its icon in `EngineSegments`. v1.7.1 retired the row entirely.
 - The pause slider read a bare percentage. The fix is `stateDescription`, matching the speed slider.
 - Split-page turns ignored the Rhythm preset. The fix is `prosodyPreset` in both `ReaderPager` effect keys.
+- v1.7.1 (PR #35 device check): "Persona / Karakter sesleri" spilled past its segment at 200% TR. Material 3
+  1.5.0 measures a segment label at the full width but draws it after the 26 dp check-mark slot. The fix is
+  `Modifier.fitBesideSegmentIcon()` on any label that can wrap.

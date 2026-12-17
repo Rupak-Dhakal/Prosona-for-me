@@ -78,6 +78,8 @@ StateFlow, Turkish-I and `Locale.ROOT` rules; this skill covers the screen-level
   "Otomatik" and "Siyah" never clip.
 - **Segmented rows use `Modifier.equalHeight()`** (from `VoiceModeSegments.kt`), and each `SegmentedButton` uses
   `Modifier.fillMaxHeight()`, so a wrapped label never steps the top border.
+- **A label that can wrap uses `Modifier.fitBesideSegmentIcon()`** (from `VoiceModeSegments.kt`). Material 3 1.5.0
+  measures it at the full width but draws it after the check-mark slot, so a wrapped label spills past the border.
 
 ## Rule 4: sliders and TalkBack
 
