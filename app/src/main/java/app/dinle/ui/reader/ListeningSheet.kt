@@ -4,9 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,13 +13,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -35,18 +29,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.prosody.ProsodyPreset
-import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.SleepTimer
 import app.dinle.playback.EffectivePlaybackState
 import app.dinle.ui.cast.PersonaAvailability
 import app.dinle.ui.cast.VoiceCastUi
 import app.dinle.ui.cast.VoiceModeSegments
-import app.dinle.ui.cast.equalHeight
 import app.dinle.ui.cast.noteRes
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
@@ -61,23 +52,22 @@ import kotlin.math.roundToInt
 /** Chips up to this many speakers; past it (some Piper voices have hundreds) a stepper. */
 private const val MAX_VOICE_CHIPS = 12
 
-/** The old SPEED_STEPS 0.8 … 1.5: the slider's 6 inner steps give the same eight speeds. */
-private val SPEED_RANGE = 0.8f..1.5f
-private const val SPEED_INNER_STEPS = 6
+/** The old SPEED_STEPS 0.8 … 1.5: the slider's 6 inner steps give the same eight speeds. Shared with Settings. */
+internal val SPEED_RANGE: ClosedFloatingPointRange<Float> = 0.8f..1.5f
+internal const val SPEED_INNER_STEPS: Int = 6
 
 private val SLEEP_MINUTES = listOf(5, 15, 30, 45, 60)
 
 /**
- * Spec §10.4 and A4: everything about listening in one place, on two axes. Narration (Sona | Persona) and Rhythm come
- * first, then Speed, then Standard | Power Saver. The engine row always shows the preference ([preferredEngine], from
- * Settings); what really plays ([runtime]: Auto-Eco, a lowered Standard) is a calm notice beneath it, never a changed
- * selection, and nothing here writes it back. The sheet stays open after a choice; engine, voice, rhythm and sleep go
- * through the existing ReaderViewModel paths, speed only when the slider is let go.
+ * Spec §10.4 and A4: everything about listening in one place. Narration (Sona | Persona), Rhythm, Speed, then voice,
+ * sleep and pronunciation. v1.7.1 retired the Standard | Power Saver row: the main voice is always preferred and the
+ * lighter one is an automatic safety net, so what really plays ([runtime]) is only a calm notice at the top, with no
+ * override, and nothing here writes it back. The sheet stays open after a choice; voice, rhythm and sleep go through
+ * the existing ReaderViewModel paths, speed only when the slider is let go.
  */
 @Composable
 fun ListeningSheet(
     listen: ListenState,
-    preferredEngine: EngineKind,
     runtime: EffectivePlaybackState,
     prosodyPreset: ProsodyPreset,
     speed: Float,
@@ -91,10 +81,10 @@ fun ListeningSheet(
     onOpenVoiceCast: () -> Unit = {},
 ) {
     DinleSheet(title = stringResource(R.string.listening_title), onDismiss = onDismiss) {
+        runtimeNotice(runtime)?.let { RuntimeNoticeCard(it) }
         if (cast?.cast != null) NarrationSection(cast, onVoiceMode, onOpenVoiceCast)
         RhythmSection(prosodyPreset, vm::setProsodyPreset)
         SpeedSection(speed, vm::setSpeed)
-        EngineSection(preferredEngine, runtimeNotice(preferredEngine, runtime), vm::useEngine)
         if (voice != null && voice.count > 1) VoiceSection(voice, vm::setVoice)
         SleepSection(listen, vm::setSleepTimer)
         PronunciationSection(pronunciationRuleCount, onOpenPronunciation)
@@ -119,7 +109,7 @@ private fun NarrationSection(cast: VoiceCastUi, onMode: (VoiceCastMode) -> Unit,
             Note(stringResource(R.string.narration_analyzing), Modifier.padding(start = 8.dp))
         }
     }
-    // State 3 disables Persona; States 1 and 2 keep it, with a note while Power Saver reads it in one voice.
+    // State 3 disables Persona; States 1 and 2 keep it, with a note while the lighter voice reads it in one voice.
     val note = if (availability == PersonaAvailability.NO_DISTINCT_CAST) R.string.narration_no_cast else cast.personaFallback?.noteRes()
     note?.let { Note(stringResource(it), Modifier.padding(top = 8.dp)) }
     val count = cast.characters.size
@@ -143,83 +133,35 @@ private fun RhythmSection(selected: ProsodyPreset, onPick: (ProsodyPreset) -> Un
     Note(stringResource(rhythmHelp(selected)), Modifier.padding(top = 8.dp))
 }
 
-/** The preferred engine, and a calm notice when playback runs another for now (see [runtimeNotice]). */
+/** A quiet card, not an alert: it only says what is heard for now, and offers no override (the safety net is automatic). */
 @Composable
-private fun EngineSection(preferred: EngineKind, notice: RuntimeNotice?, onPick: (EngineKind) -> Unit) {
-    SectionTitle(stringResource(R.string.listening_engine))
-    EngineSegments(preferred, onPick)
-    Note(
-        stringResource(if (preferred == EngineKind.QUALITY) R.string.listening_quality_help else R.string.listening_eco_help),
-        Modifier.padding(top = 8.dp),
+private fun RuntimeNoticeCard(notice: RuntimeNotice) {
+    val text = stringResource(
+        when (notice) {
+            RuntimeNotice.AUTO_HOT -> R.string.listening_notice_auto_hot
+            RuntimeNotice.AUTO_RUNWAY -> R.string.listening_notice_auto_runway
+            RuntimeNotice.LOWERED -> R.string.listening_lowered_help
+            RuntimeNotice.LOWERED_HOT -> R.string.listening_notice_lowered_hot
+            RuntimeNotice.OTHER_ENGINE -> R.string.listening_notice_other
+        },
     )
-    if (notice != null) {
-        // The engine heard is the other one: Standard lowered counts as Standard, so name it only for OTHER_ENGINE.
-        val other = stringResource(if (preferred == EngineKind.QUALITY) R.string.engine_eco else R.string.engine_quality)
-        RuntimeNoticeCard(
-            text = when (notice) {
-                RuntimeNotice.AUTO_HOT -> stringResource(R.string.listening_notice_auto_hot)
-                RuntimeNotice.AUTO_RUNWAY -> stringResource(R.string.listening_notice_auto_runway)
-                RuntimeNotice.LOWERED -> stringResource(R.string.listening_lowered_help)
-                RuntimeNotice.LOWERED_HOT -> stringResource(R.string.listening_notice_lowered_hot)
-                RuntimeNotice.LOWERED_BATTERY -> stringResource(R.string.listening_notice_lowered_battery)
-                RuntimeNotice.OTHER_ENGINE -> stringResource(R.string.listening_notice_other, other)
-            },
-            // Auto-Eco ends here as from its snackbar: Standard reaches the engine (forwardsEngineChoice).
-            onUseStandard = if (notice.offersStandard) ({ onPick(EngineKind.QUALITY) }) else null,
-        )
-    }
-}
-
-/** A quiet card, not an alert: the preference stands, and this only says what is heard for now. */
-@Composable
-private fun RuntimeNoticeCard(text: String, onUseStandard: (() -> Unit)?) {
     Surface(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = if (onUseStandard != null) 4.dp else 12.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(
-                    painterResource(R.drawable.ic_info),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp).size(18.dp),
-                )
-                Text(
-                    text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 12.dp, end = 8.dp),
-                )
-            }
-            if (onUseStandard != null) {
-                TextButton(onClick = onUseStandard, modifier = Modifier.align(Alignment.End)) {
-                    Text(stringResource(R.string.autoeco_use_quality))
-                }
-            }
-        }
-    }
-}
-
-/** Standard | Power Saver, each with its own icon in place of the check mark. Shared with Settings. */
-@Composable
-fun EngineSegments(selected: EngineKind, onPick: (EngineKind) -> Unit, modifier: Modifier = Modifier) {
-    val options = listOf(
-        Triple(EngineKind.QUALITY, R.drawable.ic_spark, R.string.engine_quality),
-        Triple(EngineKind.ECO, R.drawable.ic_eco, R.string.engine_eco),
-    )
-    SingleChoiceSegmentedButtonRow(modifier.equalHeight()) {
-        options.forEachIndexed { i, (kind, icon, label) ->
-            SegmentedButton(
-                selected = selected == kind,
-                onClick = { onPick(kind) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                modifier = Modifier.fillMaxHeight(),
-                // At 200% font scale "Güç Tasarrufu" wraps to two centred lines instead of crowding the icon.
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                icon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                label = { Text(stringResource(label), textAlign = TextAlign.Center, maxLines = 2, softWrap = true) },
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+            Icon(
+                painterResource(R.drawable.ic_info),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp).size(18.dp),
+            )
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 12.dp),
             )
         }
     }
@@ -373,5 +315,5 @@ private fun SleepChip(label: String, timer: SleepTimer?, current: SleepTimer?, o
     FilterChip(selected = current == timer, onClick = { onPick(timer) }, label = { Text(label) })
 }
 
-// Locale.ROOT: a machine-formatted number, never "1,2×" (CLAUDE.md code style).
-private fun speedLabel(speed: Float): String = String.format(Locale.ROOT, "%.1f×", speed)
+// Locale.ROOT: a machine-formatted number, never "1,2×" (CLAUDE.md code style). Shared with Settings.
+internal fun speedLabel(speed: Float): String = String.format(Locale.ROOT, "%.1f×", speed)

@@ -2,13 +2,13 @@
 name: prosona-compose-ui-l10n
 description: >-
   Playbook for Prosona's Jetpack Compose screens and EN/TR copy. Trigger on: editing or designing ListenBar,
-  ListeningSheet, EngineSegments, RhythmSegments, VoiceModeSegments, EngineStatus (RuntimeNotice, EnginePill),
-  ReaderScreen, ReaderPager, VoiceCastScreen, SettingsScreen (PauseScaleRow), ThemeSwatches, Material 3 components or
-  palettes, TalkBack semantics, 200% font-scale layout, SettingsRepository preferences the UI reads or writes,
-  SonaDefaultMigration, or app/src/main/res/values and values-tr strings.xml; symptoms such as clipped or wrapped
-  labels at large font scale, the listen bar changing height, a slider that restarts playback while dragging,
-  TalkBack reading a percentage, a StringResourcesTest failure, or old Quality/Eco wording. Do NOT trigger on: audio,
-  JNI, tempo or actor logic inside PlaybackEngine, AudioTrackSink or ResourceGovernor (use prosona-tts-playback);
+  ListeningSheet, RhythmSegments, VoiceModeSegments, EngineStatus (RuntimeNotice, EnginePill), ReaderScreen,
+  ReaderPager, VoiceCastScreen, SettingsScreen (its four groups, PauseScaleRow, SpeedRow), VoicePackNames,
+  ThemeSwatches, Material 3 components or palettes, TalkBack semantics, 200% font-scale layout, SettingsRepository
+  preferences the UI reads or writes, SonaDefaultMigration, or app/src/main/res/values and values-tr strings.xml;
+  symptoms such as clipped or wrapped labels at large font scale, the listen bar changing height, a slider that
+  restarts playback while dragging, TalkBack reading a percentage, a StringResourcesTest failure, a raw model id
+  outside Manage voice packs, or old Quality/Eco or Standard/Power Saver wording. Do NOT trigger on: audio, JNI, tempo or actor logic inside PlaybackEngine, AudioTrackSink or ResourceGovernor (use prosona-tts-playback);
   EPUB/PDF parsing or BookCastAnalyzer heuristics (use prosona-epub-pdf-pipeline); release or CI (CLAUDE.md and
   scripts/qa-gate.sh).
 ---
@@ -23,12 +23,12 @@ StateFlow, Turkish-I and `Locale.ROOT` rules; this skill covers the screen-level
 
 ## Workflow
 
-1. **Find the shared component.** Segmented rows (`VoiceModeSegments`, `RhythmSegments`, `EngineSegments`) and
-   `ThemeSwatches` are each used in both the Listening sheet and Settings, and Voice cast reuses
-   `VoiceModeSegments`. Done when you have listed every call site of the component you change.
+1. **Find the shared component.** Segmented rows (`VoiceModeSegments`, `RhythmSegments`), `ThemeSwatches` and the
+   speed slider constants (`SPEED_RANGE`, `SPEED_INNER_STEPS`, `speedLabel`) are each used in both the Listening
+   sheet and Settings, and Voice cast reuses `VoiceModeSegments`. Done when you have listed every call site of the component you change.
 2. **Check the API.** Before using a Material 3 or Compose API new to this codebase, query Context7 or inspect the
    resolved Material 3 artifact (`material3` 1.5.0, `composeBom` 2026.12.00 in `gradle/libs.versions.toml`). An
-   example is the `SegmentedButton` `contentPadding` parameter that `EngineSegments` uses. Done when the exact
+   example is the `SegmentedButton` `contentPadding` parameter the segmented rows rely on. Done when the exact
    signature you call is confirmed.
 3. **Design for both axes.** Check the change against the layout rules and the
    `references/accessibility-and-l10n.md` checklist: font scale 1.0 and 2.0, EN and TR, light and dark palette,
@@ -41,23 +41,32 @@ StateFlow, Turkish-I and `Locale.ROOT` rules; this skill covers the screen-level
 
 ## Rule 1: preference vs runtime
 
-- Controls bind to the preference. In `ListeningSheet` and Settings, `EngineSegments(selected = preferred engine)`
-  binds to `Settings.engine`, Narration to the book's `VoiceCastMode`, and Rhythm to `Settings.prosodyPreset`.
-- What plays comes from `PlaybackEngine.runtimeState` (`EffectivePlaybackState`). `runtimeNotice(preferred,
-  runtime)` turns it into a `RuntimeNotice` (`AUTO_HOT`, `AUTO_RUNWAY`, `LOWERED`, `LOWERED_HOT`,
-  `LOWERED_BATTERY`, `OTHER_ENGINE`), shown as a note under the row. `enginePill(...)` gives the dock its
-  `EnginePill`, where `POWER_SAVER_AUTO` reads "Power Saver · auto".
-- A runtime value is never saved. The only UI path back to the engine is a user pick through
-  `ReaderViewModel.useEngine`, which consults `forwardsEngineChoice` (see prosona-tts-playback).
+- Controls bind to the preference: Narration to the book's `VoiceCastMode`, Rhythm to `Settings.prosodyPreset`,
+  Speed to `Settings.speed`.
+- **There is no engine control (v1.7.1).** The main voice (Supertonic) is always preferred; the lighter voice (Piper)
+  is an automatic safety net (see prosona-tts-playback). Add no engine, Auto-Eco, Save-battery or thermal toggle, and
+  no "use the main voice" override on any notice.
+- What plays comes from `PlaybackEngine.runtimeState` (`EffectivePlaybackState`). `runtimeNotice(runtime)` turns it
+  into a `RuntimeNotice` (`AUTO_HOT`, `AUTO_RUNWAY`, `LOWERED`, `LOWERED_HOT`, `OTHER_ENGINE`), shown as a plain card
+  at the top of the Listening sheet. `enginePill(...)` gives the dock its `EnginePill` (`MAIN`, `MAIN_LOWERED`,
+  `LIGHTER`, `LIGHTER_AUTO` = "Lighter voice · auto"). The Auto-Eco snackbar has no action.
+- A runtime value is never saved, and the UI has no path back to `switchEngine`.
 - The Persona fallback note is the shared `PersonaFallback.noteRes()`. The Listening sheet and Voice cast must
   always say the same thing.
 
-## Rule 2: ListeningSheet hierarchy
+## Rule 2: ListeningSheet and Settings hierarchy
 
-The order is fixed (A4): **Narration** (`Sona` | `Persona`, three availability states) → **Rhythm** (`Calm` ·
-`Natural` · `Brisk`) → **Speed** → **Engine** (`Standard` | `Power Saver`) → Voice → Sleep → Pronunciation. Settings
-mirrors the same order and labels. Persona availability comes only from `personaAvailability(...)`: Persona is
-disabled with `narration_no_cast` in `NO_DISTINCT_CAST`, never because of a character count.
+- **Listening sheet** (fixed order): runtime notice (if any) → **Narration** (`Sona` | `Persona`, three availability
+  states) → **Rhythm** (`Calm` · `Natural` · `Brisk`) → **Speed** → Voice → Sleep → Pronunciation. Persona
+  availability comes only from `personaAvailability(...)`: Persona is disabled with `narration_no_cast` in
+  `NO_DISTINCT_CAST`, never because of a character count.
+- **Settings** is exactly four groups: **Appearance & Reading** (app theme, reader theme, text, follow voice) ·
+  **Listening & Voices** (default narration, skip cues, Rhythm, Default speed, pause scale, background playback help;
+  then the voices card: the safety-net note, one row per engine × language, Manage voice packs, Pronunciation) ·
+  **Data & Language** (app language, backup) · **About** (licences, version, offline note).
+- **Raw model ids** (`sherpa-onnx-supertonic-…`, `vits-piper-…`) appear only in Manage voice packs
+  (`ui/models/ModelsScreen.kt`). Elsewhere a pack is named by `VoicePackNames.labels(...)`: the Piper speaker
+  ("Lessac") or `voice_pack_default`, numbered when repeated.
 
 ## Rule 3: layout stability at 200%
 
@@ -68,9 +77,7 @@ disabled with `narration_no_cast` in `NO_DISTINCT_CAST`, never because of a char
   swatch is `widthIn(min = 64.dp)` and widens to a one-line label (`maxLines = 1`, `softWrap = false`), so
   "Otomatik" and "Siyah" never clip.
 - **Segmented rows use `Modifier.equalHeight()`** (from `VoiceModeSegments.kt`), and each `SegmentedButton` uses
-  `Modifier.fillMaxHeight()`, so a wrapped label never steps the top border. `EngineSegments` sets
-  `contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)` and labels with `maxLines = 2`,
-  `TextAlign.Center`, so "Güç Tasarrufu" wraps to two centred lines.
+  `Modifier.fillMaxHeight()`, so a wrapped label never steps the top border.
 
 ## Rule 4: sliders and TalkBack
 
@@ -79,7 +86,7 @@ disabled with `narration_no_cast` in `NO_DISTINCT_CAST`, never because of a char
   - `onValueChange` updates only the draft;
   - `onValueChangeFinished` commits if it changed.
   Committing per drag step rewrites DataStore and restarts the sentence via `restartAt`. `PauseScaleRow`
-  (Settings) and `SpeedSection` (Listening sheet) both follow this.
+  and `SpeedRow` (Settings) and `SpeedSection` (Listening sheet) all follow this.
 - Give it `Modifier.semantics { stateDescription = label }`, with the label formatted using `Locale.ROOT` (`"%.2f×"`
   for pause, `"%.1f×"` for speed). TalkBack then says "1.25×", not a raw percentage.
 - Decorative icons get `contentDescription = null` when the label already names the action.
@@ -93,10 +100,13 @@ new input to the turn estimate becomes a key too.
 ## Rule 6: EN / TR terminology
 
 - The user-facing terms are: `Sona` / `Persona` (both languages); `Calm` / `Natural` / `Brisk` = `Sakin` / `Doğal` /
-  `Akıcı`; `Standard` / `Power Saver` = `Standart` / `Güç Tasarrufu`.
-- The resource **keys** keep legacy names (`engine_quality`, `engine_eco`, `cast_mode_single`, `cast_mode_multi`).
-  Change values, never keys. `StringResourcesTest.a4EnginesAreStandardAndPowerSaver` rejects `Quality` / `Eco` /
-  `Kalite` / `Eko` as words in any value.
+  `Akıcı`; `Main voice` / `Lighter voice` = `Ana ses` / `Hafif ses` (v1.7.1); `Manage voice packs` = `Ses
+  paketlerini yönet`. Safety-net copy says the device is warm or playback is kept smooth, never "Piper",
+  "Supertonic", "Eco" or "Power Saver".
+- The resource **keys** keep legacy names (`engine_quality`, `engine_eco`, `cast_mode_single`, `cast_mode_multi`,
+  `narration_fallback_power_saver`). Change values, never keys. `StringResourcesTest` rejects `Quality` / `Eco` /
+  `Standard` / `Power Saver` (and the Turkish words) in any value, and engine or model names outside `voices_*` /
+  `reject_*`.
 - Write calm, inclusive copy: say what happens and that the user's choice stands. Avoid alarm and blame.
 - `StringResourcesTest` rules are summarised with their exact keys in `references/accessibility-and-l10n.md`.
 
@@ -117,18 +127,21 @@ new input to the turn estimate becomes a key too.
 | Concern | File |
 |---|---|
 | Dock: status pills, transport, `LARGE_FONT_SCALE` | `app/src/main/java/app/dinle/ui/reader/ListenBar.kt` |
-| Listening sheet, `EngineSegments`, `SpeedSection` | `app/src/main/java/app/dinle/ui/reader/ListeningSheet.kt` |
+| Listening sheet, `RuntimeNoticeCard`, `SpeedSection`, speed constants | `app/src/main/java/app/dinle/ui/reader/ListeningSheet.kt` |
 | `RuntimeNotice`, `EnginePill` | `app/src/main/java/app/dinle/ui/reader/EngineStatus.kt` |
 | Rhythm row and help strings | `app/src/main/java/app/dinle/ui/reader/RhythmSegments.kt` |
 | Narration row, `equalHeight`, fallback notes | `app/src/main/java/app/dinle/ui/cast/VoiceModeSegments.kt` |
 | Voice cast screen | `app/src/main/java/app/dinle/ui/cast/VoiceCastScreen.kt` |
 | Persona availability and fallback | `app/src/main/java/app/dinle/ui/cast/VoiceCastViewModel.kt` |
 | Reader host and pager | `app/src/main/java/app/dinle/ui/reader/ReaderScreen.kt`, `app/src/main/java/app/dinle/ui/reader/ReaderPager.kt` |
-| Reader state, `useEngine`, `forwardsEngineChoice` | `app/src/main/java/app/dinle/ui/reader/ReaderViewModel.kt` |
-| Settings, `PauseScaleRow` | `app/src/main/java/app/dinle/ui/settings/SettingsScreen.kt` |
+| Reader state | `app/src/main/java/app/dinle/ui/reader/ReaderViewModel.kt` |
+| Settings (four groups), `SpeedRow`, `PauseScaleRow` | `app/src/main/java/app/dinle/ui/settings/SettingsScreen.kt` |
+| Settings state, `setSpeed` | `app/src/main/java/app/dinle/ui/settings/SettingsViewModel.kt` |
+| Friendly voice-pack labels | `app/src/main/java/app/dinle/ui/common/VoicePackNames.kt` |
+| Manage voice packs (the only raw ids) | `app/src/main/java/app/dinle/ui/models/ModelsScreen.kt` |
 | Theme swatches | `app/src/main/java/app/dinle/ui/common/ThemeSwatches.kt` |
 | Palettes and accents | `app/src/main/java/app/dinle/ui/theme/Theme.kt`, `app/src/main/java/app/dinle/ui/theme/Accent.kt` |
-| Preferences, `SonaDefaultMigration` | `app/src/main/java/app/dinle/data/SettingsRepository.kt` |
+| Preferences, `SonaDefaultMigration`, `withAutomaticSafetyNet` | `app/src/main/java/app/dinle/data/SettingsRepository.kt` |
 | String gate | `app/src/test/java/app/dinle/StringResourcesTest.kt` |
 
 ## References

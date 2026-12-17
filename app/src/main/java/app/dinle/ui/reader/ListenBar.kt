@@ -66,8 +66,8 @@ private const val LARGE_FONT_SCALE = 1.5f
  * transport. Its height is fixed in every playback and error state, so the reader's viewport never changes (I2); only
  * the font scale, a configuration change, can give the status area a second row.
  * Everything that changes a setting lives in the Listening sheet; the pills only show state and open it (D5).
- * A4: v1.6.1's Eco switch is gone (Standard | Power Saver lives in the sheet); the engine pill shows what is heard and
- * marks Auto-Eco from [downgradeReason] (PlaybackEngine.runtimeState), so it never reads as the user's choice.
+ * v1.7.1: there is no engine switch anywhere; the voice pill shows what is heard (Main voice / Lighter voice) and marks
+ * the automatic safety net from [downgradeReason] (PlaybackEngine.runtimeState), so it never reads as a choice.
  */
 @Composable
 fun ListenBar(
@@ -158,26 +158,26 @@ private fun StatusPills(
 @Composable
 private fun EnginePillFor(pill: EnginePill, openLabel: String, onOpenListening: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    val powerSaver = pill == EnginePill.POWER_SAVER || pill == EnginePill.POWER_SAVER_AUTO
+    val lighter = pill == EnginePill.LIGHTER || pill == EnginePill.LIGHTER_AUTO
     val engineLabel = stringResource(
         when (pill) {
-            EnginePill.STANDARD -> R.string.engine_quality
-            EnginePill.STANDARD_LOWERED -> R.string.engine_quality_lowered
-            EnginePill.POWER_SAVER -> R.string.engine_eco
-            EnginePill.POWER_SAVER_AUTO -> R.string.engine_eco_auto
+            EnginePill.MAIN -> R.string.engine_quality
+            EnginePill.MAIN_LOWERED -> R.string.engine_quality_lowered
+            EnginePill.LIGHTER -> R.string.engine_eco
+            EnginePill.LIGHTER_AUTO -> R.string.engine_eco_auto
         },
     )
     Pill(
         label = engineLabel,
         description = when (pill) {
-            EnginePill.STANDARD_LOWERED -> stringResource(R.string.cd_engine_lowered)
-            EnginePill.POWER_SAVER_AUTO -> stringResource(R.string.cd_engine_auto)
+            EnginePill.MAIN_LOWERED -> stringResource(R.string.cd_engine_lowered)
+            EnginePill.LIGHTER_AUTO -> stringResource(R.string.cd_engine_auto)
             else -> stringResource(R.string.cd_engine, engineLabel)
         },
         onClickLabel = openLabel,
-        containerColor = if (powerSaver) colors.tertiaryContainer else colors.secondaryContainer,
-        contentColor = if (powerSaver) colors.onTertiaryContainer else colors.onSecondaryContainer,
-        icon = if (powerSaver) R.drawable.ic_eco else R.drawable.ic_spark,
+        containerColor = if (lighter) colors.tertiaryContainer else colors.secondaryContainer,
+        contentColor = if (lighter) colors.onTertiaryContainer else colors.onSecondaryContainer,
+        icon = if (lighter) R.drawable.ic_eco else R.drawable.ic_spark,
         onClick = onOpenListening,
         modifier = modifier,
     )

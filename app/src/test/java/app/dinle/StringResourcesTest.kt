@@ -90,24 +90,84 @@ class StringResourcesTest {
         assertTrue(single(tr, "cast_mode_default").length <= 10) // English "Use default" predates A4 and wraps fine
     }
 
-    /** A4: the engines are Standard and Power Saver; Quality and Eco are gone from every string, as engine names. */
-    @Test fun a4EnginesAreStandardAndPowerSaver() {
-        assertEquals("Standard", single(en, "engine_quality"))
-        assertEquals("Power Saver", single(en, "engine_eco"))
-        assertEquals("Standart", single(tr, "engine_quality"))
-        assertEquals("Güç Tasarrufu", single(tr, "engine_eco"))
-        val oldEn = Regex("\\b(Quality|Eco)\\b")
-        val oldTr = Regex("\\b(Kalite|Eko)\\b")
+    /**
+     * v1.7.1: the two engines are the main voice and a lighter one, never a mode to pick. Quality / Eco (A4) and
+     * Standard / Power Saver (v1.7.0) are gone from every string, so no copy can name the retired choice.
+     */
+    @Test fun v171EnginesAreTheMainAndTheLighterVoice() {
+        assertEquals("Main voice", single(en, "engine_quality"))
+        assertEquals("Lighter voice", single(en, "engine_eco"))
+        assertEquals("Ana ses", single(tr, "engine_quality"))
+        assertEquals("Hafif ses", single(tr, "engine_eco"))
+        listOf("engine_quality", "engine_eco").forEach { assertTrue(it, single(tr, it).length <= 10) }
+        val oldEn = Regex("\\b(Quality|Eco|Standard|Power Saver)\\b")
+        val oldTr = Regex("\\b(Kalite|Eko|Standart|Güç Tasarrufu)\\b")
         en.forEach { (key, e) -> e.values.forEach { assertTrue("$key: $it", !oldEn.containsMatchIn(it)) } }
         tr.forEach { (key, e) -> e.values.forEach { assertTrue("$key: $it", !oldTr.containsMatchIn(it)) } }
     }
 
-    /** A4: the State 3 and Power Saver notes, word for word as the spec locks them. */
+    /** v1.7.1: engine and model names are for Manage voice packs (its groups, steps and import errors) alone. */
+    @Test fun v171ModelNamesAppearOnlyInManageVoicePacks() {
+        val technical = Regex("(?i)supertonic|piper|onnx|sherpa|vits")
+        listOf(en, tr).forEach { lang ->
+            lang.forEach { (key, e) ->
+                if (!key.startsWith("voices_") && !key.startsWith("reject_")) {
+                    e.values.forEach { assertTrue("$key: $it", !technical.containsMatchIn(it)) }
+                }
+            }
+        }
+    }
+
+    /** v1.7.1: the safety net's notices are calm and non-technical: no engine, mode or override is named. */
+    @Test fun v171SafetyNetNoticesNameNoEngineAndOfferNoOverride() {
+        assertEquals("Device is warm — using a lighter voice temporarily.", single(en, "autoeco_hot"))
+        assertEquals("Keeping playback smooth with a lighter voice.", single(en, "autoeco_runway"))
+        assertEquals("Cihaz ısındı — geçici olarak daha hafif bir ses kullanılıyor.", single(tr, "autoeco_hot"))
+        assertEquals("Kesintisiz dinleme için geçici olarak daha hafif bir ses kullanılıyor.", single(tr, "autoeco_runway"))
+        val banned = Regex("(?i)piper|supertonic|\\beco\\b|\\beko\\b|power saver|güç tasarrufu|standard|standart|thermal|termal")
+        val notices = listOf("autoeco_", "listening_notice_", "listening_lowered_help", "narration_fallback_", "cd_engine", "settings_voices_help")
+        listOf(en, tr).forEach { lang ->
+            lang.filterKeys { key -> notices.any { key.startsWith(it) } }.also { assertTrue(it.size >= 10) }.forEach { (key, e) ->
+                e.values.forEach { assertTrue("$key: $it", !banned.containsMatchIn(it)) }
+            }
+        }
+    }
+
+    /** v1.7.1: the retired engine row, Auto-Eco and Save-battery switches and the "Use Standard" action have no copy. */
+    @Test fun v171RetiredEngineControlsHaveNoStrings() {
+        listOf(
+            "autoeco_use_quality", "listening_engine", "listening_quality_help", "listening_eco_help",
+            "listening_notice_lowered_battery", "settings_default_engine", "settings_default_engine_help",
+            "settings_auto_eco", "settings_auto_eco_help", "settings_save_battery", "settings_save_battery_help",
+        ).forEach { key ->
+            assertTrue(key, key !in en)
+            assertTrue(key, key !in tr)
+        }
+    }
+
+    /** v1.7.1: Settings is four groups, named the same in both languages' structure. */
+    @Test fun v171SettingsGroupsAreNamed() {
+        assertEquals(
+            listOf("Appearance & Reading", "Listening & Voices", "Data & Language", "About"),
+            listOf("settings_section_appearance", "settings_listening", "settings_general", "settings_about").map { single(en, it) },
+        )
+        assertEquals(
+            listOf("Görünüm & Okuma", "Dinleme & Sesler", "Veri & Dil", "Hakkında"),
+            listOf("settings_section_appearance", "settings_listening", "settings_general", "settings_about").map { single(tr, it) },
+        )
+        assertEquals("Manage voice packs", single(en, "settings_manage_voices"))
+        assertEquals("Ses paketlerini yönet", single(tr, "settings_manage_voices"))
+    }
+
+    /** A4: the State 3 note word for word as the spec locks it; v1.7.1's lighter-voice note in the new words. */
     @Test fun a4NarrationNotesAreTheSpecsWords() {
         assertEquals("No distinct character dialogue found in this book", single(en, "narration_no_cast"))
         assertEquals("Bu kitapta ayrı karakter diyaloğu bulunamadı", single(tr, "narration_no_cast"))
-        assertEquals("Uses a single voice in Power Saver; your cast returns automatically in Standard mode", single(en, "narration_fallback_power_saver"))
-        assertEquals("Güç Tasarrufu etkinken tek sesle çalınır; Standart motora dönünce kadro geri gelir", single(tr, "narration_fallback_power_saver"))
+        assertEquals(
+            "Uses a single voice while a lighter voice reads; your cast returns with the main voice",
+            single(en, "narration_fallback_power_saver"),
+        )
+        assertEquals("Hafif ses okurken tek sesle çalınır; ana sesle kadro geri gelir", single(tr, "narration_fallback_power_saver"))
     }
 
     /** A4 Turkish policy: the brand, the "Dinle" verb keys and the legacy .dinle backup copy stay as they are. */

@@ -73,9 +73,17 @@ This skill covers the domain contracts that sit under them.
   join the producer, flush the sink, optional prepare, start). Add no second restart path.
 - `onSetProsody` returns early when neither preset nor scale changed. Otherwise it publishes the runtime state and
   restarts the current sentence. It never reloads the model.
-- The exact A3.1/A4 guards (the `save` branches, `endAutoEcoByUser`, degraded clearing, the THERMAL cause,
-  `forwardsEngineChoice`) are listed with their tests in `references/regressions.md`. Read it before touching
-  `onSwitchEngine`, `sessionEngine`, `onStop`, `finish`, `fail` or `ReaderViewModel.useEngine`.
+- **The lighter voice is an automatic safety net (v1.7.1)**, with no switch anywhere: sustained SEVERE
+  (`THERMAL_DWELL_MS`, 30 s) or CRITICAL (at once) → ECO level → Auto-Eco at the next sentence start. It exits only at
+  LIGHT or cooler held for `RECOVERY_MS` (relapses double it), then `recoverFromAutoEco` returns to
+  `preferredEngine()` at the first sentence heard. RUNWAY Auto-Eco stays session-scoped. Every step is `save = false`.
+- `Settings.withAutomaticSafetyNet()` (SettingsRepository, on read and on every write) pins `engine = QUALITY`,
+  `autoEco = true`, `governorMode = PREFER_QUALITY`, so legacy ECO / ADAPTIVE stores and backups never strand a user.
+  `preferredEngine()` falls back to the installed engine for a language with no main voice, never saved.
+- The exact A3.1/A4/v1.7.1 guards (the `save` branches, `endAutoEcoByUser`, degraded clearing, the THERMAL cause,
+  hysteresis and recovery) are listed with their tests in `references/regressions.md`. Read it before touching
+  `onSwitchEngine`, `sessionEngine`, `onGovernor`, `recoverFromAutoEco`, `onStop`, `finish`, `fail` or
+  `ResourceGovernor.thermalLevel`.
 
 ## Invariant 3: cache and timing
 
@@ -147,14 +155,14 @@ This skill covers the domain contracts that sit under them.
 | Multi-voice tempo and pauses | `app/src/test/java/app/dinle/playback/MultiVoicePlaybackTest.kt`, `app/src/test/java/app/dinle/playback/SpeechSpanSynthesizerTest.kt` |
 | Actor, Auto-Eco, runtime state | `app/src/test/java/app/dinle/playback/PlaybackEngineTest.kt`, `app/src/test/java/app/dinle/playback/ResourceGovernorTest.kt` |
 | Effective RTF counts the gap | `app/src/test/java/app/dinle/playback/RunwayMonitorTest.kt` |
-| Engine pick forwarding | `app/src/test/java/app/dinle/ui/reader/EngineChoiceTest.kt` |
+| Safety-net normalization of legacy prefs and backups | `app/src/test/java/app/dinle/data/SettingsRepositoryTest.kt` |
 | Sentence clock and calibration | `app/src/test/java/app/dinle/ui/reader/paging/SplitSentenceTurnSchedulerTest.kt` |
 | Unscaled speed, TR circumflex fold | `app/src/test/java/app/dinle/tts/SupertonicGenerationTest.kt` |
 
 ## References
 
-- `references/regressions.md`: the A2–Polish 1 regression catalog (symptom, guard, test). Read it before any
-  change to `PlaybackEngine`, `SynthesisPipeline`, `PlayedRing`, `SentenceClock` or `ReaderViewModel.useEngine`.
+- `references/regressions.md`: the A2–v1.7.1 regression catalog (symptom, guard, test). Read it before any
+  change to `PlaybackEngine`, `ResourceGovernor`, `SynthesisPipeline`, `PlayedRing` or `SentenceClock`.
 - `references/device-checks.md`: the Gradle targets and the adb thermal, wake-lock and memory checks, with what each
   governor mode should do at each thermal status.
 - `docs/specs/sona-persona-prosody.md` §5: the locked pause and tempo tables. The planner is the source of truth

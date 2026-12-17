@@ -7,7 +7,7 @@
 ```
 
 ```bash
-./gradlew :app:testDebugUnitTest --tests 'app.dinle.playback.*' --tests 'app.dinle.tts.*' --tests 'app.dinle.ui.reader.paging.SplitSentenceTurnSchedulerTest' --tests 'app.dinle.ui.reader.EngineChoiceTest' --tests 'app.dinle.ui.reader.EngineStatusTest'
+./gradlew :app:testDebugUnitTest --tests 'app.dinle.playback.*' --tests 'app.dinle.tts.*' --tests 'app.dinle.ui.reader.paging.SplitSentenceTurnSchedulerTest' --tests 'app.dinle.ui.reader.EngineStatusTest' --tests 'app.dinle.data.SettingsRepositoryTest'
 ```
 
 Finish with the full gate from `CLAUDE.md` (`./gradlew :core:test`, then the app line). The invariant gate is
@@ -15,35 +15,41 @@ Finish with the full gate from `CLAUDE.md` (`./gradlew :core:test`, then the app
 
 ## Thermal behaviour to expect
 
-`DeviceSignals` maps `PowerManager` status to `ResourceGovernor.Thermal`. A status must hold for
-`ResourceGovernor.THERMAL_DWELL_MS` (30 s) before it acts.
+`DeviceSignals` maps `PowerManager` status to `ResourceGovernor.Thermal`. Since v1.7.1 the stored policy always reads
+`PREFER_QUALITY` (`Settings.withAutomaticSafetyNet()`), and the lighter (Piper) voice is an always-on safety net with
+no switch. `ADAPTIVE` survives only as a dormant governor mode for old values and its tests.
 
-| `override-status` | Thermal | `PREFER_QUALITY` (default) | `ADAPTIVE` |
-|---|---|---|---|
-| 2 | MODERATE | FULL steps | REDUCED (4 steps) after dwell |
-| 3 | SEVERE | FULL steps, producer paces only | ECO level → Auto-Eco at next sentence start (if `autoEco` and an Eco voice exist) |
-| 4 | CRITICAL | ECO level → Auto-Eco at next sentence start | ECO level → Auto-Eco |
+| `override-status` | Thermal | Default (`PREFER_QUALITY`) |
+|---|---|---|
+| 1 | LIGHT | FULL steps; the cool-down clock runs |
+| 2 | MODERATE | FULL steps; a lighter voice already in use **stays** (hysteresis) |
+| 3 | SEVERE | After `THERMAL_DWELL_MS` (30 s): ECO level → Auto-Eco at the next sentence start |
+| 4 | CRITICAL | At once: ECO level → Auto-Eco at the next sentence start |
 
-So to see Auto-Eco on default settings, use status **4**. Status 3 on default settings should only pace.
+Way back: at LIGHT or cooler (forecast headroom < 1.0) held for `RECOVERY_MS` (120 s, doubled after a relapse within
+10 min, up to 960 s), the level returns to FULL in one step and the main voice resumes at the first sentence heard
+after that, with `save = false`. A RUNWAY Auto-Eco never recovers mid-session; it ends with the session.
 
 ## NEEDS-DEVICE checklist (copy into the phase report)
 
-1. **Auto-Eco, user takes over (A3.1 P0-1)**: Start a QUALITY book, then run
-   `adb shell cmd thermalservice override-status 4` and wait about 35 s. The snackbar and the "Power Saver · auto"
-   pill appear. Open the Listening sheet and tap **Power Saver**. Tap Stop, then Play. Expected: still Power Saver,
-   no runtime notice, and Settings shows Power Saver. Finish with `adb shell cmd thermalservice reset`.
-2. **Auto-Eco reverts on Stop when the user did nothing**: Repeat the override without tapping. Run
-   `adb shell cmd thermalservice reset`, wait out the dwell, tap Stop, then Play. Expected: Standard at full quality,
-   Settings untouched.
+1. **Safety net in and out (v1.7.1)**: Start a main-voice book, then run
+   `adb shell cmd thermalservice override-status 4`. Within a sentence: the calm snackbar "Device is warm — using a
+   lighter voice temporarily." (no action button) and the "Lighter voice · auto" pill. The Listening sheet shows only
+   a notice card, no engine row and no override. Run `adb shell cmd thermalservice reset` and keep playing about
+   2–3 minutes. Expected: the main voice returns at a sentence start, and Settings shows no engine choice at all.
+2. **SEVERE needs its dwell**: Run `adb shell cmd thermalservice override-status 3`. Nothing changes for about 30 s,
+   then the lighter voice takes over. Then `override-status 2`: it stays lighter (no flapping) until
+   `adb shell cmd thermalservice reset` and the cool-down pass.
 3. **Governor log**: Run `adb logcat -s DinleGovernor:I EngineManager:I PlaybackEngine:I` during steps 1–2. Expect
-   `level FULL->ECO cause=THERMAL`, and no `EngineManager` reload on a Rhythm or speed change.
+   `level FULL->ECO cause=THERMAL`, later `auto-eco ended: cooled`, and no `EngineManager` reload on a Rhythm or
+   speed change.
 4. **Wake lock only while active**: Run `adb shell dumpsys power | grep -i dinle` while playing (expect
    `dinle:tts`), then again after Pause and after Stop (expect none).
 5. **Flat native heap**: Run `adb shell dumpsys meminfo app.prosona` at the start, then after 10 minutes of
    playback with three CALM / NATURAL / BRISK switches. Native Heap should stay flat.
 6. **Pause audibility**: At 1.0×, CALM, pause scale 1.00, the gap between paragraphs is about 580 ms and between
    sections about 700 ms (±8 %). Neither should feel like dead air.
-7. **Turkish circumflex**: In a TR book on Standard, a sentence with `millî`, `Hâlâ` and `MAHKÛM` is spoken with
+7. **Turkish circumflex**: In a TR book on the main voice, a sentence with `millî`, `Hâlâ` and `MAHKÛM` is spoken with
    plain vowels, while the screen still shows the circumflexes.
 8. **Cold restart**: Run `adb shell am force-stop app.prosona`, reopen and resume. The position is kept and no stale
    tempo audio plays.

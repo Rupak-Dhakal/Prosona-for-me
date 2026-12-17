@@ -38,7 +38,10 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** One-off notices for the UI that are not part of [PlaybackState]. */
 sealed interface PlaybackEvent {
-    /** §3.5 ECO level: the governor moved playback to Eco for [cause]; it never switches back on its own. */
+    /**
+     * §3.5 ECO level: the governor moved playback to the lighter voice for [cause]. v1.7.1: a THERMAL episode returns
+     * to the preferred engine on its own once the phone has cooled; a RUNWAY one lasts its session.
+     */
     data class AutoEco(val cause: ResourceGovernor.Cause) : PlaybackEvent
 }
 
@@ -155,6 +158,18 @@ class PlaybackEngine(
 
     /** Stop ended an Auto-Eco session: the next Play checks that the governor no longer blocks Quality. */
     private var restoreQuality = false
+
+    /**
+     * v1.7.1: the heat episode behind a THERMAL Auto-Eco is over (the governor's hysteresis and recovery period both
+     * passed): back to the preferred engine where the next sentence starts. Never saved.
+     */
+    private var recoverPending = false
+
+    /**
+     * v1.7.1: [kind] is ECO only because the preferred engine has no voice for this book's language (an install with
+     * only lighter voices, such as a v1.7.0 Power Saver user's). Re-resolved for every new session and book.
+     */
+    private var availabilityFallback = false
 
     /**
      * Pending `degraded` changes, each from the segment where the producer applied it. They are published when that
@@ -305,9 +320,11 @@ class PlaybackEngine(
         if (source?.book?.id != bookId) {
             source = SegmentSource(book) { chapterText(book, it) }
             ring.clear()
+            // Another book may have a main voice in its language: a fallback for the last one does not carry over.
+            if (availabilityFallback) dropAvailabilityFallback()
         }
         val start = source?.normalize(from) ?: return finish()
-        val wanted = if (newSession) sessionEngine() else kind ?: settings().engine
+        val wanted = if (newSession) sessionEngine() else kind ?: preferredEngine()
         // Always "acquire": free when resident, and it picks up voice/pause settings changed since the last play.
         restartAt(start, PlaybackStatus.PREPARING) { prepareEngine(wanted) == null }
     }
@@ -323,7 +340,9 @@ class PlaybackEngine(
             restoreQuality = true
             kind = null
         }
-        val wanted = kind ?: settings().engine
+        recoverPending = false
+        if (availabilityFallback) dropAvailabilityFallback() // a voice may have been installed since
+        val wanted = kind ?: preferredEngine()
         if (!restoreQuality) return wanted
         restoreQuality = false
         if (wanted != EngineKind.QUALITY) return wanted
@@ -338,10 +357,47 @@ class PlaybackEngine(
 
     /** Spec v3 A3: Stop ends an Auto-Eco session; back to the saved engine, which is not written (it already is it). */
     private suspend fun endAutoEcoSession() {
+        recoverPending = false
         if (!autoEcoActive) return
         autoEcoActive = false
         restoreQuality = true
-        onSwitchEngine(settings().engine, save = false)
+        onSwitchEngine(preferredEngine(), save = false)
+    }
+
+    /**
+     * v1.7.1: the engine a session prefers: the saved one (always QUALITY since the manual choice was retired) when it
+     * has a voice for this book's language, else the other one if that has a voice. Nothing here is saved.
+     */
+    private suspend fun preferredEngine(): EngineKind {
+        val s = settings()
+        val saved = s.engine
+        val book = source?.book ?: return saved
+        val models = installedModels()
+        if (ProfileResolver.profile(saved, book.language, s, models) != null) return saved
+        val other = if (saved == EngineKind.QUALITY) EngineKind.ECO else EngineKind.QUALITY
+        if (ProfileResolver.profile(other, book.language, s, models) == null) return saved // NO_MODEL, as before
+        availabilityFallback = true
+        return other
+    }
+
+    private fun dropAvailabilityFallback() {
+        availabilityFallback = false
+        kind = null
+    }
+
+    /** v1.7.1: the phone has cooled; the lighter voice hands back to the preferred engine at this sentence start. */
+    private suspend fun recoverFromAutoEco(at: SegmentRef) {
+        recoverPending = false
+        val target = preferredEngine()
+        if (target == EngineKind.ECO) return
+        autoEcoActive = false
+        onSwitchEngine(target, save = false)
+        if (kind == target) {
+            Log.i(GOVERNOR_TAG, "auto-eco ended: cooled at ${at.tag()}")
+        } else {
+            autoEcoActive = true // the main voice did not load: the lighter one keeps reading, still for heat
+        }
+        publishRuntime()
     }
 
     private fun startAutoEco(cause: ResourceGovernor.Cause) {
@@ -533,6 +589,9 @@ class PlaybackEngine(
                 startAutoEco(autoEcoCause)
                 publishRuntime()
             }
+        } else if (recoverPending && playWhenReady) {
+            // Like the step down, the way back starts where a sentence starts, never mid-word.
+            recoverFromAutoEco(msg.ref)
         }
     }
 
@@ -605,7 +664,11 @@ class PlaybackEngine(
         host.release()
     }
 
-    /** ECO arms Auto-Eco for the next sentence start; without it (or without an Eco voice) Quality stays at 3 steps. */
+    /**
+     * ECO arms Auto-Eco for the next sentence start; without an Eco voice Quality stays at 3 steps. Leaving ECO after a
+     * THERMAL Auto-Eco arms the way back (v1.7.1). A RUNWAY Auto-Eco never leaves ECO while it reads: only Quality
+     * samples can show the buffer refilled, so that episode ends with its session (Stop, the end, an error).
+     */
     private suspend fun onGovernor(level: ResourceGovernor.Level) {
         if (level != lastLevel) {
             Log.i(GOVERNOR_TAG, "level $lastLevel->$level cause=${governor.cause()} ${governor.describe()}")
@@ -615,8 +678,10 @@ class PlaybackEngine(
         if (level != ResourceGovernor.Level.ECO) {
             autoEcoSpent = false
             autoEcoPending = false
+            if (autoEcoActive && autoEcoCause == ResourceGovernor.Cause.THERMAL && kind == EngineKind.ECO) recoverPending = true
             return
         }
+        recoverPending = false // heat came back before the sentence start
         if (kind == EngineKind.QUALITY && !autoEcoSpent && autoEcoAllowed()) {
             autoEcoCause = governor.cause() ?: ResourceGovernor.Cause.THERMAL
             autoEcoPending = true
@@ -634,11 +699,14 @@ class PlaybackEngine(
         publishRuntime()
     }
 
-    /** Decides at the ECO edge whether Auto-Eco applies: the setting is on and an Eco voice exists for the book. */
+    /**
+     * Decides at the ECO edge whether Auto-Eco applies: an Eco voice exists for the book. v1.7.1: always on; the
+     * stored `autoEco` switch is retired and reads true (SettingsRepository), so it is not consulted here.
+     */
     private suspend fun autoEcoAllowed(): Boolean {
         val book = source?.book ?: return false
         val s = settings()
-        return s.autoEco && ProfileResolver.profile(EngineKind.ECO, book.language, s, installedModels()) != null
+        return ProfileResolver.profile(EngineKind.ECO, book.language, s, installedModels()) != null
     }
 
     private fun markPaused() {

@@ -35,6 +35,7 @@ class PlaybackEngineTest {
 
     private var settings = Settings(engine = EngineKind.QUALITY)
     private var governor: ResourceGovernor? = null
+    private var models = FakeBook.models
 
     private fun TestScope.engine(vararg segmentCounts: Int): PlaybackEngine {
         val (book, chapters) = FakeBook.book(*segmentCounts)
@@ -47,7 +48,7 @@ class PlaybackEngineTest {
             findBook = { if (it == book.id) book else null },
             chapterText = { _, i -> chapters(i) },
             settings = { settings },
-            installedModels = { FakeBook.models },
+            installedModels = { models },
             positions = positions,
             saveEngineChoice = { savedEngines += it },
             clock = clock,
@@ -632,7 +633,7 @@ class PlaybackEngineTest {
     }
 
     @Test
-    fun criticalSwitchesToEcoAtTheNextSentenceStartAndNeverBack() = runTest { // E4
+    fun criticalSwitchesToEcoAtTheNextSentenceStartAndBackOnceCooled() = runTest { // E4, v1.7.1
         val engine = engine(8)
         val events = mutableListOf<PlaybackEvent>()
         backgroundScope.launch { engine.events.collect { events += it } }
@@ -654,18 +655,24 @@ class PlaybackEngineTest {
         assertTrue("an automatic switch is not the user's saved choice", savedEngines.isEmpty())
 
         thermal(ResourceGovernor.Thermal.NONE) // cooled down
-        repeat(10) {
-            advanceTimeBy(ResourceGovernor.RECOVERY_MS)
-            governor!!.evaluate()
-        }
+        advanceTimeBy(ResourceGovernor.RECOVERY_MS)
+        governor!!.evaluate()
+        runCurrent()
         assertEquals(ResourceGovernor.Level.FULL, governor!!.level.value)
-        repeat(3) { sink.hearNext(); runCurrent() }
-        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals("never mid-sentence", EngineKind.ECO, engine.state.value.engine)
+        val heard = sink.hearNext() // the next sentence start
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertEquals(heard.ref, sink.queue.first().ref) // the way back restarts the sentence just begun
+        assertEquals(EngineKind.QUALITY, engine.runtimeState.value.effectiveEngine)
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+        assertTrue("neither switch is the user's saved choice", savedEngines.isEmpty())
+        assertEquals(1, events.size) // the way back is silent: the pill and notice just go away
     }
 
     @Test
-    fun criticalWithoutAutoEcoStaysOnThreeStepQuality() = runTest { // E5
-        settings = settings.copy(autoEco = false)
+    fun criticalWithoutAnEcoVoiceStaysOnThreeStepQuality() = runTest { // E5: nothing lighter to fall back to
+        models = FakeBook.models.filter { it.kind == EngineKind.QUALITY }
         host.audioMs = 25_000
         val engine = engine(12)
         engine.play(FakeBook.id, SegmentRef(0, 0))
@@ -813,20 +820,127 @@ class PlaybackEngineTest {
     // ---- Device fixes ----
 
     @Test
-    fun severeAloneKeepsFiveStepsAndPacesByDefault() = runTest { // listening-test change
-        host.audioMs = 25_000
+    fun sustainedSevereStepsDownToTheLighterVoiceWithoutSaving() = runTest { // v1.7.1: the automatic safety net
         val engine = engine(12)
+        val events = mutableListOf<PlaybackEvent>()
+        backgroundScope.launch { engine.events.collect { events += it } }
         engine.play(FakeBook.id, SegmentRef(0, 0))
         runCurrent()
+        sink.hearNext()
+        runCurrent()
         thermal(ResourceGovernor.Thermal.SEVERE)
-        passTheDwell()
-        advanceTimeBy(10 * 60_000)
+        advanceTimeBy(ResourceGovernor.THERMAL_DWELL_MS - 1_000)
         governor!!.evaluate()
-        hearBurst()
-        assertEquals(6, host.synthesized.size)
-        assertTrue(host.synthesized.all { it.second.numSteps == 5 })
-        assertFalse(engine.state.value.degraded)
-        assertTrue(governor!!.pacingActive())
+        runCurrent()
+        assertEquals("a blip shorter than the dwell changes nothing", ResourceGovernor.Level.FULL, governor!!.level.value)
+        passTheDwell()
+        sink.hearNext()
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertTrue("Quality was never lowered on the way", host.synthesized.all { it.second.numSteps == 5 })
+        assertEquals(listOf<PlaybackEvent>(PlaybackEvent.AutoEco(ResourceGovernor.Cause.THERMAL)), events)
+        assertEquals(DowngradeReason.THERMAL, engine.runtimeState.value.downgradeReason)
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    /** One recovery period, then the governor's new level reaches the actor before the next sentence is heard. */
+    private fun TestScope.coolDown() {
+        advanceTimeBy(ResourceGovernor.RECOVERY_MS)
+        governor!!.evaluate()
+        runCurrent()
+    }
+
+    @Test
+    fun aWarmPhoneKeepsTheLighterVoiceUntilItIsCool() = runTest { // hysteresis: no flapping at MODERATE
+        val engine = autoEcoAtSegmentOne()
+        thermal(ResourceGovernor.Thermal.MODERATE)
+        repeat(5) {
+            coolDown()
+            sink.hearNext()
+            runCurrent()
+            assertEquals(EngineKind.ECO, engine.state.value.engine)
+        }
+        thermal(ResourceGovernor.Thermal.LIGHT)
+        coolDown()
+        sink.hearNext()
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun heatReturningSoonAfterTheWayBackStepsDownAgainAndWaitsLongerToReturn() = runTest {
+        val engine = autoEcoAtSegmentOne(segmentCount = 30)
+        val events = mutableListOf<PlaybackEvent>()
+        backgroundScope.launch { engine.events.collect { events += it } }
+        thermal(ResourceGovernor.Thermal.NONE)
+        coolDown()
+        sink.hearNext()
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+
+        thermal(ResourceGovernor.Thermal.CRITICAL) // a relapse
+        sink.hearNext()
+        runCurrent()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals(listOf<PlaybackEvent>(PlaybackEvent.AutoEco(ResourceGovernor.Cause.THERMAL)), events)
+
+        thermal(ResourceGovernor.Thermal.NONE)
+        coolDown()
+        sink.hearNext()
+        runCurrent()
+        assertEquals("the relapse doubled the cool-down", EngineKind.ECO, engine.state.value.engine)
+        coolDown()
+        sink.hearNext()
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun theWayBackWaitsWhilePausedAndHappensAtTheFirstSentenceHeardAfterResume() = runTest {
+        val engine = autoEcoAtSegmentOne()
+        engine.pause()
+        runCurrent()
+        thermal(ResourceGovernor.Thermal.NONE)
+        coolDown()
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        engine.resume()
+        runCurrent()
+        sink.hearNext()
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun theRetiredAutoEcoSwitchNoLongerTurnsTheSafetyNetOff() = runTest { // a v1.7.0 "off" in a test double
+        settings = settings.copy(autoEco = false)
+        val engine = autoEcoAtSegmentOne()
+        assertEquals(DowngradeReason.THERMAL, engine.runtimeState.value.downgradeReason)
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun aBookWithOnlyALighterVoicePlaysOnItWithoutAnErrorOrAWrite() = runTest { // a v1.7.0 Power Saver-only install
+        models = FakeBook.models.filter { it.kind == EngineKind.ECO }
+        val engine = engine(4)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        assertTrue(engine.status != PlaybackStatus.ERROR)
+        assertNull(engine.state.value.error)
+        assertEquals(EngineKind.ECO, engine.state.value.engine)
+        assertEquals(DowngradeReason.NONE, engine.runtimeState.value.downgradeReason)
+        assertTrue(savedEngines.isEmpty())
+
+        // The main voice is installed later: the next session prefers it again.
+        engine.stop()
+        runCurrent()
+        models = FakeBook.models
+        engine.play(FakeBook.id, SegmentRef(0, 1))
+        runCurrent()
+        assertEquals(EngineKind.QUALITY, engine.state.value.engine)
+        assertTrue(savedEngines.isEmpty())
     }
 
     @Test
@@ -929,7 +1043,7 @@ class PlaybackEngineTest {
 
     @Test
     fun aDegradedQualityRunReportsItsCause() = runTest {
-        settings = settings.copy(autoEco = false)
+        models = FakeBook.models.filter { it.kind == EngineKind.QUALITY } // no lighter voice to step down to
         host.audioMs = 25_000
         val engine = engine(12)
         engine.play(FakeBook.id, SegmentRef(0, 0))
@@ -1247,9 +1361,9 @@ class PlaybackEngineTest {
 
     // ---- A3.1 P1-3: the end of a session clears its degraded readout ----
 
-    /** Auto-Eco off and CRITICAL: Quality drops to 3 steps, and the lowered audio is heard. */
+    /** No lighter voice installed and CRITICAL: Quality drops to 3 steps, and the lowered audio is heard. */
     private fun TestScope.degradedQuality(segmentCount: Int = 12): PlaybackEngine {
-        settings = settings.copy(autoEco = false)
+        models = FakeBook.models.filter { it.kind == EngineKind.QUALITY }
         host.audioMs = 25_000
         val engine = engine(segmentCount)
         engine.play(FakeBook.id, SegmentRef(0, 0))

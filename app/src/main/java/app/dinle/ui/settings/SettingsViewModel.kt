@@ -9,7 +9,6 @@ import app.dinle.core.tts.EngineKind
 import app.dinle.data.AccentPalette
 import app.dinle.data.AppLanguage
 import app.dinle.data.AppTheme
-import app.dinle.data.GovernorMode
 import app.dinle.data.InstalledModel
 import app.dinle.data.ModelRepository
 import app.dinle.data.ReaderTheme
@@ -39,13 +38,19 @@ data class SettingsUiState(
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
 )
 
-/** Settings screen (Phase 5). Writes go straight to DataStore; playback reads them at the next play or restart. */
+/**
+ * Settings screen (Phase 5; v1.7.1's four groups). Writes go straight to DataStore; playback reads them at the next
+ * play or restart. There is no engine, Auto-Eco or Save-battery setter any more: the main voice is always preferred and
+ * the lighter one is an automatic safety net (SettingsRepository.withAutomaticSafetyNet).
+ */
 class SettingsViewModel(
     private val repository: SettingsRepository,
     models: ModelRepository,
     private val onVoiceChanged: () -> Unit = {},
     private val locale: AppLocaleController? = null,
     private val onCastDefaultsChanged: () -> Unit = {},
+    /** PlaybackEngine.setSpeed: an engaged book hears a new default speed from the current sentence. */
+    private val onSpeedChanged: (Float) -> Unit = {},
 ) : ViewModel() {
     // Read once per ViewModel: a language change recreates the Activity, and the screen re-reads it then.
     private val appLanguage = MutableStateFlow(locale?.current() ?: AppLanguage.SYSTEM)
@@ -67,8 +72,6 @@ class SettingsViewModel(
         if (controller.isLegacy) update { it.copy(appLanguage = language) }
         return recreate
     }
-
-    fun setEngine(kind: EngineKind) = update { it.copy(engine = kind) }
 
     fun setModel(slot: VoiceSlot, model: InstalledModel) = update {
         // A different model has its own voice numbering: start again at voice 0.
@@ -99,11 +102,16 @@ class SettingsViewModel(
     /** A4 Rhythm: the default preset; a playing book hears it from the current sentence (AppContainer → setProsody). */
     fun setProsodyPreset(preset: ProsodyPreset) = update { it.copy(prosodyPreset = preset) }
 
-    fun setAutoEco(on: Boolean) = update { it.copy(autoEco = on) }
-
-    /** Governor v2 §2.6: off (the default) keeps full quality unless the phone overheats or cannot keep up. */
-    fun setSaveBattery(on: Boolean) = update {
-        it.copy(governorMode = if (on) GovernorMode.ADAPTIVE else GovernorMode.PREFER_QUALITY)
+    /**
+     * v1.7.1: the default speed, the same value the Listening sheet's slider saves. Called once per slider release, so
+     * an engaged book restarts its sentence once, as from the sheet.
+     */
+    fun setSpeed(speed: Float) {
+        val value = speed.coerceIn(0.5f, 2.0f)
+        viewModelScope.launch {
+            repository.update { it.copy(speed = value) }
+            onSpeedChanged(value)
+        }
     }
 
     /** v1.5.0: the voice mode of every book that has not picked its own; heard from the current sentence. */

@@ -107,11 +107,12 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun adaptiveSurvivesANewDataStore() { // S2
+    fun adaptiveIsNormalizedOnWriteSinceItsSwitchIsRetired() { // S2, v1.7.1
         val file = File(tmp.root, "settings.preferences_pb")
         withRepository(file) { repo -> repo.update { it.copy(governorMode = GovernorMode.ADAPTIVE) } }
         val s = withRepository(file) { it.settings.first() }
-        assertEquals(GovernorMode.ADAPTIVE, s.governorMode)
+        assertEquals(GovernorMode.PREFER_QUALITY, s.governorMode)
+        assertEquals("PREFER_QUALITY", raw(file)[stringPreferencesKey("governor_mode")])
     }
 
     @Test
@@ -491,6 +492,87 @@ class SettingsRepositoryTest {
         withRepository(unmigrated) { repo -> repo.update { PreferencesBackup.applyPreferences(it, restore) } }
         assertEquals(true, raw(unmigrated)[flag])
         assertEquals(VoiceCastMode.MULTI_VOICE, withMigratedRepository(unmigrated) { it.settings.first() }.defaultVoiceCastMode)
+    }
+
+    // ---- v1.7.1: the retired engine choices never strand anyone ----
+
+    private val engineKey = stringPreferencesKey("engine")
+    private val autoEcoKey = booleanPreferencesKey("auto_eco")
+    private val governorKey = stringPreferencesKey("governor_mode")
+
+    /** What a v1.7.0 user who chose Power Saver, turned Auto-Eco off and saved battery left behind. */
+    private fun v170PowerSaverStore(file: File) = withStore(file) { store ->
+        store.edit {
+            it[engineKey] = "ECO"
+            it[autoEcoKey] = false
+            it[governorKey] = "ADAPTIVE"
+            it[floatPreferencesKey("speed")] = 1.2f
+        }
+    }
+
+    private fun assertAutomatic(s: Settings) {
+        assertEquals(EngineKind.QUALITY, s.engine)
+        assertTrue(s.autoEco)
+        assertEquals(GovernorMode.PREFER_QUALITY, s.governorMode)
+    }
+
+    @Test
+    fun aV170PowerSaverStoreReadsAsTheAutomaticSafetyNetAndKeepsEverythingElse() {
+        val file = File(tmp.root, "v170.preferences_pb")
+        v170PowerSaverStore(file)
+        repeat(2) { // idempotent: every read normalizes, nothing has to run once
+            val s = withMigratedRepository(file) { it.settings.first() }
+            assertAutomatic(s)
+            assertEquals(1.2f, s.speed)
+        }
+        assertEquals("a read writes nothing", "ECO", raw(file)[engineKey])
+        withMigratedRepository(file) { repo -> repo.update { it.copy(pauseScale = 1.25f) } } // any later write
+        assertEquals("QUALITY", raw(file)[engineKey])
+        assertEquals(true, raw(file)[autoEcoKey])
+        assertEquals("PREFER_QUALITY", raw(file)[governorKey])
+        assertEquals(true, raw(file)[flag]) // the Sona migration flag is untouched by this
+    }
+
+    @Test
+    fun unknownStoredEngineValuesStillRead() {
+        val file = File(tmp.root, "odd.preferences_pb")
+        withStore(file) { store -> store.edit { it[engineKey] = "TURBO"; it[governorKey] = "" } }
+        assertAutomatic(withRepository(file) { it.settings.first() })
+    }
+
+    @Test
+    fun aRestoredOlderBackupWithPowerSaverDoesNotStrandTheUser() {
+        val file = File(tmp.root, "restore-eco.preferences_pb")
+        val old = BackupPreferences(engine = "ECO", autoEco = false, saveBatteryByLoweringQuality = true, speechRate = 1.3)
+        withMigratedRepository(file) { repo -> repo.update { PreferencesBackup.applyPreferences(it, old) } }
+        val s = withMigratedRepository(file) { it.settings.first() }
+        assertAutomatic(s)
+        assertEquals(1.3f, s.speed) // the rest of the backup still applies
+        assertEquals("QUALITY", raw(file)[engineKey])
+        // And an export afterwards carries the normalized values, so the next restore is clean too.
+        val exported = PreferencesBackup.toBackup(s)
+        assertEquals("QUALITY", exported.engine)
+        assertEquals(true, exported.autoEco)
+        assertEquals(false, exported.saveBatteryByLoweringQuality)
+    }
+
+    @Test
+    fun restoredBackupsWithEveryOldEngineAndPolicyNameRestoreCleanly() {
+        for ((engine, saveBattery) in listOf("ECO" to true, "QUALITY" to false, "ECO" to false, "QUALITY" to true, null to null)) {
+            val file = File(tmp.root, "restore-$engine-$saveBattery.preferences_pb")
+            val p = BackupPreferences(engine = engine, saveBatteryByLoweringQuality = saveBattery)
+            withMigratedRepository(file) { repo -> repo.update { PreferencesBackup.applyPreferences(it, p) } }
+            assertAutomatic(withMigratedRepository(file) { it.settings.first() })
+        }
+    }
+
+    @Test
+    fun theSafetyNetNormalizationIsIdempotent() {
+        val legacy = Settings(engine = EngineKind.ECO, autoEco = false, governorMode = GovernorMode.ADAPTIVE, speed = 1.4f)
+        val once = legacy.withAutomaticSafetyNet()
+        assertEquals(once, once.withAutomaticSafetyNet())
+        assertAutomatic(once)
+        assertEquals(1.4f, once.speed)
     }
 
     @Test

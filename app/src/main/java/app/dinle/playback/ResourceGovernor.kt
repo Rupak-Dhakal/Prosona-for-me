@@ -15,14 +15,17 @@ import java.util.Locale
  * Two independent outputs:
  * - **Pacing** ([pacingActive]): when the phone is merely warm, the producer duty-cycles instead of bursting. It is
  *   inaudible and never lowers quality.
- * - **[Level]**: lowers QUALITY's flow steps (5 → 4 → 3) and finally requests Auto-Eco, by default only when the
- *   buffer is really running dry ([RunwayMonitor]); a CRITICAL status held for [THERMAL_DWELL_MS] requests Auto-Eco.
- *   In [GovernorMode.ADAPTIVE] the user also trades quality for battery and warmth. No level ever changes the engine
- *   profile, so nothing reloads.
+ * - **[Level]**: lowers QUALITY's flow steps (5 → 4 → 3) and finally requests Auto-Eco when the buffer is really
+ *   running dry ([RunwayMonitor]). v1.7.1, the automatic safety net: SEVERE held for [THERMAL_DWELL_MS], or CRITICAL
+ *   at once, requests Auto-Eco (the lighter voice) for [Cause.THERMAL]. [GovernorMode.ADAPTIVE] is no longer offered
+ *   in Settings (SettingsRepository reads every stored value as PREFER_QUALITY) and is kept only for its tests. No
+ *   level ever changes the engine profile, so nothing reloads.
  *
  * Worse levels apply at once; better ones one at a time, each after [recoveryMs] (doubled on a relapse), and for a
- * runway episode only once the buffer has refilled. The producer calls [evaluate] between segments and on its idle
- * poll, so time-based transitions advance without new segments. The governor never picks an engine.
+ * runway episode only once the buffer has refilled. A heat episode has hysteresis: it starts at SEVERE but holds until
+ * the phone is at most [RECOVERY_THERMAL], and then returns to FULL in one step (heat never lowered the steps). The
+ * producer calls [evaluate] between segments and on its idle poll, so time-based transitions advance without new
+ * segments. The governor never picks an engine.
  */
 class ResourceGovernor(
     private val clock: () -> Long,
@@ -243,7 +246,10 @@ class ResourceGovernor(
             else -> {
                 val since = lowerSince ?: now.also { lowerSince = it }
                 if (now - since >= recoveryMs && (!runwayEpisode || refilled)) {
-                    val next = Level.entries[current.ordinal - 1]
+                    // v1.7.1: heat only ever asked for the lighter voice, never fewer steps, so a cooled heat episode
+                    // goes straight back to FULL instead of replaying Quality at 3 and then 4 steps.
+                    val heatOver = cause == Cause.THERMAL && mode == GovernorMode.PREFER_QUALITY && target == Level.FULL
+                    val next = if (heatOver) Level.FULL else Level.entries[current.ordinal - 1]
                     // A further step needs its own recovery period.
                     lowerSince = if (target < next) now else null
                     if (next == Level.FULL) {
@@ -266,9 +272,20 @@ class ResourceGovernor(
     }
 
     private fun thermalLevel(): Level = when (mode) {
-        // Listening tests: even 4 steps is audibly worse (hiss, grain, clipped abbreviations). By default heat alone
-        // never lowers the steps; SEVERE only paces, and the runway rule still acts if throttling makes R > 1.
-        GovernorMode.PREFER_QUALITY -> if (sustained(Thermal.CRITICAL)) Level.ECO else Level.FULL
+        // Listening tests: even 4 steps is audibly worse (hiss, grain, clipped abbreviations), so heat never lowers the
+        // steps: it asks for the lighter voice instead. LIGHT and MODERATE only pace; the runway rule still acts if
+        // throttling makes R > 1.
+        GovernorMode.PREFER_QUALITY -> {
+            val thermal = effectiveThermal()
+            when {
+                // The platform is already shedding load: a dwell would only add heat.
+                thermal >= Thermal.CRITICAL -> Level.ECO
+                sustained(Thermal.SEVERE) -> Level.ECO
+                // Hysteresis: once heat moved playback to the lighter voice, a merely warm phone keeps it.
+                heatHold() && thermal > RECOVERY_THERMAL -> Level.ECO
+                else -> Level.FULL
+            }
+        }
         GovernorMode.ADAPTIVE -> when {
             sustained(Thermal.SEVERE) -> Level.ECO
             sustained(Thermal.MODERATE) -> Level.REDUCED
@@ -304,6 +321,9 @@ class ResourceGovernor(
         return if (runwayLevel > Level.FULL && runwayLevel >= other) runwayLevel to Cause.RUNWAY else other to otherCause
     }
 
+    /** A heat episode holds the lighter voice; a runway or power episode at ECO is not heat and does not hold. */
+    private fun heatHold(): Boolean = _level.value == Level.ECO && cause == Cause.THERMAL
+
     /** Still at risk after [ESCALATE_SAMPLES] samples made at [steps]: the current notch did not help. */
     private fun escalates(steps: Int): Boolean = runway.steps() == steps && runway.samples() >= ESCALATE_SAMPLES
 
@@ -329,6 +349,9 @@ class ResourceGovernor(
 
         /** Filters status and forecast blips; skin temperature moves over minutes. */
         const val THERMAL_DWELL_MS: Long = 30_000
+
+        /** v1.7.1: a heat episode ends only once the phone is at most this warm (it starts at SEVERE). */
+        val RECOVERY_THERMAL: Thermal = Thermal.LIGHT
         const val RECOVERY_MS: Long = 120_000
         const val MAX_RECOVERY_MS: Long = 960_000
 

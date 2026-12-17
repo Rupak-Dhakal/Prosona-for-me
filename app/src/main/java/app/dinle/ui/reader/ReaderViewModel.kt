@@ -108,14 +108,6 @@ data class ListenState(
     val engaged: Boolean get() = active || status == PlaybackStatus.PAUSED
 }
 
-/**
- * Whether the user's engine pick [kind] reaches the engine, given the engine [playing] and the [saved] choice. Only a
- * pick that changes neither is dropped: during Auto-Eco the engine plays ECO while QUALITY is still saved, and picking
- * ECO then must reach the engine, which saves it and ends Auto-Eco (A3.1).
- */
-fun forwardsEngineChoice(kind: EngineKind, playing: EngineKind?, saved: EngineKind): Boolean =
-    saved != kind || (playing ?: saved) != kind
-
 class ReaderViewModel(
     private val bookId: BookId,
     private val books: BookRepository,
@@ -628,14 +620,6 @@ class ReaderViewModel(
 
     fun skip(delta: Int) {
         if (listen.value.engaged) controller.skip(delta)
-    }
-
-    /**
-     * The Listening sheet's Standard | Power Saver choice (D5) and Auto-Eco's "Use Standard"; a no-op for the engine
-     * used and saved. During Auto-Eco both picks reach the engine: Power Saver saves it, Standard ends the episode.
-     */
-    fun useEngine(kind: EngineKind) {
-        if (forwardsEngineChoice(kind, listen.value.engine, settings.value.engine)) controller.switchEngine(kind)
     }
 
     /** A4 Rhythm: saved in Settings; AppContainer hands it to playback, which restarts the sentence with it. */

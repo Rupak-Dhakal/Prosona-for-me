@@ -42,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -102,7 +101,6 @@ import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.model.ChapterText
 import app.dinle.core.model.TextSegment
-import app.dinle.core.tts.EngineKind
 import app.dinle.data.PageFlipMode
 import app.dinle.data.db.BookmarkKind
 import app.dinle.fonts.resolveReaderFont
@@ -227,15 +225,14 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
     val resources = LocalResources.current
     LaunchedEffect(vm) {
         vm.events.collect { event ->
+            // v1.7.1: a calm line with no action; the safety net returns to the main voice on its own.
             if (event is PlaybackEvent.AutoEco) {
-                val result = snackbar.showSnackbar(
+                snackbar.showSnackbar(
                     message = resources.getString(
                         if (event.cause == ResourceGovernor.Cause.RUNWAY) R.string.autoeco_runway else R.string.autoeco_hot,
                     ),
-                    actionLabel = resources.getString(R.string.autoeco_use_quality),
                     duration = SnackbarDuration.Long,
                 )
-                if (result == SnackbarResult.ActionPerformed) vm.useEngine(EngineKind.QUALITY)
             }
         }
     }
@@ -243,7 +240,7 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
     val probe = remember { ViewportProbe() }
     val book = state.book
     val chapter = state.chapter
-    // What is heard (the dock pill); the Listening sheet shows the preference, settings.engine, and this beside it.
+    // What is heard (the dock pill); before the first Play, the main voice the app always prefers.
     val engine = listen.engine ?: settings.engine
     // v1.4 §4.1: the chosen font; an id that no longer resolves (deleted custom font) reads as Literata.
     val fontRepository = container.customFontRepository
@@ -375,7 +372,6 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
             val cast = castVm?.state?.collectAsStateWithLifecycle()?.value
             ListeningSheet(
                 listen,
-                preferredEngine = settings.engine,
                 runtime = runtime,
                 prosodyPreset = settings.prosodyPreset,
                 speed = settings.speed,
