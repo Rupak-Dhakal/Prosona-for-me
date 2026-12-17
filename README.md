@@ -68,7 +68,7 @@ required.
 ## Install and get started
 
 1. **Install the Android app.** Open the [latest release](https://github.com/order-afk/Prosona/releases/latest) and
-   download `prosona-*-release.apk` (~38 MB; requires Android 8.0 or later on 64-bit ARM). Tap the downloaded APK to
+   download `prosona-*-release.apk` (~42 MB; requires Android 8.0 or later on 64-bit ARM). Tap the downloaded APK to
    install.
    *Because Prosona is distributed directly on GitHub rather than Google Play, Android will show its standard "Install
    unknown apps" prompt once during setup. A `.sha256` checksum is published alongside every release for verification.*
@@ -87,9 +87,9 @@ required.
    voice packages → Open download page** to visit the
    [sherpa-onnx voice models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) page in your browser,
    download a package, then tap **Add voice** back in Prosona:
-   - **Quality:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (10 natural voices, English and Turkish)
-   - **Eco:** a lighter Piper voice such as `vits-piper-tr_TR-fettah-medium.tar.bz2` (Turkish) or a `vits-piper-en_*`
-     voice (English)
+   - **Standard:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (10 natural voices, English and Turkish)
+   - **Power Saver:** a lighter Piper voice such as `vits-piper-tr_TR-fettah-medium.tar.bz2` (Turkish) or a
+     `vits-piper-en_*` voice (English)
 
    *This is the only step that uses the internet, and it happens in your browser—never inside Prosona.*
 
@@ -129,22 +129,26 @@ walking or commuting, or use synced read-along to deepen focus and language comp
 - **Long-press any sentence** and choose *Listen from here* to start there. Scroll ahead freely and tap *Return to
   audio* whenever you want to snap back.
 - **Flexible pacing (0.8×–1.5×).** Slow down narration when reading in a second language, or speed up familiar prose.
+- **Natural rhythm.** Choose **Calm**, **Natural**, or **Brisk**; pauses adapt to headings, paragraphs, questions,
+  ellipses, and dialogue.
 - **English and Turkish care.** Handles abbreviations, Turkish numbers, and contextual Roman numerals cleanly, plus
   a custom pronunciation dictionary (global or per-book) with built-in starter packs.
 - **Hands-free controls.** Full Bluetooth, lock-screen, and notification playback controls (skip by sentence) and a
   sleep timer (5–60 minutes with gentle fade-out, or end of chapter).
 
-### Optional multi-voice cast
+### Sona and Persona: one narrator or a full cast
 
 > *"To be, or not to be, that is the question."*\
 > — William Shakespeare, *Hamlet* (Act III, Scene I)
 
-Open a play or novel and Prosona can assign each character a distinct voice while the narrator reads the rest—entirely
-offline. It detects speakers from play cues or dialogue attribution and matches them across ten voices by gender and
-age. You remain in control: lock any voice, merge aliases, or skip spoken character names in plays.
+**Sona**, the default, lets one narrator read the whole book. Switch a play or novel to **Persona** and Prosona gives
+each character a distinct voice while the narrator reads the rest—entirely offline. It detects speakers from play cues
+or dialogue attribution and matches them across ten voices by gender and age. You remain in control: lock any voice,
+merge aliases, or skip spoken character names in plays.
 
-- **Quality or Eco.** Quality (Supertonic 3) delivers ten natural EN/TR voices and powers multi-voice casts. Eco
-  (Piper) runs lighter for longer battery life in a single voice.
+- **Standard or Power Saver.** Standard (Supertonic 3) delivers ten natural EN/TR voices and powers Persona casts.
+  Power Saver (Piper) runs lighter for longer battery life in a single voice; your Persona cast returns automatically
+  in Standard.
 - **Zero reloading between speakers.** Switching characters changes only the speaker ID on the loaded model, so
   dialogue flows from line to line without stalls.
 
@@ -235,14 +239,15 @@ The codebase is split into two modules:
 - **`:app`** contains the Android layer: Jetpack Compose & Material 3, Room (`v5`), DataStore, `sherpa-onnx` behind a
   single `EngineManager`, and an `AudioTrack` driven by the actor-based `PlaybackEngine` and exposed via Media3.
 
-| Verified for v1.5.4 | |
+| Verified for v1.7.0 | |
 |---|---|
-| Version | 1.5.4 (`versionCode = 11`) · application id `app.prosona` |
+| Version | 1.7.0 (`versionCode = 16`) · application id `app.prosona` |
 | Android | `minSdk 26` (Android 8.0) · `targetSdk 36` · `compileSdk 37.1` |
-| ABI · APK size | `arm64-v8a` · ~38 MB (release, R8 enabled) |
+| ABI · APK size | `arm64-v8a` · ~42 MB (release, R8 enabled) |
 | Database | Room schema version 5 |
-| Text pipeline | `TEXT_PIPELINE_VERSION = 1` |
-| Unit tests | 1,298 passing: 453 in `:core`, 845 in `:app` |
+| Text pipeline | `TEXT_PIPELINE_VERSION = 2` |
+| Unit tests (JVM) | 1,614 passing: 618 in `:core`, 996 in `:app` |
+| Instrumented tests | 24 `@Test`s, run on an emulator in CI: `MigrationTest` (8), `PdfBoxDocumentReaderTest` (8), `DaoTest` (6), `BackupRollbackTest` (2) |
 | Android Lint | 0 errors |
 | Packaging | 16 KB page-aligned (`zipalign -c -P 16 4`), `dependenciesInfo` disabled |
 | Speech runtime | `sherpa-onnx 2.0.3` and `piper-phonemize 1.6.1`, vendored AARs |
@@ -251,14 +256,14 @@ The codebase is split into two modules:
 Design notes live in [`docs/PLAN.md`](docs/PLAN.md), and per-release specifications live in [`docs/specs/`](docs/specs/).
 
 <details>
-<summary><b>Quality and Eco, side by side</b></summary>
+<summary><b>Standard and Power Saver, side by side</b></summary>
 
-| | **Quality** | **Eco** |
+| | **Standard** | **Power Saver** |
 |---|---|---|
 | Model | Supertonic 3 (int8, sherpa-onnx package) | Piper (VITS) |
 | Sample rate | 44.1 kHz | 22.05 kHz |
 | Voices | 10, in one model that speaks English and Turkish | One model per language, e.g. `tr_TR-fettah-medium` |
-| Multi-voice cast | Yes | No (single voice) |
+| Persona cast | Yes | No (single voice) |
 | Threads | 2, fixed while the engine is loaded | 1, at background priority |
 | Speed on reference phone | RTF 0.37–0.49 (2.0–2.7× faster than real time) | Lighter; no device figure published |
 | Read-ahead buffer | 20–60 s | 8–20 s |
@@ -276,10 +281,11 @@ time on a dedicated thread; changing speakers or flow steps never reloads the mo
 The read-ahead buffer acts as the thermal budget. `ResourceGovernor` watches runway rather than a fixed timer: when
 the phone warms up, it inserts silent cooldown pauses between syntheses while at least 30 s is buffered, which is
 inaudible. It lowers flow steps (5 → 4 → 3) only if the buffer is genuinely draining, without reloading the
-model. Under sustained critical thermal load (30 s), or when Quality still cannot keep up at three steps, Prosona can
-switch to an installed Eco voice at the next sentence (*Switch to Eco when hot*); it never switches back on its own. A
-separate opt-in toggle (*Save battery by lowering quality*) also lowers quality in battery saver, below 20 % battery, or
-when the phone is warm.
+model. Under sustained critical thermal load (30 s), or when Standard still cannot keep up at three steps, Prosona can
+switch to an installed Power Saver voice at the next sentence (*Switch to Power Saver when hot*). It does not switch
+back mid-listen, and it never overwrites your choice: Standard (and any Persona cast) is tried again the next time you
+play. A separate opt-in toggle (*Save battery by lowering quality*) also lowers quality in battery saver, below 20 %
+battery, or when the phone is warm.
 
 </details>
 
@@ -310,7 +316,7 @@ libraries are prebuilt in `app/libs/`. Configure the SDK via `ANDROID_HOME` or `
 (`sdk.dir=/path/to/android-sdk`). Versions are pinned in `gradle/libs.versions.toml`.
 
 ```bash
-# Unit tests: 1,298 total (453 :core, 845 :app)
+# Unit tests: 1,614 total (618 :core, 996 :app)
 ./gradlew :core:test :app:testDebugUnitTest
 
 # Lint
@@ -320,9 +326,22 @@ libraries are prebuilt in `app/libs/`. Configure the SDK via `ANDROID_HOME` or `
 ./gradlew :app:clean :app:assembleRelease -Pksp.incremental=false
 ```
 
-Instrumented tests (Room migrations, DAOs, restore rollback) need an emulator or a phone:
-`./gradlew :app:connectedDebugAndroidTest`. Keystores (`*.jks`, `*.keystore`) and `local.properties` are git-ignored;
+Instrumented tests (24: Room migrations, DAOs, restore rollback, PDF reading) need an emulator or a phone:
+`./gradlew :app:connectedDebugAndroidTest`. The debug APK packages `x86_64` native libraries next to `arm64-v8a`, so
+it also installs on an x86_64 emulator. Keystores (`*.jks`, `*.keystore`) and `local.properties` are git-ignored;
 never commit them.
+
+GitHub Actions runs four workflows, none with more than read access unless publishing a release:
+
+- **Prosona CI** (pull requests, and pushes to `main` and working branches): `scripts/qa-gate.sh`, which checks the
+  offline-only manifest, the pure-JVM `:core` and the Room v5 lock, then runs both unit-test suites and Android Lint.
+- **Prosona Android Integration** (pull requests and pushes to `main` that touch data, backup, import, `:core`,
+  schemas or the build; weekly; or by hand): the instrumented suite on an x86_64 emulator, API 36 by default and
+  API 26 + 36 on the weekly run.
+- **Prosona Release** (`v*` tags or by hand): the QA gate, then an R8 release build that is signed, verified and
+  published with its `.sha256`.
+- **F-Droid source build** (by hand): rebuilds the native libraries from source in place of the vendored AARs, then
+  tests, lints and verifies the release APK.
 
 The README's images are made from code. The SVGs in [`docs/assets/`](docs/assets/) are written by
 [`scripts/readme_svgs/build.py`](scripts/readme_svgs/build.py) (`python3 scripts/readme_svgs/build.py`; edit the copy in
