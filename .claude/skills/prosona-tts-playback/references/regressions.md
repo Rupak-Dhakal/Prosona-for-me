@@ -1,0 +1,63 @@
+# TTS & playback regression catalog (v1.7.0 cycle)
+
+Each entry: **symptom** → the guard in code → the test that holds it. Before you finish, check the diff against every
+row. A row that your diff touches must still pass its test, and that test must still assert the same thing.
+
+## A3: planner wired into playback (`0851695`)
+
+| Symptom if broken | Guard | Test |
+|---|---|---|
+| Voice ~5 % fast at every preset | `SupertonicGeneration.config` passes `params.speed` unscaled (no `NATURAL_SPEED`) | `SupertonicGenerationTest.theCalibratedTempoIsForwardedUnscaled` |
+| Pauses ×pauseScale² | `pauseScale` applied only in `ProsodyPlanner`; the sink only calls `GapPolicy.framesFor` | `ProsodyPlaybackTest.thePauseScaleIsAppliedOnceInThePlanAndNowhereElse` |
+| Faster speed shortens pauses twice | Pause divided by user speed once, in the planner | `ProsodyPlaybackTest.aFasterUserSpeedShortensThePauseOnceAndSpeedsTheVoiceOnce` |
+| Governor sees fake buffer, Auto-Eco fires early or late | `Sample.addedMs = audioMs + chunk.gapMs` | `ProsodyPlaybackTest.theGovernorCountsEachSegmentsPlannedPauseAsBufferItAdded` |
+| Highlight jumps ahead during a pause | `SinkTimeline` boundary at PCM start; silence after PCM | `SinkTimelineTest.theHighlightStaysOnSentenceOneThroughItsWholeTrailingPause` |
+| Allocation spike on a long heading pause | Silence from the `PcmFeeder` zero buffer in pieces of at most `DEFAULT_ZERO_FRAMES` | `SinkTimelineTest.aLongHeadingPauseIsFedInZeroBufferPiecesWithNoLargeWrite` |
+| Stale tempo after a Rhythm change | `PcmKey.params` holds calibrated `ttsSpeed` | `PlaybackEngineTest.aPresetChangeRestartsTheCurrentSentenceAtTheNewTempoWithoutAReload` |
+| Multi-voice spans at a different pace from narration | Spans use `params` that already hold `plan.ttsSpeed` | `MultiVoicePlaybackTest.everySpanIsReadAtTheSameSpeedAsTheSingleVoiceSentencesAroundIt` |
+| Speaker pause lost, or trailing pause doubled | Inner pauses in `SpeechSpanSynthesizer`; trailing pause once from the chunk | `MultiVoicePlaybackTest.speakerSpansGetThePlannedTempoAndKeepTheirInnerPauseWhileTheSentenceGetsItsTrailingPauseOnce` |
+| Page turns drift late after long pauses | `recordSentence` subtracts `trailingPauseMs` | `SplitSentenceTurnSchedulerTest.aSectionPauseDoesNotSlowTheCalibratedRate` |
+
+## A3.1: QA blockers (`325d285`)
+
+| ID | Symptom if broken | Guard | Test |
+|---|---|---|---|
+| P0-1 | User taps Power Saver during Auto-Eco: nothing saved, reverts on Stop | `onSwitchEngine`: the `save` guard in **both** the not-engaged branch and the `target == previous` branch (ends Auto-Eco, `publishRuntime()`, `saveEngineChoice`) | `PlaybackEngineTest.choosingEcoDuringAThermalAutoEcoSavesItAndEndsTheDowngrade`, `PlaybackEngineTest.choosingEcoDuringARunwayAutoEcoSavesItAndEndsTheDowngrade` |
+| P0-1 | The same pick never reaches the engine | `forwardsEngineChoice(kind, playing, saved)` = `saved != kind \|\| (playing ?: saved) != kind`, called from `ReaderViewModel.useEngine` | `EngineChoiceTest` |
+| P1-1 | Crash on a stale or empty block list | `SegmentContext.of` uses `chapter.blocks.getOrNull(segment.blockIndex)` | `ProsodyPlannerTest.outOfRangeBlockIndexIsNotAHeading`, `ProsodyPlannerTest.emptyBlockListIsNotAHeading` |
+| P1-2 | Calibration polluted by restarts or prosody changes | `SentenceClock` resets on a speed, preset or pause-scale change and on `PLAYING/PAUSED → BUFFERING/PREPARING`; `CompletedSentence` carries its own prosody | `SplitSentenceTurnSchedulerTest.aPresetChangeMidSentenceResetsTheClockAndIsNotClean`, `SplitSentenceTurnSchedulerTest.pauseThenBufferingRestartsTheSentence` |
+| P1-3 | "Lowered" chip stuck after Stop, end or error | `onStop()`, `finish()`, `fail()` publish `degraded = false`, then `publishRuntime()` | `PlaybackEngineTest.stopClearsTheDegradedReadout`, `PlaybackEngineTest.theEndOfTheBookClearsTheDegradedReadout`, `PlaybackEngineTest.aFailureClearsTheDegradedReadout` |
+| P2-1 | New-session Auto-Eco names the last session's RUNWAY | `sessionEngine()` calls `startAutoEco(ResourceGovernor.Cause.THERMAL)` (`blocksQuality()` is heat alone), never `governor.cause()` | `PlaybackEngineTest.heatAfterARunwaySessionStartsAutoEcoWithTheThermalCause` |
+| P2-2 | `1990–1995—` or mixed dashes misread as asides | `LanguageProsodyRules.closesAside` counts only the trailing dash's kind and skips digit-flanked en dashes | `ProsodyPlannerTest.numberRangeEnDashDoesNotOpenAnAside`, `ProsodyPlannerTest.onlyADashOfTheTrailingKindPairsWithIt` |
+| P2-3 | Pause slider restarts the sentence on every drag step | Local draft, commit once in `onValueChangeFinished` (see prosona-compose-ui-l10n) | Manual / NEEDS-DEVICE |
+
+## A4: two-axis UI cleanups (`b61cc1c`)
+
+| Symptom if broken | Guard | Test |
+|---|---|---|
+| An armed Auto-Eco fires after the user's own Power Saver pick and claims it | `endAutoEcoByUser()` also sets `autoEcoPending = false` | `PlaybackEngineTest.choosingEcoWhileAutoEcoIsArmedDisarmsIt` |
+| Stop after Auto-Eco writes ECO into Settings | `endAutoEcoSession()` calls `onSwitchEngine(settings().engine, save = false)` | `PlaybackEngineTest.stopAfterAutoEcoReturnsToTheSavedEngineWithoutWritingIt` |
+| Persona lost after a Power Saver round trip | Narration resolved per run from `CastVoicing`, never persisted | `PowerSaverCastRoundTripTest.powerSaverIsOneVoiceAndStandardRestoresTheCast` |
+
+## Polish Package 1 (`fc45566`)
+
+| Symptom if broken | Guard | Test |
+|---|---|---|
+| Dead air between paragraphs | Section/paragraph bases: CALM 700/580, NATURAL 580/470, BRISK 460/360; floors 340/260 (`ProsodyProfile`) | `ProsodyPlannerTest.defaultPausesMatchTheSpecTableWithinJitter` |
+| Turkish `â î û` misread by Supertonic | `SupertonicGeneration.sanitizeForSupertonic`, TR only, before JNI | `SupertonicGenerationTest.uppercaseCircumflexesFoldAndCapitalIKeepsItsDot`, `SupertonicGenerationTest.decomposedCircumflexesFoldTheSameWayAndAStrayMarkIsDropped` |
+| Split-page turn timed at the old tempo after a Rhythm change | `ReaderPager` split-turn `LaunchedEffect`s keyed on `prosodyPreset` | Manual / NEEDS-DEVICE |
+
+## Anti-patterns seen in review
+
+- Calling `GapPolicy.gapMs(endsBlock, isHeading, pauseScale)` for a trailing pause. It is the pre-v1.7 table and is
+  now only the multi-voice inner pause.
+- Reading `run.params.speed` as the engine tempo. It is user speed; the plan's `ttsSpeed` is the tempo.
+- Deriving narration or engine UI from `PlaybackState.engine` alone. Runtime truth is `runtimeState`; preference
+  truth is Settings.
+- Persisting anything from `onGovernor`, `startAutoEco`, `endAutoEcoSession` or `sessionEngine`.
+
+## Doc drift noted (do not "fix" code to match)
+
+- `SplitSentenceTurnScheduler.recordSentence` KDoc says "up to 1,050 ms at a section break". That was the old CALM
+  section base; the current base is 700 ms (the planner ceiling is still 2,200 ms).
+- Spec §3 item 6 cites `PlaybackEngine.kt:326-333` and `SynthesisPipeline.kt:187`. Those line numbers predate A3.
