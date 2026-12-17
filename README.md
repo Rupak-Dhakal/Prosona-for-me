@@ -331,13 +331,16 @@ Instrumented tests (24: Room migrations, DAOs, restore rollback, PDF reading) ne
 it also installs on an x86_64 emulator. Keystores (`*.jks`, `*.keystore`) and `local.properties` are git-ignored;
 never commit them.
 
-GitHub Actions runs four workflows, none with more than read access unless publishing a release:
+GitHub Actions runs five workflows; only publishing a release or the dependency graph gets write access:
 
 - **Prosona CI** (pull requests, and pushes to `main` and working branches): `scripts/qa-gate.sh`, which checks the
   offline-only manifest, the pure-JVM `:core` and the Room v5 lock, then runs both unit-test suites and Android Lint.
 - **Prosona Android Integration** (pull requests and pushes to `main` that touch data, backup, import, `:core`,
   schemas or the build; weekly; or by hand): the instrumented suite on an x86_64 emulator, API 36 by default and
   API 26 + 36 on the weekly run.
+- **Prosona Supply Chain Audit** (pull requests and pushes to `main` that touch `app/libs/`, `licenses.md` or the
+  build; weekly; or by hand): blocks on a vendored AAR whose SHA-256 differs from `licenses.md` or an untrusted
+  Gradle Wrapper, submits the dependency graph for PR dependency review, and reports OSV advisories without failing.
 - **Prosona Release** (`v*` tags or by hand): the QA gate, then an R8 release build that is signed, verified and
   published with its `.sha256`.
 - **F-Droid source build** (by hand): rebuilds the native libraries from source in place of the vendored AARs, then

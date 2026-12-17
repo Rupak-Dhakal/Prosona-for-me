@@ -1,0 +1,239 @@
+name: Prosona Supply Chain Audit
+
+# Provenance of what the build pulls in: the vendored native AARs against licenses.md, the Gradle Wrapper JAR, the
+# GitHub dependency graph (for Dependabot alerts and PR dependency review), and an OSV scan of every resolved Maven
+# coordinate. Provenance checks hard-fail; the OSV scan is report-first so pre-existing transitive advisories do not
+# turn unrelated pull requests red.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/libs/**'
+      - 'app/src/main/assets/licenses.md'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'app/build.gradle.kts'
+      - 'core/build.gradle.kts'
+      - 'scripts/verify-vendored-aars.*'
+      - '.github/workflows/supply-chain-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/libs/**'
+      - 'app/src/main/assets/licenses.md'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'app/build.gradle.kts'
+      - 'core/build.gradle.kts'
+      - 'scripts/verify-vendored-aars.*'
+      - '.github/workflows/supply-chain-audit.yml'
+  schedule:
+    # Mondays 05:00 UTC: new advisories land against unchanged dependencies, so scan weekly even without a push.
+    # Kept off Sunday's Android Integration run.
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supply-chain-audit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  vendored-and-wrapper:
+    name: Vendored AARs + Gradle Wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Fails on any gradle-wrapper.jar whose checksum is not a published Gradle release.
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - name: Verify app/libs/ against licenses.md (SHA-256, 1:1)
+        run: ./scripts/verify-vendored-aars.py
+
+  dependency-submission:
+    name: Dependency graph submission
+    # A fork's pull_request token cannot get contents: write, so the submission would fail; forks skip it and their
+    # dependency review falls back to the graph GitHub already has.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/dependency-submission@v4
+        with:
+          additional-arguments: --no-daemon
+          # A GitHub API hiccup during submission becomes a warning, not a red check on unrelated work.
+          dependency-graph-continue-on-failure: true
+
+  dependency-review:
+    name: Dependency review
+    # Runs after the submission so the PR's snapshot is usually there already; the retry covers the rest. Also runs
+    # when the submission was skipped for a fork.
+    needs: dependency-submission
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Results go to the job summary only, so this job needs no pull-requests: write.
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          # Only licenses that cannot be combined with GPL-3.0-or-later; an allow-list would trip over AndroidX and
+          # Google Maven artifacts whose license metadata GitHub does not resolve.
+          deny-licenses: GPL-2.0-only, AGPL-3.0-only
+          retry-on-snapshot-warnings: true
+          retry-on-snapshot-warnings-timeout: 300
+          comment-summary-in-pr: never
+
+  osv-scan:
+    name: OSV-Scanner (report-first)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OSV_SCANNER_VERSION: '2.8.0'
+      # osv-scanner_linux_amd64 from the release's osv-scanner_SHA256SUMS.
+      OSV_SCANNER_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install osv-scanner (pinned, SHA-256 verified)
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          "$RUNNER_TEMP/osv-scanner" --version
+
+      # osv-scanner reads Gradle coordinates from gradle.lockfile, not from libs.versions.toml. The repository keeps
+      # no lockfiles, so an init script outside the tree turns locking on for this run only and --write-locks
+      # records every resolved configuration (app, core, KSP, lint tooling). Nothing here is committed.
+      - name: Generate ephemeral Gradle lockfiles
+        run: |
+          mkdir -p "$RUNNER_TEMP/osv-report"
+          cat > "$RUNNER_TEMP/osv-lock.init.gradle" <<'EOF'
+          allprojects {
+              dependencyLocking {
+                  lockAllConfigurations()
+              }
+          }
+          EOF
+          ./gradlew --no-daemon -I "$RUNNER_TEMP/osv-lock.init.gradle" \
+            :core:dependencies :app:dependencies --write-locks > "$RUNNER_TEMP/osv-report/write-locks.log"
+          find . -name gradle.lockfile -not -path './.gradle/*' -exec wc -l {} +
+
+      - name: Scan lockfiles with osv-scanner
+        id: scan
+        run: |
+          mapfile -t lockfiles < <(find . -name gradle.lockfile -not -path './.gradle/*' | sort)
+          if [ "${#lockfiles[@]}" -eq 0 ]; then
+            echo "::error::no gradle.lockfile was generated; the lockfile step no longer resolves anything"
+            exit 1
+          fi
+          args=()
+          for f in "${lockfiles[@]}"; do args+=(-L "$f"); done
+          status=0
+          "$RUNNER_TEMP/osv-scanner" scan source "${args[@]}" \
+            --format json --output-file "$RUNNER_TEMP/osv-report/osv-results.json" || status=$?
+          # 0: no advisories, 1: advisories found (reported, not failed). Anything else is a scanner error, which
+          # must stay visible: a silently broken scanner would read as a clean bill of health.
+          case "$status" in
+            0|1) echo "exit=$status" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::osv-scanner failed with exit code $status"; exit "$status" ;;
+          esac
+
+      - name: Summarize advisories
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+
+          report = pathlib.Path(os.environ["RUNNER_TEMP"], "osv-report", "osv-results.json")
+          data = json.loads(report.read_text(encoding="utf-8"))
+
+          # Lockfile lines are group:artifact:version=conf1,conf2; they tell which findings ship in the APK.
+          configs = {}
+          for lock in pathlib.Path(".").glob("*/gradle.lockfile"):
+              for line in lock.read_text(encoding="utf-8").splitlines():
+                  if "=" in line and not line.startswith("#"):
+                      coord, _, confs = line.partition("=")
+                      configs.setdefault(coord, set()).update(c for c in confs.split(",") if c)
+
+          def bucket(score):
+              try:
+                  value = float(score)
+              except (TypeError, ValueError):
+                  return "Unknown"
+              return "Critical" if value >= 9 else "High" if value >= 7 else "Medium" if value >= 4 else "Low"
+
+          order = ["Critical", "High", "Medium", "Low", "Unknown"]
+          rows, packages = [], 0
+          for result in data.get("results", []):
+              for pkg in result.get("packages", []):
+                  packages += 1
+                  name, version = pkg["package"]["name"], pkg["package"]["version"]
+                  confs = configs.get(f"{name}:{version}", set())
+                  ships = "releaseRuntimeClasspath" in confs or "runtimeClasspath" in confs
+                  scope = "APK (release runtime)" if ships else "build/test only"
+                  for group in pkg.get("groups", []):
+                      score = group.get("max_severity", "")
+                      rows.append((bucket(score), score or "n/a", name, version, ", ".join(group["ids"]), scope))
+
+          rows.sort(key=lambda r: (order.index(r[0]), r[2], r[3]))
+          counts = {b: sum(1 for r in rows if r[0] == b) for b in order}
+          shipped = sum(1 for r in rows if r[5].startswith("APK"))
+          lines = [
+              "## OSV-Scanner (report-first)",
+              "",
+              f"osv-scanner {os.environ['OSV_SCANNER_VERSION']} over the ephemeral Gradle lockfiles: "
+              f"**{len(rows)}** advisories in **{packages}** affected package versions, "
+              f"**{shipped}** of them in the release runtime classpath.",
+              "",
+              "Advisories are reported, not failed. Full JSON: the `osv-report` artifact.",
+              "",
+              "| Severity | Advisories |",
+              "| --- | ---: |",
+              *[f"| {b} | {counts[b]} |" for b in order],
+          ]
+          if rows:
+              lines += ["", "| Severity | CVSS | Package | Version | Advisory | Scope |",
+                        "| --- | ---: | --- | --- | --- | --- |"]
+              lines += [f"| {b} | {s} | `{n}` | {v} | {i} | {sc} |" for b, s, n, v, i, sc in rows[:100]]
+              if len(rows) > 100:
+                  lines.append(f"| | | | | {len(rows) - 100} more in the artifact | |")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          if rows:
+              print(f"::warning title=OSV-Scanner::{len(rows)} advisories ({shipped} in the release runtime "
+                    f"classpath); see the job summary")
+          PY
+
+      - name: Upload OSV report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: osv-report
+          path: ${{ runner.temp }}/osv-report
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove ephemeral lockfiles
+        if: always()
+        run: find . \( -name gradle.lockfile -o -name settings-gradle.lockfile \) -not -path './.gradle/*' -print -delete
