@@ -137,6 +137,18 @@ dependencies {
     // v1.6 spec §4.1: text extraction, outline and page-1 thumbnail of imported PDFs. Pure Java, no native code.
     implementation(libs.pdfbox.android)
 
+    // v1.7.1 security: lift vulnerable transitive runtime versions without adding direct dependencies. A constraint
+    // only takes part when something already pulls the module in, so the APK gains no new library.
+    constraints {
+        // pdfbox-android 2.0.27.0 pulls 1.72 of all three; one catalog version keeps them aligned (mixed BouncyCastle
+        // versions fail at runtime with NoSuchMethodError / LinkageError).
+        val bouncyCastleReason = "Security: BouncyCastle 1.72 from pdfbox-android has OSV advisories fixed in 1.87"
+        implementation(libs.bouncycastle.bcprov) { because(bouncyCastleReason) }
+        implementation(libs.bouncycastle.bcpkix) { because(bouncyCastleReason) }
+        implementation(libs.bouncycastle.bcutil) { because(bouncyCastleReason) }
+        implementation(libs.guava) { because("Security: Guava 33.3.1-android from media3-common, GHSA-xxph-c9ww-hj94") }
+    }
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.commons.compress)
