@@ -83,4 +83,60 @@ class SpeechSpanSynthesizerTest {
         host.gate = CompletableDeferred()
         assertNull(synth(SpeechSpan("A", 5), SpeechSpan("B", 0)) { true })
     }
+
+    // ---- v1.7.1 comma breaths inside a span ------------------------------------------------------------------------
+
+    @Test
+    fun aLongLineBreathesInsideItsSpanAndKeepsTheVoiceChangeGapAtTheBoundary() = runTest {
+        val line = SpeechSpan(
+            "\"I have been waiting for you all morning, and you never even bothered to call me.\"", 7,
+            clauses = listOf("\"I have been waiting for you all morning,", "and you never even bothered to call me.\""),
+        )
+        val pcm = SpeechSpanSynthesizer.synthesize(
+            host, profile, params, listOf(line, SpeechSpan("she said quietly.", 0)), rate, commaPauseMs = 120,
+        ) { false }!!
+        assertEquals(
+            listOf(
+                "\"I have been waiting for you all morning," to params.copy(voiceId = 7),
+                "and you never even bothered to call me.\"" to params.copy(voiceId = 7),
+                "she said quietly." to params.copy(voiceId = 0),
+            ),
+            host.synthesized,
+        )
+        val breath = rate * 120 / 1000
+        // One comma breath inside the line, then exactly the 55 ms voice-change gap: nothing extra at the boundary.
+        assertEquals(3 * clip + breath + gap, pcm.size)
+        assertTrue("inner breath", (clip until clip + breath).all { pcm[it] == 0.toShort() })
+        assertTrue("boundary gap", (2 * clip + breath until 2 * clip + breath + gap).all { pcm[it] == 0.toShort() })
+    }
+
+    @Test
+    fun aSentencePauseAfterASpanIsNotStackedWithACommaBreath() = runTest {
+        val pause = rate * GapPolicy.SENTENCE_MS / 1000
+        val spans = listOf(
+            SpeechSpan("Ophelia.", 4, isSpeakerCue = true, pauseAfter = true),
+            SpeechSpan("long clause one, long clause two.", 4, clauses = listOf("long clause one,", "long clause two.")),
+        )
+        val pcm = SpeechSpanSynthesizer.synthesize(host, profile, params, spans, rate, commaPauseMs = 80) { false }!!
+        assertEquals(3 * clip + pause + rate * 80 / 1000, pcm.size)
+    }
+
+    @Test
+    fun withNoPlannedBreathEachSpanIsOneCallWithItsWholeText() = runTest {
+        val line = SpeechSpan("whole line.", 7, clauses = listOf("whole,", "line."))
+        val pcm = SpeechSpanSynthesizer.synthesize(host, profile, params, listOf(line), rate) { false }!!
+        assertEquals(listOf("whole line." to params.copy(voiceId = 7)), host.synthesized)
+        assertEquals(clip, pcm.size)
+    }
+
+    @Test
+    fun aRestartBetweenTheClausesOfASpanCancelsTheSentence() = runTest {
+        val spans = listOf(SpeechSpan("x", 7, clauses = listOf("one,", "two.")), SpeechSpan("narration.", 0))
+        // The epoch moves on once the first clause is made: neither the second clause nor the next span is asked for.
+        val pcm = SpeechSpanSynthesizer.synthesize(host, profile, params, spans, rate, commaPauseMs = 120) {
+            host.synthesized.isNotEmpty()
+        }
+        assertNull(pcm)
+        assertEquals(listOf("one,"), host.synthesized.map { it.first })
+    }
 }

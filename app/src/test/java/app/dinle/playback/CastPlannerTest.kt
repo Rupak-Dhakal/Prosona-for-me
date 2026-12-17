@@ -324,4 +324,72 @@ class CastPlannerTest {
         cast = PlaybackCast(VoiceCastMode.MULTI_VOICE, null, narratorVoice = 3, ranges = emptyMap())
         assertEquals(VoiceCastMode.SINGLE_VOICE, planner().narration(book, EngineKind.QUALITY, 1))
     }
+
+    // ---- v1.7.1 comma clauses per span -----------------------------------------------------------------------------
+
+    private val longLine = "“I have been waiting for you all morning, and you never even bothered to call me,”"
+    private val breathing = BookIndexer.assemble(
+        0,
+        listOf(
+            RawBlock(BlockKind.PARAGRAPH, "$longLine she said quietly to the old man."),
+            RawBlock(BlockKind.PARAGRAPH, "The old house — built long before the war — stood silent on the hill, and nobody ever went near it."),
+            RawBlock(BlockKind.PARAGRAPH, "And then it started, like a guilty thing upon a fearful summons."),
+        ),
+        BookLanguage.EN,
+    )
+    private val breathingBook =
+        Book(BookId("fedcba9876543210"), "B", null, BookLanguage.EN, listOf(Chapter(0, "c", "C", breathing.text.length, 0)), null, 1)
+
+    private fun whole(segment: Int, voice: Int): VoicedRange =
+        breathing.segments[segment].let { VoicedRange(it.start, it.end, voice, false) }
+
+    private suspend fun breathingPlan(segment: Int, ranges: List<VoicedRange>, narratorLock: Int? = null): List<SpeechSpan>? {
+        val planner = CastPlanner(
+            load = { _, _ -> PlaybackCast(VoiceCastMode.MULTI_VOICE, null, narratorLock, mapOf(SegmentRef(0, segment) to ranges)) },
+            stamp = { stamp },
+            generation = { 0L },
+            defaults = { defaults },
+            speech = speech,
+        )
+        return planner.plan(CastRequest(breathingBook, breathing, SegmentRef(0, segment), breathing.segments[segment], EngineKind.QUALITY, 1))
+    }
+
+    @Test
+    fun aLongLineCarriesItsCommaClausesAndOnlyTheLastIsClosedLikeALine() = runTest {
+        val start = breathing.text.indexOf(longLine)
+        val spans = breathingPlan(0, listOf(VoicedRange(start, start + longLine.length, 7, false)))!!
+        assertEquals(listOf(7, 1), spans.map { it.voiceId })
+        assertEquals("\"I have been waiting for you all morning, and you never even bothered to call me.\"", spans[0].text)
+        assertEquals(
+            listOf("\"I have been waiting for you all morning,", "and you never even bothered to call me.\""),
+            spans[0].clauses,
+        )
+        // The comma that ends the line is the span's boundary, never a breath; the short narration reads in one piece.
+        assertEquals(emptyList<String>(), spans[1].clauses)
+    }
+
+    @Test
+    fun clausesArePlannedOnDisplayTextSoAnAsideDashIsNoBreath() = runTest {
+        val span = breathingPlan(1, listOf(whole(1, 5)))!!.single()
+        // One real comma, one breath: the dashes became commas in the engine string only.
+        assertEquals(
+            listOf("The old house, built long before the war, stood silent on the hill,", "and nobody ever went near it."),
+            span.clauses,
+        )
+    }
+
+    @Test
+    fun aNarratorLockedSentenceBreathesLikeSona() = runTest {
+        val span = breathingPlan(2, emptyList(), narratorLock = 3)!!.single()
+        assertEquals(3, span.voiceId)
+        assertEquals(listOf("And then it started,", "like a guilty thing upon a fearful summons."), span.clauses)
+    }
+
+    @Test
+    fun pronunciationRulesApplyToEachClause() = runTest {
+        val replacer = PronunciationReplacer(listOf(PronunciationRule("summons", "summonses", caseSensitive = false, isBookScoped = true)), BookLanguage.EN)
+        speech = SpeechPrep.pronounced { replacer }
+        val span = breathingPlan(2, listOf(whole(2, 4)))!!.single()
+        assertEquals(listOf("And then it started,", "like a guilty thing upon a fearful summonses."), span.clauses)
+    }
 }

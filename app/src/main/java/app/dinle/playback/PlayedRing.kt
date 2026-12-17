@@ -15,6 +15,12 @@ data class PcmKey(
     val voicing: List<SpeechSpan>? = null,
     /** The pause scale a multi-voice buffer was joined with (1 for a single-voice one, whose gaps come from the sink). */
     val pauseScale: Float = 1f,
+    /**
+     * v1.7.1: the comma breath baked into the buffer (ProsodyPlan.commaPauseMs), 0 when it was made in one piece. A
+     * Rhythm or pause-scale change that moves the breath misses the ring, so stale breaths are never replayed; a
+     * sentence with no breath keeps its entry, as its audio does not depend on it.
+     */
+    val commaPauseMs: Int = 0,
 )
 
 /**

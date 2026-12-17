@@ -486,4 +486,73 @@ class ProsodyPlannerTest {
     fun emptyBlockListIsNotAHeading() {
         assertPlansAsBody(chapterWithMissingBlock(blockIndex = 0, blocks = emptyList()), "no blocks")
     }
+
+    // ---- v1.7.1 comma breath ---------------------------------------------------------------------------------------
+
+    private fun comma(
+        preset: ProsodyPreset,
+        userSpeed: Float = 1.0f,
+        pauseScale: Float = 1.0f,
+        context: SegmentContext = ctx("Ve sonra başladı, korkunç bir çağrı üzerine suçlu bir şey gibi."),
+    ): Int = ProsodyPlanner.plan(context, tr, preset, userSpeed, pauseScale).commaPauseMs
+
+    @Test
+    fun commaBreathBasesAreExactPerPreset() {
+        assertEquals(160, comma(ProsodyPreset.CALM))
+        assertEquals(120, comma(ProsodyPreset.NATURAL))
+        assertEquals(80, comma(ProsodyPreset.BRISK))
+    }
+
+    @Test
+    fun commaBreathIsScaledOnceByThePauseScale() {
+        assertEquals(80, comma(ProsodyPreset.CALM, pauseScale = 0.5f))
+        assertEquals(60, comma(ProsodyPreset.NATURAL, pauseScale = 0.5f))
+        assertEquals(40, comma(ProsodyPreset.BRISK, pauseScale = 0.5f))
+        assertEquals(240, comma(ProsodyPreset.CALM, pauseScale = 1.5f))
+        assertEquals(180, comma(ProsodyPreset.NATURAL, pauseScale = 1.5f))
+        assertEquals(120, comma(ProsodyPreset.BRISK, pauseScale = 1.5f))
+        // Linear in the scale, never squared: 2.0 doubles the 1.0 breath exactly.
+        for (preset in ProsodyPreset.entries) {
+            assertEquals(preset.name, 2 * comma(preset), comma(preset, pauseScale = 2.0f))
+        }
+    }
+
+    @Test
+    fun commaBreathPauseScaleIsClampedLikeTheTrailingPause() {
+        assertEquals(comma(ProsodyPreset.CALM, pauseScale = 2.0f), comma(ProsodyPreset.CALM, pauseScale = 3.0f))
+        assertEquals(comma(ProsodyPreset.CALM, pauseScale = 0.5f), comma(ProsodyPreset.CALM, pauseScale = 0.1f))
+        assertEquals(160, comma(ProsodyPreset.CALM, pauseScale = Float.NaN))
+    }
+
+    @Test
+    fun aFasterUserSpeedShortensTheCommaBreathOnceLikeTheTrailingPause() {
+        assertEquals(80, comma(ProsodyPreset.CALM, userSpeed = 2.0f))
+        assertEquals(128, comma(ProsodyPreset.CALM, userSpeed = 1.25f))
+        assertEquals(96, comma(ProsodyPreset.NATURAL, userSpeed = 1.25f))
+        assertEquals(160, comma(ProsodyPreset.BRISK, userSpeed = 0.5f))
+        // Speed and scale meet once each: 160 × 1.5 / 1.25.
+        assertEquals(192, comma(ProsodyPreset.CALM, userSpeed = 1.25f, pauseScale = 1.5f))
+    }
+
+    @Test
+    fun commaBreathIgnoresTheBoundaryAndCarriesNoJitter() {
+        val contexts = listOf(
+            ctx("Bir.", index = 0),
+            ctx("Başka bir cümle, bambaşka bir uzunlukta.", index = 7),
+            ctx("Başlık", isHeading = true),
+            ctx("Paragrafın sonu.", endsBlock = true),
+        )
+        for (preset in ProsodyPreset.entries) {
+            val values = contexts.map { comma(preset, context = it) }.toSet()
+            assertEquals("${preset.name}: $values", setOf(ProsodyProfile.of(preset).commaBreathMs), values)
+        }
+    }
+
+    @Test
+    fun theCommaBreathStaysFarBelowTheSentencePause() {
+        for (preset in ProsodyPreset.entries) {
+            val profile = ProsodyProfile.of(preset)
+            assertTrue(preset.name, profile.commaBreathMs * 2 <= profile.basePauseMs.getValue(BoundaryType.SENTENCE_END))
+        }
+    }
 }

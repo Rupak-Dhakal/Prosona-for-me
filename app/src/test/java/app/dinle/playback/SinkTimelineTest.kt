@@ -92,6 +92,24 @@ class SinkTimelineTest {
     }
 
     @Test
+    fun aCommaBreathInsideTheBufferIsPlayedOnceAndKeepsTheHighlightOnItsSentence() {
+        // v1.7.1: 100 ms + a 120 ms breath (5,292 zero frames) + 100 ms in one buffer, then the planned 400 ms pause.
+        val clause = speech(4_410)
+        val pcm = clause + ShortArray(5_292) + clause
+        val timeline = SinkTimeline()
+        timeline.enqueue(chunk(0, pcm, gapMs = 400), sampleRate = 44_100)
+        timeline.enqueue(chunk(1, speech(1_000), gapMs = 400), sampleRate = 44_100)
+        assertEquals(pcm.size + 17_640L + 1_000 + 17_640, timeline.queuedFrames) // the breath once, no extra gap
+        timeline.writeAll(RecordingTrack())
+
+        assertEquals(listOf(0), timeline.reached(0).map { it.ref.segmentIndex })
+        // Inside the breath and after it the highlight stays on sentence 1; only sentence 2's first frame moves it.
+        assertEquals(emptyList<Int>(), timeline.reached(4_410L + 2_000).map { it.ref.segmentIndex })
+        assertEquals(emptyList<Int>(), timeline.reached(pcm.size + 17_640L - 1).map { it.ref.segmentIndex })
+        assertEquals(listOf(1), timeline.reached(pcm.size + 17_640L).map { it.ref.segmentIndex })
+    }
+
+    @Test
     fun drainedOnlyOnceTheLastGapHasBeenHeard() {
         val timeline = SinkTimeline()
         timeline.enqueue(chunk(0, speech(1_000), gapMs = 100), sampleRate = 10_000) // 1,000 silent frames

@@ -28,21 +28,27 @@ enum class BoundaryType {
 /**
  * Everything the sink needs for one segment (§5.2): [ttsSpeed] already sits in the TtsContracts window, and
  * [trailingPauseMs] is final, so nothing downstream multiplies it by `pause_scale` again.
+ *
+ * v1.7.1: [commaPauseMs] is the breath between two comma clauses of a long sentence (CommaBreathPlanner decides where).
+ * It is final too: the synthesis stage writes exactly that many milliseconds of silence between the clause buffers.
  */
 data class ProsodyPlan(
     val ttsSpeed: Float,
     val trailingPauseMs: Int,
     val boundaryType: BoundaryType,
+    val commaPauseMs: Int,
 )
 
 /**
  * Tempo and pause tables for one [ProsodyPreset] (§5.2–§5.4). Floors stop speed and a low `pauseScale` from
- * collapsing a pause; [minPauseMs] is the clean minimum below which no pause goes.
+ * collapsing a pause; [minPauseMs] is the clean minimum below which no pause goes. [commaBreathMs] (v1.7.1) is the base
+ * breath at a qualifying comma inside a sentence; it has no floor or jitter, as it is far below every boundary pause.
  */
 data class ProsodyProfile(
     val baseTempo: Float,
     val basePauseMs: Map<BoundaryType, Int>,
     val floorPauseMs: Map<BoundaryType, Int>,
+    val commaBreathMs: Int,
     val maxPauseMs: Int = MAX_PAUSE_MS,
     val minPauseMs: Int = MIN_PAUSE_MS,
     val jitterRatio: Float = JITTER_RATIO,
@@ -53,6 +59,7 @@ data class ProsodyProfile(
             val floor = requireNotNull(floorPauseMs[type]) { "no floor pause for $type" }
             require(floor in minPauseMs..base && base <= maxPauseMs) { "$type: floor $floor, base $base out of order" }
         }
+        require(commaBreathMs in 0..maxPauseMs) { "comma breath $commaBreathMs out of range" }
     }
 
     companion object {
@@ -74,6 +81,7 @@ data class ProsodyProfile(
                 dialogue = 340,
             ),
             floorPauseMs = FLOORS,
+            commaBreathMs = 160,
         )
         val NATURAL: ProsodyProfile = ProsodyProfile(
             baseTempo = 0.96f,
@@ -82,6 +90,7 @@ data class ProsodyProfile(
                 dialogue = 260,
             ),
             floorPauseMs = FLOORS,
+            commaBreathMs = 120,
         )
         val BRISK: ProsodyProfile = ProsodyProfile(
             baseTempo = 1.05f,
@@ -90,6 +99,7 @@ data class ProsodyProfile(
                 dialogue = 190,
             ),
             floorPauseMs = FLOORS,
+            commaBreathMs = 80,
         )
 
         fun of(preset: ProsodyPreset): ProsodyProfile = when (preset) {

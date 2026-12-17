@@ -11,8 +11,18 @@ import app.dinle.core.tts.EngineKind
  * One piece of a multi-voice sentence (v1.5.0 spec §3.3): the text the engine reads and the speaker it reads it in.
  * [pauseAfter]: the piece ends a sentence or is a spoken cue, so the next piece follows after a sentence pause, not
  * after the short breath of a voice change (device fix 7).
+ *
+ * v1.7.1: [clauses] is [text] cut at the comma breaths of this piece's own display text (CommaBreathPlanner), each
+ * prepared like [text]; empty when the piece is read in one call. It never spans two pieces, so a breath never lands on
+ * a voice change or a sentence pause.
  */
-data class SpeechSpan(val text: String, val voiceId: Int, val isSpeakerCue: Boolean = false, val pauseAfter: Boolean = false)
+data class SpeechSpan(
+    val text: String,
+    val voiceId: Int,
+    val isSpeakerCue: Boolean = false,
+    val pauseAfter: Boolean = false,
+    val clauses: List<String> = emptyList(),
+)
 
 /** What the producer knows about the sentence it is about to synthesize. */
 data class CastRequest(

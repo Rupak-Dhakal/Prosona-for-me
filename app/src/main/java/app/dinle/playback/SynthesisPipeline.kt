@@ -1,6 +1,8 @@
 package app.dinle.playback
 
+import app.dinle.core.model.ChapterText
 import app.dinle.core.model.SegmentRef
+import app.dinle.core.prosody.ProsodyPlan
 import app.dinle.core.prosody.ProsodyPlanner
 import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
@@ -136,22 +138,34 @@ class SynthesisPipeline(
                 onEvent(ProducerEvent.Applied(run.epoch, level, ref))
             }
             val item = run.source.item(ref) ?: break
-            // Spec v3 §6: tempo and trailing pause are planned here, once per segment. The engine is given
-            // plan.ttsSpeed as is and the sink plays plan.trailingPauseMs as is: nothing downstream scales either.
+            val chapter = run.source.chapter(ref.chapterIndex)
+            // Spec v3 §6: tempo and pauses are planned here, once per segment. The engine is given plan.ttsSpeed as
+            // is, the sink plays plan.trailingPauseMs as is, and comma breaths are plan.commaPauseMs as is.
             val plan = ProsodyPlanner.plan(item.context, run.source.book.language, run.preset, run.params.speed, run.pauseScale)
             val params = ResourceGovernor.paramsFor(kind, run.params.copy(speed = plan.ttsSpeed), level)
             // v1.5.0 spec §3.3: QUALITY only (ECO reads in one voice); a null plan is the unchanged v1.4 path below.
             val voicing: List<SpeechSpan>? = if (kind == EngineKind.QUALITY) {
-                cast.plan(CastRequest(run.source.book, run.source.chapter(ref.chapterIndex), ref, item.segment, kind, params.voiceId))
+                cast.plan(CastRequest(run.source.book, chapter, ref, item.segment, kind, params.voiceId))
             } else {
                 null
             }
+            val text = if (voicing == null) speech.speakText(run.source.book, chapter, item.segment) else ""
+            // v1.7.1: a single-voice sentence's comma clauses (empty: one call, exactly the earlier path).
+            val clauses = if (voicing == null && text.isNotBlank()) sonaClauses(run, chapter, item, plan) else emptyList()
+            val breathes = if (voicing == null) {
+                CommaBreathStitcher.breathes(plan.commaPauseMs, clauses)
+            } else {
+                voicing.any { CommaBreathStitcher.breathes(plan.commaPauseMs, it.clauses) }
+            }
             // The params hold the planned tempo, so a preset change never replays audio made at another speed.
-            // A multi-voice buffer holds its inner pauses, so the pause scale is part of what it was made with.
-            val key = PcmKey(profile, params, voicing, if (voicing.isNullOrEmpty()) 1f else run.pauseScale)
+            // A multi-voice buffer holds its inner pauses, so the pause scale is part of what it was made with, and a
+            // buffer with comma breaths holds them, so their length is too (a sentence with none keeps its entry).
+            val key = PcmKey(
+                profile, params, voicing, if (voicing.isNullOrEmpty()) 1f else run.pauseScale,
+                commaPauseMs = if (breathes) plan.commaPauseMs else 0,
+            )
             var synthMs = -1L // stays -1 for ring hits and blank text: no sample, no rest
             val pcm = if (voicing == null) {
-                val text = speech.speakText(run.source.book, run.source.chapter(ref.chapterIndex), item.segment)
                 if (text.isBlank()) {
                     ShortArray(0) // nothing to say (a lone symbol): keep the highlight step and the pause
                 } else {
@@ -163,7 +177,10 @@ class SynthesisPipeline(
                         }
                         val started = clock()
                         // The native generate polls this between steps; a restart makes it return null within one step.
-                        val out = host.synthesize(profile, text, params) { !isCurrent(run.epoch) } ?: return
+                        // Without breaths this is the one host.synthesize call with the whole text, as before.
+                        val out = CommaBreathStitcher.speak(
+                            host, profile, params, text, clauses, run.sampleRate, plan.commaPauseMs,
+                        ) { !isCurrent(run.epoch) } ?: return
                         synthMs = clock() - started
                         out
                     }
@@ -178,8 +195,9 @@ class SynthesisPipeline(
                     }
                     val started = clock()
                     // Same profile, a speaker id per span: never a reload (spec §1, zero ONNX reload).
-                    val out = SpeechSpanSynthesizer.synthesize(host, profile, params, voicing, run.sampleRate, run.pauseScale) { !isCurrent(run.epoch) }
-                        ?: return
+                    val out = SpeechSpanSynthesizer.synthesize(
+                        host, profile, params, voicing, run.sampleRate, run.pauseScale, plan.commaPauseMs,
+                    ) { !isCurrent(run.epoch) } ?: return
                     synthMs = clock() - started
                     out
                 }
@@ -187,9 +205,12 @@ class SynthesisPipeline(
             // A late result of a superseded run must never reach the sink (it also drops stale epochs itself).
             if (!isCurrent(run.epoch)) return
             ring.put(ref, key, pcm)
-            // The ring holds speech only; the planned pause travels with the chunk and is re-planned on a replay.
+            // The ring holds speech (and its comma breaths) only; the trailing pause travels with the chunk and is
+            // re-planned on a replay.
             val chunk = PcmChunk(run.epoch, ref, item.segment.start, pcm, gapMs = plan.trailingPauseMs)
             sink.enqueue(chunk)
+            // Comma breaths are real buffer the sink will play, so they count here, once; the trailing pause is added
+            // separately below, never twice.
             val audioMs = pcm.size * 1000L / run.sampleRate
             if (synthMs >= 0 && audioMs > 0) {
                 recordRtf(synthMs, audioMs)
@@ -212,6 +233,18 @@ class SynthesisPipeline(
             ref = run.source.next(ref)
         }
         if (isCurrent(run.epoch)) onEvent(ProducerEvent.Finished(run.epoch))
+    }
+
+    /**
+     * v1.7.1: the comma clauses of a single-voice sentence, planned on its display text and each prepared like the whole
+     * ([SpeechPrep.speakSpan]: pronunciation rules and the normalizer). Empty, at no cost, when the plan has no breath.
+     */
+    private suspend fun sonaClauses(run: Run, chapter: ChapterText, item: SegmentItem, plan: ProsodyPlan): List<String> {
+        if (plan.commaPauseMs <= 0) return emptyList()
+        val start = item.segment.start
+        return CommaBreathStitcher.prepare(item.context.displayText, run.source.book.language) { a, b ->
+            speech.speakSpan(run.source.book, chapter, start + a, start + b)
+        }
     }
 
     /** Updates the rolling mean and returns this segment's RTF (null for an empty result). */
