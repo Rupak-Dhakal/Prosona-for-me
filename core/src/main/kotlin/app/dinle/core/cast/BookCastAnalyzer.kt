@@ -7,7 +7,7 @@ import app.dinle.core.model.ChapterText
 /**
  * v1.5.0 spec §2.2: finds a book's speakers offline, in one pass over its chapters ([add] each, in order, then
  * [finish]). Both detectors run on every chapter; [finish] keeps DRAMA when the book reads as a play script, else
- * PROSE when enough dialogue was attributed, else no cast. The segments are the indexer's own: the analyzer never
+ * PROSE when the book holds a conversation ([hasConversation]), else no cast. The segments are the indexer's own: the analyzer never
  * splits sentences differently from the Segmenter, so every span lies inside one stored segment.
  */
 class BookCastAnalyzer(private val language: BookLanguage) {
@@ -25,7 +25,7 @@ class BookCastAnalyzer(private val language: BookLanguage) {
 
     fun finish(): BookCastAnalysis {
         if (isDrama()) return build(CastStyle.DRAMA, drama, minUtterances = 1)
-        if (prose.attributed >= MIN_PROSE_ATTRIBUTIONS) {
+        if (hasConversation(prose.evidence)) {
             val cast = build(CastStyle.PROSE, prose, minUtterances = MIN_PROSE_UTTERANCES)
             if (cast.characters.isNotEmpty()) return cast
         }
@@ -118,8 +118,11 @@ class BookCastAnalyzer(private val language: BookLanguage) {
     }
 
     companion object {
-        /** Stored per book: a book analysed by an older analyzer is analysed again (CastAnalysisBackfill). */
-        const val VERSION: Int = 2
+        /**
+         * Stored per book: a book analysed by an older analyzer is analysed again (CastAnalysisBackfill). 3 (v1.7.1):
+         * the non-fiction filters, so a study guide cast by version 2 falls back to "no distinct cast".
+         */
+        const val VERSION: Int = 3
 
         const val MIN_DRAMA_CUES: Int = 12
         const val MIN_DRAMA_CUE_PERCENT: Int = 4
@@ -135,6 +138,33 @@ class BookCastAnalyzer(private val language: BookLanguage) {
         const val DRAMA_TO_DIALOGUE_RATIO: Int = 2
         const val MIN_PROSE_ATTRIBUTIONS: Int = 3
         const val MIN_PROSE_UTTERANCES: Int = 2
+
+        /**
+         * v1.7.1: speaker changes between adjacent paragraphs, at least one of them opening with speech (ProseScanner):
+         * one real back-and-forth. An unattributed line between two turns breaks adjacency, so a short scene may show
+         * only one; quotations scattered through notes show none.
+         */
+        const val MIN_PROSE_EXCHANGES: Int = 1
+
+        /**
+         * v1.7.1: speech-opening paragraphs with a speaker, per 10,000 words: one turn per 2,000 words, so a book of W
+         * words needs ceil(W / 2,000) turns. The lecture-notes fixture (12,567 words, shaped like the 39-page device
+         * PDF) needs 7 and has 0: its nine attributed quotations sit inside analytical paragraphs. The sparse-novel
+         * fixture (one four-line scene per 4,400-word chapter, 35,168 words) has 32, 9.1 per 10,000; dialogue novels
+         * (Austen, Dostoevsky) run far above that, and even a novel this sparse clears the floor almost twice over.
+         */
+        const val MIN_TURNS_PER_10K_WORDS: Int = 5
+
+        /**
+         * v1.7.1 device fix (Reading Skills I lecture notes): PROSE needs a conversation, not just quotations. Three
+         * speech-verb attributions (the absolute floor), an exchange between two different speakers, and enough turns
+         * for the book's length. Nine attributed quotes scattered through 12,000 words of study notes pass the first
+         * test only.
+         */
+        internal fun hasConversation(e: ProseEvidence): Boolean =
+            e.attributed >= MIN_PROSE_ATTRIBUTIONS &&
+                e.exchanges >= MIN_PROSE_EXCHANGES &&
+                e.turns.toLong() * 10_000 >= MIN_TURNS_PER_10K_WORDS.toLong() * e.words
 
         fun analyze(language: BookLanguage, chapters: Iterable<ChapterText>): BookCastAnalysis =
             BookCastAnalyzer(language).apply { chapters.forEach(::add) }.finish()
