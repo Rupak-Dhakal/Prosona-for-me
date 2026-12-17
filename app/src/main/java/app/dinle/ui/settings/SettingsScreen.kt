@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -57,27 +58,32 @@ import app.dinle.BuildConfig
 import app.dinle.R
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.AppLanguage
-import app.dinle.data.GovernorMode
 import app.dinle.ui.backup.BackupScreen
 import app.dinle.ui.cast.VoiceModeSegments
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.ThemeSwatches
+import app.dinle.ui.common.VoicePackNames
 import app.dinle.ui.common.label
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.library.languageName
-import app.dinle.ui.reader.EngineSegments
 import app.dinle.ui.reader.RhythmSegments
+import app.dinle.ui.reader.SPEED_INNER_STEPS
+import app.dinle.ui.reader.SPEED_RANGE
 import app.dinle.ui.reader.TextSteppers
 import app.dinle.ui.reader.rhythmHelp
+import app.dinle.ui.reader.speedLabel
 import app.dinle.ui.theme.TABULAR_NUMS
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
- * Spec §10.7: reading, listening, voices and about, as grouped cards. Writes go straight to DataStore; playback reads
- * them at the next play or restart.
+ * Spec §10.7, regrouped in v1.7.1 into four cards: Appearance & Reading, Listening & Voices, Data & Language, About.
+ * Writes go straight to DataStore; playback reads them at the next play or restart. There is no engine choice: the main
+ * voice is always preferred, the lighter one is an automatic safety net, and voice packs are named in friendly words
+ * here (raw pack ids appear only in Manage voice packs).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,6 +112,7 @@ fun SettingsScreen(
                     container.playbackEngine::voiceChanged,
                     container.appLocaleController,
                     container.playbackEngine::castChanged,
+                    container.playbackEngine::setSpeed,
                 )
             }
         },
@@ -155,12 +162,6 @@ fun SettingsScreen(
                             pickingAppTheme = true
                         }
                     },
-                ),
-            )
-
-            SectionTitle(stringResource(R.string.settings_reading))
-            SettingsGroup(
-                listOf(
                     {
                         Column(Modifier.padding(16.dp)) {
                             Text(stringResource(R.string.settings_reader_theme), style = MaterialTheme.typography.bodyLarge)
@@ -190,7 +191,8 @@ fun SettingsScreen(
             )
 
             SectionTitle(stringResource(R.string.settings_listening))
-            // A4: the Listening sheet's two axes, in its order: Narration and Rhythm, then Standard | Power Saver.
+            // The Listening sheet's order: Narration, Rhythm, Speed. No engine row: the main voice is always preferred
+            // and the lighter one is an automatic safety net (v1.7.1), explained once above the voices.
             SettingsGroup(
                 listOf(
                     {
@@ -215,38 +217,40 @@ fun SettingsScreen(
                             RhythmSegments(s.prosodyPreset, vm::setProsodyPreset, Modifier.padding(top = 12.dp))
                         }
                     },
+                    { SpeedRow(s.speed, vm::setSpeed) },
                     { PauseScaleRow(s.pauseScale, vm::setPauseScale) },
                     {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(R.string.settings_default_engine), style = MaterialTheme.typography.bodyLarge)
-                            SettingsSupporting(stringResource(R.string.settings_default_engine_help))
-                            EngineSegments(s.engine, vm::setEngine, Modifier.padding(top = 12.dp))
+                        LinkRow(stringResource(R.string.settings_battery_help), stringResource(R.string.settings_battery_help_sub)) {
+                            showBatteryHelp = true
                         }
-                    },
-                    { SettingsSwitchRow(stringResource(R.string.settings_auto_eco), stringResource(R.string.settings_auto_eco_help), s.autoEco, vm::setAutoEco) },
-                    {
-                        SettingsSwitchRow(
-                            stringResource(R.string.settings_save_battery),
-                            stringResource(R.string.settings_save_battery_help),
-                            s.governorMode == GovernorMode.ADAPTIVE,
-                            vm::setSaveBattery,
-                        )
                     },
                 ),
             )
-
-            SectionTitle(stringResource(R.string.settings_voices))
+            val packFallback = stringResource(R.string.voice_pack_default)
             val voiceRows: List<@Composable () -> Unit> = state.slots.map { slot ->
                 {
                     VoiceSlotRow(
                         slot,
+                        packLabel = slot.model?.let { VoicePackNames.labels(slot.candidates, packFallback)[it.id] },
                         onPickModel = { picking = slot.kind to slot.language.ordinal },
                         onPickVoice = { pickingVoice = slot.kind to slot.language.ordinal },
                     )
                 }
             }
             SettingsGroup(
-                voiceRows + listOf<@Composable () -> Unit>(
+                listOf<@Composable () -> Unit>(
+                    {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(
+                                stringResource(R.string.settings_voices),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            SettingsSupporting(stringResource(R.string.settings_voices_help))
+                        }
+                    },
+                ) + voiceRows + listOf<@Composable () -> Unit>(
                     {
                         LinkRow(stringResource(R.string.settings_manage_voices), stringResource(R.string.settings_manage_voices_help), onModels)
                     },
@@ -258,6 +262,7 @@ fun SettingsScreen(
                         )
                     },
                 ),
+                modifier = Modifier.padding(top = 12.dp),
             )
 
             SectionTitle(stringResource(R.string.settings_general))
@@ -279,11 +284,6 @@ fun SettingsScreen(
             SectionTitle(stringResource(R.string.settings_about))
             SettingsGroup(
                 listOf(
-                    {
-                        LinkRow(stringResource(R.string.settings_battery_help), stringResource(R.string.settings_battery_help_sub)) {
-                            showBatteryHelp = true
-                        }
-                    },
                     { LinkRow(stringResource(R.string.settings_licenses), stringResource(R.string.settings_licenses_help), onLicenses) },
                     {
                         Column(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(16.dp)) {
@@ -303,9 +303,11 @@ fun SettingsScreen(
             title = { Text(stringResource(R.string.settings_pick_model, engineName(slot.kind), stringResource(languageName(slot.language)))) },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             text = {
+                // Friendly names only: raw pack ids stay in Manage voice packs (v1.7.1).
+                val labels = VoicePackNames.labels(slot.candidates, stringResource(R.string.voice_pack_default))
                 Column(Modifier.selectableGroup()) {
                     slot.candidates.forEach { model ->
-                        RadioRow(model.displayName, model.id == slot.model?.id) { vm.setModel(slot, model); picking = null }
+                        RadioRow(labels.getValue(model.id), model.id == slot.model?.id) { vm.setModel(slot, model); picking = null }
                     }
                 }
             },
@@ -389,7 +391,7 @@ internal fun SettingsSupporting(text: String) {
 }
 
 @Composable
-private fun VoiceSlotRow(slot: VoiceSlot, onPickModel: () -> Unit, onPickVoice: () -> Unit) {
+private fun VoiceSlotRow(slot: VoiceSlot, packLabel: String?, onPickModel: () -> Unit, onPickVoice: () -> Unit) {
     val model = slot.model
     Row(
         Modifier
@@ -404,12 +406,14 @@ private fun VoiceSlotRow(slot: VoiceSlot, onPickModel: () -> Unit, onPickVoice: 
                 stringResource(R.string.settings_voice_slot, engineName(slot.kind), stringResource(languageName(slot.language))),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            // [packLabel] is the friendly pack name (VoicePackNames), never the raw id Manage voice packs shows.
+            val name = packLabel ?: stringResource(R.string.voice_pack_default)
             SettingsSupporting(
                 when {
                     model == null -> stringResource(R.string.settings_no_voice)
                     // Import cannot read the speaker count; the first load records it.
-                    model.voiceCount == 0 -> stringResource(R.string.settings_play_once, model.displayName)
-                    else -> model.displayName
+                    model.voiceCount == 0 -> stringResource(R.string.settings_play_once, name)
+                    else -> name
                 },
             )
         }
@@ -510,6 +514,34 @@ private fun BatteryHelpDialog(onDismiss: () -> Unit) {
             }
         },
     )
+}
+
+/**
+ * v1.7.1: the default speed, on the Listening sheet's slider (same range, steps and label). Like [PauseScaleRow] it
+ * keeps a local draft and saves once on release, so an engaged book restarts its sentence once, not per drag step.
+ */
+@Composable
+private fun SpeedRow(saved: Float, onCommit: (Float) -> Unit) {
+    var draft by remember(saved) { mutableFloatStateOf(saved) }
+    val label = speedLabel(draft)
+    Column(Modifier.padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_speed), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS))
+        }
+        Slider(
+            value = draft,
+            onValueChange = { draft = it },
+            valueRange = SPEED_RANGE,
+            steps = SPEED_INNER_STEPS,
+            onValueChangeFinished = {
+                val v = (draft * 10).roundToInt() / 10f
+                if (abs(v - saved) > 0.001f) onCommit(v)
+            },
+            // TalkBack reads "1.2×", not a bare percentage.
+            modifier = Modifier.semantics { stateDescription = label },
+        )
+    }
 }
 
 /**

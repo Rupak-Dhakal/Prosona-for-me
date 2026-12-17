@@ -49,14 +49,18 @@ fun personaAvailability(cast: BookCast?): PersonaAvailability = when {
     else -> PersonaAvailability.NOT_ANALYZED
 }
 
-/** A4: why a Persona book is heard in one voice right now. Power Saver reads in one voice; the cast itself is kept. */
+/**
+ * A4: why a Persona book is heard in one voice right now. The lighter voice reads in one voice; the cast itself is
+ * kept. POWER_SAVER keeps its legacy name and now means "the lighter voice with no safety-net cause" (no main voice
+ * installed for the language).
+ */
 enum class PersonaFallback { POWER_SAVER, THERMAL, RUNWAY }
 
 /**
- * The calm note under Narration: due exactly when Power Saver is the engine in use and the book would otherwise be
- * read in several voices (its own Persona, or Use default resolving to it). Auto-Eco names its cause; the user's own
- * Power Saver (or a power-saving downgrade) reads as Power Saver. One rule for the Listening sheet and Voice cast, so
- * the two can never disagree.
+ * The calm note under Narration: due exactly when the lighter voice is in use and the book would otherwise be read in
+ * several voices (its own Persona, or Use default resolving to it). The automatic safety net names its cause; any other
+ * lighter-voice run reads as the plain note. One rule for the Listening sheet and Voice cast, so the two can never
+ * disagree.
  */
 fun personaFallback(
     engine: EngineKind,
@@ -103,7 +107,7 @@ data class VoiceCastUi(
     val narrationSelection: VoiceCastMode
         get() = if (personaAvailability == PersonaAvailability.NO_DISTINCT_CAST) VoiceCastMode.SINGLE_VOICE else effectiveMode
 
-    /** The calm note while Power Saver reads a Persona book in one voice (see [personaFallback]). */
+    /** The calm note while the lighter voice reads a Persona book in one voice (see [personaFallback]). */
     val personaFallback: PersonaFallback? get() = personaFallback(engine, effectiveMode, personaAvailability, downgradeReason)
     val analyzing: Boolean get() = cast != null && !cast.analyzed
     val characters: List<CastCharacter> get() = cast?.characters.orEmpty()

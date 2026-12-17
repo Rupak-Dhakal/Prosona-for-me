@@ -5,59 +5,52 @@ import app.dinle.playback.DowngradeReason
 import app.dinle.playback.EffectivePlaybackState
 
 /**
- * A4: the calm line under the Listening sheet's Standard | Power Saver row when what plays differs from the preference.
- * The row itself always shows the preference (Settings' `engine`); this only reads PlaybackEngine.runtimeState, so
- * Auto-Eco and the governor never look like a changed choice, and nothing here is ever saved.
+ * v1.7.1: the calm line in the Listening sheet while the automatic safety net is engaged. There is no engine choice to
+ * show beside it any more (the main voice is always preferred); this only reads PlaybackEngine.runtimeState, so the
+ * safety net never looks like a changed choice, nothing here is ever saved, and no notice offers a manual override.
  */
 enum class RuntimeNotice {
-    /** Auto-Eco: Power Saver reads while the phone cools down. */
+    /** The lighter voice reads while the device cools down; the main voice returns on its own. */
     AUTO_HOT,
 
-    /** Auto-Eco: Power Saver reads because Standard could not keep up. */
+    /** The lighter voice reads because the main voice could not keep up; it is tried again next session. */
     AUTO_RUNWAY,
 
-    /** Standard is heard lowered, to keep playback smooth. */
+    /** The main voice is heard lightened (fewer steps), to keep playback smooth. */
     LOWERED,
 
-    /** Standard is heard lowered while the phone cools down. */
+    /** The main voice is heard lightened while the device cools down. */
     LOWERED_HOT,
 
-    /** Standard is heard lowered to save battery (the ADAPTIVE governor's power cause). */
-    LOWERED_BATTERY,
-
-    /** Another engine plays than the one preferred, with no downgrade behind it (a switch still loading, say). */
+    /** The lighter voice reads with no safety-net cause: this book's language has no main voice installed. */
     OTHER_ENGINE,
-    ;
-
-    /** Auto-Eco can be ended right here: picking Standard again reaches the engine (forwardsEngineChoice). */
-    val offersStandard: Boolean get() = this == AUTO_HOT || this == AUTO_RUNWAY
 }
 
-/** Null before the first Play and whenever the engine heard is the one preferred, at full steps. */
-fun runtimeNotice(preferred: EngineKind, runtime: EffectivePlaybackState): RuntimeNotice? {
-    val playing = runtime.effectiveEngine ?: return null
-    return when {
-        playing == EngineKind.ECO && preferred == EngineKind.QUALITY -> when (runtime.downgradeReason) {
-            DowngradeReason.THERMAL -> RuntimeNotice.AUTO_HOT
-            DowngradeReason.RUNWAY -> RuntimeNotice.AUTO_RUNWAY
-            else -> RuntimeNotice.OTHER_ENGINE
-        }
-        playing == EngineKind.QUALITY && runtime.degraded -> when (runtime.downgradeReason) {
-            DowngradeReason.THERMAL -> RuntimeNotice.LOWERED_HOT
-            DowngradeReason.POWER_SAVER -> RuntimeNotice.LOWERED_BATTERY
-            else -> RuntimeNotice.LOWERED
-        }
-        playing != preferred -> RuntimeNotice.OTHER_ENGINE
-        else -> null
+/** Null before the first Play and whenever the main voice is heard at full steps. */
+fun runtimeNotice(runtime: EffectivePlaybackState): RuntimeNotice? = when (runtime.effectiveEngine) {
+    null -> null
+    EngineKind.ECO -> when (runtime.downgradeReason) {
+        DowngradeReason.THERMAL -> RuntimeNotice.AUTO_HOT
+        DowngradeReason.RUNWAY -> RuntimeNotice.AUTO_RUNWAY
+        else -> RuntimeNotice.OTHER_ENGINE
+    }
+    EngineKind.QUALITY -> when {
+        !runtime.degraded -> null
+        runtime.downgradeReason == DowngradeReason.THERMAL -> RuntimeNotice.LOWERED_HOT
+        // The battery cause belonged to the retired Save-battery switch; any other lowering reads as smoothness.
+        else -> RuntimeNotice.LOWERED
     }
 }
 
-/** A4: the dock's engine pill names the engine heard now; Auto-Eco is marked, so it never reads as the user's choice. */
-enum class EnginePill { STANDARD, STANDARD_LOWERED, POWER_SAVER, POWER_SAVER_AUTO }
+/**
+ * The dock's voice pill names the voice heard now in friendly words (Main voice / Lighter voice); the safety net is
+ * marked "· auto", so it never reads as the user's choice.
+ */
+enum class EnginePill { MAIN, MAIN_LOWERED, LIGHTER, LIGHTER_AUTO }
 
 fun enginePill(engine: EngineKind, degraded: Boolean, reason: DowngradeReason): EnginePill = when {
-    engine == EngineKind.ECO && (reason == DowngradeReason.THERMAL || reason == DowngradeReason.RUNWAY) -> EnginePill.POWER_SAVER_AUTO
-    engine == EngineKind.ECO -> EnginePill.POWER_SAVER
-    degraded -> EnginePill.STANDARD_LOWERED
-    else -> EnginePill.STANDARD
+    engine == EngineKind.ECO && (reason == DowngradeReason.THERMAL || reason == DowngradeReason.RUNWAY) -> EnginePill.LIGHTER_AUTO
+    engine == EngineKind.ECO -> EnginePill.LIGHTER
+    degraded -> EnginePill.MAIN_LOWERED
+    else -> EnginePill.MAIN
 }

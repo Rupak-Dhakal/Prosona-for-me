@@ -1,4 +1,4 @@
-# TTS & playback regression catalog (v1.7.0 cycle)
+# TTS & playback regression catalog (v1.7.0 – v1.7.1)
 
 Each entry: **symptom** → the guard in code → the test that holds it. Before you finish, check the diff against every
 row. A row that your diff touches must still pass its test, and that test must still assert the same thing.
@@ -23,7 +23,7 @@ row. A row that your diff touches must still pass its test, and that test must s
 | ID | Symptom if broken | Guard | Test |
 |---|---|---|---|
 | P0-1 | User taps Power Saver during Auto-Eco: nothing saved, reverts on Stop | `onSwitchEngine`: the `save` guard in **both** the not-engaged branch and the `target == previous` branch (ends Auto-Eco, `publishRuntime()`, `saveEngineChoice`) | `PlaybackEngineTest.choosingEcoDuringAThermalAutoEcoSavesItAndEndsTheDowngrade`, `PlaybackEngineTest.choosingEcoDuringARunwayAutoEcoSavesItAndEndsTheDowngrade` |
-| P0-1 | The same pick never reaches the engine | `forwardsEngineChoice(kind, playing, saved)` = `saved != kind \|\| (playing ?: saved) != kind`, called from `ReaderViewModel.useEngine` | `EngineChoiceTest` |
+| P0-1 | (Retired in v1.7.1 with the engine picker: `forwardsEngineChoice`, `useEngine` and `EngineChoiceTest` are gone. The `save = true` path stays for the frozen `switchEngine` contract.) | — | — |
 | P1-1 | Crash on a stale or empty block list | `SegmentContext.of` uses `chapter.blocks.getOrNull(segment.blockIndex)` | `ProsodyPlannerTest.outOfRangeBlockIndexIsNotAHeading`, `ProsodyPlannerTest.emptyBlockListIsNotAHeading` |
 | P1-2 | Calibration polluted by restarts or prosody changes | `SentenceClock` resets on a speed, preset or pause-scale change and on `PLAYING/PAUSED → BUFFERING/PREPARING`; `CompletedSentence` carries its own prosody | `SplitSentenceTurnSchedulerTest.aPresetChangeMidSentenceResetsTheClockAndIsNotClean`, `SplitSentenceTurnSchedulerTest.pauseThenBufferingRestartsTheSentence` |
 | P1-3 | "Lowered" chip stuck after Stop, end or error | `onStop()`, `finish()`, `fail()` publish `degraded = false`, then `publishRuntime()` | `PlaybackEngineTest.stopClearsTheDegradedReadout`, `PlaybackEngineTest.theEndOfTheBookClearsTheDegradedReadout`, `PlaybackEngineTest.aFailureClearsTheDegradedReadout` |
@@ -47,6 +47,19 @@ row. A row that your diff touches must still pass its test, and that test must s
 | Turkish `â î û` misread by Supertonic | `SupertonicGeneration.sanitizeForSupertonic`, TR only, before JNI | `SupertonicGenerationTest.uppercaseCircumflexesFoldAndCapitalIKeepsItsDot`, `SupertonicGenerationTest.decomposedCircumflexesFoldTheSameWayAndAStrayMarkIsDropped` |
 | Split-page turn timed at the old tempo after a Rhythm change | `ReaderPager` split-turn `LaunchedEffect`s keyed on `prosodyPreset` | Manual / NEEDS-DEVICE |
 
+## v1.7.1: automatic safety net (Settings redesign PR)
+
+| Symptom if broken | Guard | Test |
+|---|---|---|
+| Sustained SEVERE never steps down on default settings | `ResourceGovernor.thermalLevel()` PREFER_QUALITY: `sustained(SEVERE)` → ECO | `ResourceGovernorTest.sustainedSevereGoesEcoAfterTheDwellByDefault`, `PlaybackEngineTest.sustainedSevereStepsDownToTheLighterVoiceWithoutSaving` |
+| CRITICAL waits 30 s | `thermal >= CRITICAL` → ECO with no dwell | `ResourceGovernorTest.criticalGoesEcoAtOnce`, `ResourceGovernorTest.criticalBlocksQualityAtOnce` |
+| Voices flap at MODERATE | `heatHold()`: a THERMAL ECO holds while hotter than `RECOVERY_THERMAL` (LIGHT) | `ResourceGovernorTest.aWarmButNoLongerSeverePhoneKeepsTheLighterVoice`, `PlaybackEngineTest.aWarmPhoneKeepsTheLighterVoiceUntilItIsCool` |
+| Stuck on the lighter voice after cooling | `onGovernor` arms `recoverPending`; `onAudible` → `recoverFromAutoEco` (`save = false`) | `PlaybackEngineTest.criticalSwitchesToEcoAtTheNextSentenceStartAndBackOnceCooled`, `PlaybackEngineTest.theWayBackWaitsWhilePausedAndHappensAtTheFirstSentenceHeardAfterResume` |
+| Rapid relapse flaps | Relapse back-off doubles `recoveryMs`; heat recovery is one step to FULL, RUNWAY still one level at a time | `ResourceGovernorTest.aRelapseSoonAfterRecoveringDoublesTheNextCoolDown`, `PlaybackEngineTest.heatReturningSoonAfterTheWayBackStepsDownAgainAndWaitsLongerToReturn`, `ResourceGovernorTest.aRunwayEpisodeStillStepsBackOneLevelAtATime` |
+| Legacy `autoEco = false` disables the net | `autoEcoAllowed()` ignores `Settings.autoEco` | `PlaybackEngineTest.theRetiredAutoEcoSwitchNoLongerTurnsTheSafetyNetOff` |
+| v1.7.0 Power Saver user stranded on Piper | `Settings.withAutomaticSafetyNet()` on read and on every write (restores included) | `SettingsRepositoryTest.aV170PowerSaverStoreReadsAsTheAutomaticSafetyNetAndKeepsEverythingElse`, `SettingsRepositoryTest.restoredBackupsWithEveryOldEngineAndPolicyNameRestoreCleanly` |
+| A book with only a lighter voice errors | `preferredEngine()` falls back to the installed engine, never saved, re-resolved per session and book | `PlaybackEngineTest.aBookWithOnlyALighterVoicePlaysOnItWithoutAnErrorOrAWrite` |
+
 ## Anti-patterns seen in review
 
 - Calling `GapPolicy.gapMs(endsBlock, isHeading, pauseScale)` for a trailing pause. It is the pre-v1.7 table and is
@@ -54,7 +67,8 @@ row. A row that your diff touches must still pass its test, and that test must s
 - Reading `run.params.speed` as the engine tempo. It is user speed; the plan's `ttsSpeed` is the tempo.
 - Deriving narration or engine UI from `PlaybackState.engine` alone. Runtime truth is `runtimeState`; preference
   truth is Settings.
-- Persisting anything from `onGovernor`, `startAutoEco`, `endAutoEcoSession` or `sessionEngine`.
+- Persisting anything from `onGovernor`, `startAutoEco`, `endAutoEcoSession`, `sessionEngine` or `recoverFromAutoEco`.
+- Reintroducing an engine, Auto-Eco or thermal toggle, or a "Use main voice" override on the safety-net notice.
 
 ## Doc drift noted (do not "fix" code to match)
 

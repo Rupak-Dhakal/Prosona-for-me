@@ -257,7 +257,7 @@ private fun ModeSection(ui: VoiceCastUi, onPick: (VoiceCastMode) -> Unit) {
     }
 }
 
-/** Power Saver is reading, so this book's cast waits for Standard: said once, without blocking anything. */
+/** The lighter voice is reading, so this book's cast waits for the main voice: said once, without blocking anything. */
 @Composable
 private fun FallbackNote(fallback: PersonaFallback) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = CardShape, modifier = Modifier.padding(top = 16.dp).fillMaxWidth()) {

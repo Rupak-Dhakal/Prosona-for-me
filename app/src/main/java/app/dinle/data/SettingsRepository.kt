@@ -22,8 +22,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Governor v2 §2.6. PREFER_QUALITY (the default, also for installs from before the key existed): voice quality is only
- * lowered when the phone overheats or cannot keep up. ADAPTIVE also trades quality for battery and warmth.
+ * Governor v2 §2.6. PREFER_QUALITY: voice quality is only lowered when the phone overheats or cannot keep up. ADAPTIVE
+ * also traded quality for battery and warmth. v1.7.1 retired the Settings switch: both names still read (old DataStore
+ * values and backups), and [withAutomaticSafetyNet] turns every stored value into PREFER_QUALITY.
  */
 enum class GovernorMode { PREFER_QUALITY, ADAPTIVE }
 
@@ -50,6 +51,10 @@ enum class LibraryViewMode { COVERS, SPINES }
 enum class PageFlipMode { VERTICAL, HORIZONTAL }
 
 data class Settings(
+    /**
+     * The preferred engine. v1.7.1 retired the manual Standard | Power Saver choice: SettingsRepository reads and writes
+     * QUALITY whatever is stored ([withAutomaticSafetyNet]), and the lighter voice is only ever a runtime fallback.
+     */
     val engine: EngineKind = EngineKind.QUALITY,
     val qualityModelIds: Map<BookLanguage, String> = emptyMap(),
     val ecoModelIds: Map<BookLanguage, String> = emptyMap(),
@@ -60,7 +65,9 @@ data class Settings(
     val fontScale: Float = 1.0f,
     val lineHeight: Float = 1.5f,
     val followAudio: Boolean = true,
+    /** v1.7.1: the automatic safety net is always on; kept for old backups, read and written as true. */
     val autoEco: Boolean = true,
+    /** v1.7.1: kept for old backups, read and written as PREFER_QUALITY. */
     val governorMode: GovernorMode = GovernorMode.PREFER_QUALITY,
     val readerTheme: ReaderTheme = ReaderTheme.AUTO,
     val appTheme: AppTheme = AppTheme.SYSTEM,
@@ -108,6 +115,15 @@ data class Settings(
         EngineKind.QUALITY -> copy(qualityVoiceIds = qualityVoiceIds + (language to voiceId))
         EngineKind.ECO -> copy(ecoVoiceIds = ecoVoiceIds + (language to voiceId))
     }
+
+    /**
+     * v1.7.1: the manual engine choice, the Auto-Eco switch and the Save-battery switch are gone from the UI, so no
+     * stored value may keep a user on Power Saver, without the safety net or on the battery governor with no way back.
+     * Applied on every read and every write, it covers a v1.7.0 DataStore, a restored older backup and any later write
+     * alike, idempotently; a one-time flag could not, because every write (a restore included) would re-stamp it.
+     */
+    fun withAutomaticSafetyNet(): Settings =
+        copy(engine = EngineKind.QUALITY, autoEco = true, governorMode = GovernorMode.PREFER_QUALITY)
 
     companion object {
         const val DEFAULT_LIGHT_BRIGHTNESS: Float = 0.6f
@@ -192,6 +208,7 @@ private fun <T> MutablePreferences.writePerLanguage(key: (BookLanguage) -> Prefe
 
 private fun Preferences.toSettings(): Settings {
     val d = Settings()
+    // Old values still parse (unknown ones fall back), then the retired choices are normalized.
     return Settings(
         engine = EngineKind.entries.firstOrNull { it.name == this[Keys.engine] } ?: d.engine,
         qualityModelIds = perLanguage(Keys::qualityModel),
@@ -223,10 +240,11 @@ private fun Preferences.toSettings(): Settings {
             .firstOrNull { it.name == this[Keys.defaultVoiceCastMode] && it != VoiceCastMode.INHERIT } ?: d.defaultVoiceCastMode,
         defaultSkipDramaSpeakerCues = this[Keys.defaultSkipDramaSpeakerCues] ?: d.defaultSkipDramaSpeakerCues,
         prosodyPreset = ProsodyPreset.entries.firstOrNull { it.name == this[Keys.prosodyPreset] } ?: d.prosodyPreset,
-    )
+    ).withAutomaticSafetyNet()
 }
 
-private fun MutablePreferences.write(s: Settings) {
+private fun MutablePreferences.write(settings: Settings) {
+    val s = settings.withAutomaticSafetyNet()
     this[Keys.engine] = s.engine.name
     writePerLanguage(Keys::qualityModel, s.qualityModelIds)
     writePerLanguage(Keys::ecoModel, s.ecoModelIds)

@@ -89,19 +89,19 @@ class ResourceGovernorTest {
     }
 
     @Test
-    fun severeAloneKeepsFullAndPacesByDefault() { // G6, after the listening tests: heat alone never lowers steps
+    fun sustainedSevereGoesEcoAfterTheDwellByDefault() { // G6, v1.7.1: the automatic safety net
         signals(Thermal.SEVERE)
-        repeat(60) {
-            now += 10_000
-            assertEquals(Level.FULL, level())
-        }
+        now = ResourceGovernor.THERMAL_DWELL_MS - 1
+        assertEquals(Level.FULL, level()) // heat alone never lowers the steps: FULL until the voice changes
         assertTrue(governor.pacingActive())
-        assertNull(governor.cause())
+        now = ResourceGovernor.THERMAL_DWELL_MS
+        assertEquals(Level.ECO, level())
+        assertEquals(Cause.THERMAL, governor.cause())
     }
 
     @Test
-    fun severeStillDegradesThroughTheRunwayWhenThrottlingMakesRAboveOne() { // G6b
-        signals(Thermal.SEVERE)
+    fun moderateStillDegradesThroughTheRunwayWhenThrottlingMakesRAboveOne() { // G6b
+        signals(Thermal.MODERATE)
         now += ResourceGovernor.THERMAL_DWELL_MS
         assertEquals(Level.FULL, level())
         startRunwayEpisode() // R 1.3: the producer really fell behind
@@ -121,24 +121,23 @@ class ResourceGovernorTest {
     }
 
     @Test
-    fun criticalGoesEcoAfterItsOwnDwell() { // G8: SEVERE before it changes nothing by default
+    fun criticalGoesEcoAtOnce() { // G8, v1.7.1: no dwell; the platform is already shedding load
         signals(Thermal.SEVERE)
         now = 20_000
+        assertEquals(Level.FULL, level())
         signals(Thermal.CRITICAL)
-        now = 30_000
-        assertEquals(Level.FULL, level())
-        now = 49_999
-        assertEquals(Level.FULL, level())
-        now = 50_000
-        assertEquals(Level.ECO, level())
+        assertEquals("no evaluate() needed", Level.ECO, governor.level.value)
         assertEquals(Cause.THERMAL, governor.cause())
+
+        val cold = ResourceGovernor(clock = { now })
+        cold.onSignals(Signals(thermal = Thermal.CRITICAL))
+        assertEquals(Level.ECO, cold.level.value)
     }
 
     @Test
-    fun headroomAboveOneCountsAsSevere() { // G9: SEVERE acts in ADAPTIVE only
+    fun headroomAboveOneCountsAsSevere() { // G9: the forecast alone, held for the dwell, steps down too
         headroom = 1.05f
         assertEquals(Level.FULL, level())
-        governor.setMode(GovernorMode.ADAPTIVE)
         now = 30_000
         assertEquals(Level.ECO, level())
         assertEquals(Cause.THERMAL, governor.cause())
@@ -146,7 +145,7 @@ class ResourceGovernorTest {
 
     @Test
     fun timeBasedTransitionsAdvanceOnEvaluateAlone() { // G10
-        signals(Thermal.CRITICAL) // the only onSignals: the dwell completes on evaluate()
+        signals(Thermal.SEVERE) // the only onSignals: the dwell completes on evaluate()
         now = 30_000
         assertEquals(Level.ECO, governor.evaluate())
     }
@@ -496,6 +495,96 @@ class ResourceGovernorTest {
         assertEquals(Level.ECO, cold.evaluate()) // FULL → ECO in one step
     }
 
+    // ---- v1.7.1: the automatic safety net's cool-down (hysteresis, one step back, relapse back-off) ----
+
+    /** SEVERE held past the dwell: ECO for THERMAL. */
+    private fun heatEpisode() {
+        signals(Thermal.SEVERE)
+        now += ResourceGovernor.THERMAL_DWELL_MS
+        assertEquals(Level.ECO, level())
+        assertEquals(Cause.THERMAL, governor.cause())
+    }
+
+    @Test
+    fun aWarmButNoLongerSeverePhoneKeepsTheLighterVoice() { // hysteresis: in at SEVERE, out only at LIGHT or cooler
+        heatEpisode()
+        signals(Thermal.MODERATE)
+        repeat(60) {
+            now += 10_000
+            assertEquals(Level.ECO, level())
+        }
+        assertTrue(governor.blocksQuality())
+        assertEquals(Cause.THERMAL, governor.cause())
+    }
+
+    @Test
+    fun aForecastStillAboveSevereKeepsTheLighterVoice() {
+        heatEpisode()
+        headroom = 1.05f // the status dropped, the forecast did not
+        signals(Thermal.LIGHT)
+        repeat(30) {
+            now += 10_000
+            assertEquals(Level.ECO, level())
+        }
+    }
+
+    @Test
+    fun coolingBelowTheThresholdReturnsToFullInOneStepAfterTheRecoveryPeriod() {
+        heatEpisode()
+        signals(Thermal.LIGHT) // cool enough: the recovery clock starts
+        val cooledAt = now
+        now = cooledAt + ResourceGovernor.RECOVERY_MS - 1
+        assertEquals(Level.ECO, level())
+        now = cooledAt + ResourceGovernor.RECOVERY_MS
+        // Heat never lowered the steps, so there is no MINIMAL or REDUCED rung on the way back.
+        assertEquals(Level.FULL, level())
+        assertNull(governor.cause())
+        assertFalse(governor.blocksQuality())
+    }
+
+    @Test
+    fun warmingAgainDuringTheCoolDownRestartsIt() {
+        heatEpisode()
+        signals(Thermal.NONE)
+        now += ResourceGovernor.RECOVERY_MS - 1_000
+        signals(Thermal.MODERATE) // not severe, but not cool either: the clock stops
+        now += 60_000
+        assertEquals(Level.ECO, level())
+        signals(Thermal.NONE)
+        val cooledAt = now
+        now = cooledAt + ResourceGovernor.RECOVERY_MS - 1
+        assertEquals(Level.ECO, level())
+        now = cooledAt + ResourceGovernor.RECOVERY_MS
+        assertEquals(Level.FULL, level())
+    }
+
+    @Test
+    fun aRelapseSoonAfterRecoveringDoublesTheNextCoolDown() { // no rapid flapping between voices
+        heatEpisode()
+        signals(Thermal.NONE)
+        now += ResourceGovernor.RECOVERY_MS
+        assertEquals(Level.FULL, level())
+        heatEpisode() // within RELAPSE_WINDOW_MS
+        signals(Thermal.NONE)
+        val cooledAt = now
+        now = cooledAt + 2 * ResourceGovernor.RECOVERY_MS - 1
+        assertEquals(Level.ECO, level())
+        now = cooledAt + 2 * ResourceGovernor.RECOVERY_MS
+        assertEquals(Level.FULL, level())
+    }
+
+    @Test
+    fun aRunwayEpisodeStillStepsBackOneLevelAtATime() { // the one-step return is for heat only
+        startRunwayEpisode()
+        repeat(3) { atRtf(1.3, buffered = 10_000, steps = 4) }
+        assertEquals(Level.MINIMAL, level())
+        atRtf(0.5, buffered = high, steps = 3) // refilled
+        now += ResourceGovernor.RECOVERY_MS
+        assertEquals(Level.REDUCED, level())
+        now += ResourceGovernor.RECOVERY_MS
+        assertEquals(Level.FULL, level())
+    }
+
     @Test
     fun paramsForAndIsDegraded() { // G38
         val p = SynthesisParams(BookLanguage.EN)
@@ -565,8 +654,8 @@ class ResourceGovernorTest {
     }
 
     @Test
-    fun aStillCriticalPhoneNeedsANewDwellAfterTheUsersChoice() { // bug 1
-        signals(Thermal.CRITICAL)
+    fun aStillSeverePhoneNeedsANewDwellAfterTheUsersChoice() { // bug 1
+        signals(Thermal.SEVERE)
         now = ResourceGovernor.THERMAL_DWELL_MS
         assertEquals(Level.ECO, level())
         val chosenAt = now
@@ -594,13 +683,19 @@ class ResourceGovernorTest {
     // ---- Spec v3 A3: what a new session may start on after Auto-Eco ----
 
     @Test
-    fun criticalBlocksQualityOnlyOnceItHasHeldForTheDwell() {
-        signals(Thermal.CRITICAL)
+    fun severeBlocksQualityOnlyOnceItHasHeldForTheDwell() {
+        signals(Thermal.SEVERE)
         assertFalse(governor.blocksQuality())
         now += ResourceGovernor.THERMAL_DWELL_MS
         assertTrue(governor.blocksQuality())
         signals(Thermal.NONE)
         assertFalse("cooled: the next session may start on Quality", governor.blocksQuality())
+    }
+
+    @Test
+    fun criticalBlocksQualityAtOnce() {
+        signals(Thermal.CRITICAL)
+        assertTrue(governor.blocksQuality())
     }
 
     @Test
@@ -626,7 +721,7 @@ class ResourceGovernorTest {
 
     @Test
     fun askingChangesNoLevel() {
-        signals(Thermal.CRITICAL)
+        signals(Thermal.SEVERE)
         now += ResourceGovernor.THERMAL_DWELL_MS
         assertTrue(governor.blocksQuality())
         assertEquals(Level.FULL, governor.level.value) // only evaluate() moves the level

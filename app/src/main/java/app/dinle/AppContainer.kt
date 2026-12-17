@@ -220,7 +220,8 @@ class AppContainer(context: Context) {
     val governor: ResourceGovernor by lazy {
         // Monotonic: the 120 s hysteresis must not jump with the wall clock.
         ResourceGovernor(clock = SystemClock::elapsedRealtime, headroom = { deviceSignals.headroom() }).also { g ->
-            // The "Save battery by lowering quality" switch takes effect live, not only at the next play.
+            // v1.7.1: the stored policy always reads PREFER_QUALITY (the Save-battery switch is retired); the collector
+            // stays so the governor follows DataStore as the single source, should the policy ever change again.
             appScope.launch { settingsRepository.settings.map { it.governorMode }.distinctUntilChanged().collect(g::setMode) }
         }
     }
@@ -244,6 +245,8 @@ class AppContainer(context: Context) {
             settings = { settingsRepository.settings.first() },
             installedModels = { modelRepository.observeModels().first() },
             positions = positionRepository,
+            // Only a user pick (save = true) reaches this; v1.7.1 has no engine picker, and SettingsRepository
+            // normalizes the stored engine back to the main voice, so the safety net can never strand anyone.
             saveEngineChoice = { kind -> settingsRepository.update { it.copy(engine = kind) } },
             governor = governor,
             // v1.2 spec §2.2: the book's pronunciation rules, read right before each sentence is synthesized.
