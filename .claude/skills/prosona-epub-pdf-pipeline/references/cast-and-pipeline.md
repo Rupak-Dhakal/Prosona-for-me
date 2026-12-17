@@ -5,7 +5,7 @@
 Room `v5` `books` already carries everything; no schema change is needed or allowed. `CastRepository.toCast` maps the
 row to `BookCast`:
 
-- `analyzed = castAnalyzerVersion >= BookCastAnalyzer.VERSION` (VERSION is 2);
+- `analyzed = castAnalyzerVersion >= BookCastAnalyzer.VERSION` (VERSION is 3 since v1.7.1);
 - `style = castStyle` (`DRAMA` / `PROSE` / null);
 - `analyzedAt = castAnalyzedAt`.
 
@@ -51,29 +51,30 @@ Checklist for any cast or Persona change:
       every book through `CastRepository.booksNeedingAnalysis`.
 - [ ] Locks survive: a test re-analyses a book with a lock and asserts the lock's name and voice.
 
-## 3. Known false-positive pattern: sparse quotes in non-fiction PDFs
+## 3. Non-fiction guard: sparse quotes in study notes (v1.7.1)
 
-Observed on a real device and reported by the maintainer (not yet guarded in code). A 39-page lecture-notes PDF with
-three literary quotations came back as a PROSE cast: `American`, `Major` and `Trevor` were each taken as speakers.
+Observed on a real device: a 39-page lecture-notes PDF (*Reading Skills I*) came back as a PROSE cast of `American`,
+`Major` and `Trevor`, three lines each. The quotations were genuine speech-verb attributions lifted from the stories
+the notes discuss, so the fix is structural, in three layers (`VERSION` 2 → 3 re-analyses every book):
 
-Why the current gates let it through:
+1. **Names** (`ProseScanner.acceptsName`, `CastLexicon.isNonPersonName`): a name whose every core word is in
+   `nonPersonWords` (demonyms, periods, religions, compass words; EN + TR) or `studyLabels` (`Source`, `Theme`, `Week`,
+   `Özet`, `Soru`…) is refused. Given names are never listed (`Christian`, `Trevor`), and ranks stay names (`Major`).
+   `DramaScanner.parseCue` refuses a cue made only of `studyLabels` (`SUMMARY:`, `ÖZET:`); demonym cues stay allowed.
+2. **Citations** (`ProseScanner.isCitation`): titles, terms and cited phrases are not speech, so they are neither
+   dialogue nor a line the paragraph's speaker can be given. Read in order: a citing word before (`titled`, `story`,
+   `as`) or, in Turkish, after (`adlı`, `olarak`); else punctuation at the end, or a speech verb / subject pronoun next
+   to it, makes it speech; else a title-cased run of 2+ words, or a short phrase inside a running sentence, is cited.
+3. **Conversation gate** (`BookCastAnalyzer.hasConversation` over `ProseEvidence`): `attributed >= 3` (the old
+   absolute floor), `exchanges >= 1` (adjacent paragraphs with different speakers, one opening with speech; an
+   unattributed speech-opening line counts as another voice), and `turns * 10,000 >= 5 * words` (speech-opening
+   paragraphs with a speaker: one per 2,000 words). The lecture-notes fixture: 9 attributions, 0 exchanges, 0 turns
+   in 12,567 words. The sparse-novel fixture: 32 turns in 35,168 words (9.1 per 10,000).
 
-- The PROSE decision in `BookCastAnalyzer.finish()` is an **absolute** count: `prose.attributed >=
-  MIN_PROSE_ATTRIBUTIONS` (3), then each character needs `MIN_PROSE_UTTERANCES` (2). There is no book-level
-  dialogue-density gate like the one `isDrama()` applies through `MIN_DRAMA_CUE_PERCENT` against paragraph count.
-- `ProseScanner.acceptsName` accepts any token that is a known given name **or** has appeared capitalized
-  mid-sentence (`midSentenceCaps`). Nationalities, ranks and titles in expository prose pass that test.
-
-Levers when tuning (keep each change test-first in `ProseAnalysisTest`, with a fixture shaped like the lecture notes):
-
-1. A PROSE density gate: attributed quotes per paragraph (or per 1,000 words) across the book, alongside the absolute
-   floor. This mirrors the DRAMA percentage gate.
-2. Name filtering: reject demonyms, ranks and common nouns in `acceptsName` through a `CastLexicon` set. Turkish
-   needs its own forms and must stay case-folded with the book locale.
-3. Bump `BookCastAnalyzer.VERSION` only if existing books should be re-analysed. Users' locks survive either way.
-
-Watch that novels with light dialogue (few attributions per chapter) stay detected. Run the full
-`ProseAnalysisTest` and `CastReconcilerTest`.
+Tests: `core/src/test/kotlin/app/dinle/core/cast/NonFictionCastTest.kt` (fixtures in `StudyNotesFixtures.kt`) and the
+v2 → v3 re-analysis cases in `app/src/test/java/app/dinle/data/cast/CastAnalysisBackfillTest.kt`. When tuning, keep the
+sparse novel, the Major-and-Trevor story and the plays green, and run the full `ProseAnalysisTest` and
+`CastReconcilerTest`.
 
 ## 4. Pipeline-version checklist (offset-moving changes)
 

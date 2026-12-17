@@ -184,6 +184,41 @@ internal object CastLexicon {
     }
 
     /**
+     * v1.7.1 device fix (lecture notes): nationalities, languages, periods and movements, religions and compass words.
+     * Expository prose capitalises them mid-sentence ("the first American man of letters"), which is how ProseScanner
+     * otherwise learns a name, so on their own they never name a speaker. Given names are deliberately absent
+     * ("Christian" is Bunyan's pilgrim): a name is only refused when every word of it is in this list or
+     * [studyLabels], so "Roman Polanski" still stands. Turkish words are lowercase in the Turkish locale.
+     */
+    val nonPersonWords: Set<String> by lazy {
+        words(
+            "american british english french german spanish russian italian dutch irish scottish welsh turkish roman greek",
+            "european african asian victorian edwardian georgian elizabethan romantic modernist creole cajun catholic",
+            "protestant gothic modern western eastern northern southern",
+            "amerikan amerikalı ingiliz fransız alman ispanyol rus italyan hollandalı türk osmanlı yunan roma romalı",
+            "avrupalı modern",
+        )
+    }
+
+    /**
+     * Section labels of study notes and textbooks ("Source:", "Theme:", "Not:", "Örnek:"). Neither a speaker in prose
+     * nor a cue in a play: a capitals line "SUMMARY:" or "ÖZET:" is a heading, not "Summary" talking.
+     */
+    val studyLabels: Set<String> by lazy {
+        words(
+            "chapter week section unit lecture source summary theme writer author mode world reader review note notes",
+            "example definition question questions answer introduction overview plot setting irony symbol symbolism tone",
+            "conclusion glossary exercise key terms",
+            "bölüm hafta ünite kaynak özet tema yazar not notlar örnek tanım soru sorular cevap yanıt giriş sonuç konu",
+            "açıklama alıştırma",
+        )
+    }
+
+    /** True when every word of [tokens] is a nationality, period or study label: no speaker is called that alone. */
+    fun isNonPersonName(tokens: List<String>): Boolean =
+        tokens.isNotEmpty() && tokens.all { it in nonPersonWords || it in studyLabels || it in notNames || it in numberWords }
+
+    /**
      * Words that never stand in a speaker cue: a capitals line holding one is a shouted sentence, not a name
      * ("BEN DE GELDİM:", "AND SO TO BED:"). "of" and "the" are left to DramaScanner (they may sit inside a title).
      */

@@ -147,6 +147,9 @@ internal class DramaScanner(private val language: BookLanguage) : CastScanner() 
         val words = CastNames.tokens(CastNames.key(name, language))
         if (words.isEmpty() || words.first() in CastLexicon.structuralWords || words.first() in CastLexicon.notNames) return null
         if (words.all { RomanNumerals.value(it.uppercase()) != null }) return null // "II." opens a list item
+        // v1.7.1: "SUMMARY:", "THEME:", "ÖZET:" head a study-notes section. Demonyms stay allowed here: a play may cue
+        // "FRENCH LORD." or "AMERICAN.", and its cues are not learned from expository prose.
+        if (words.all { it in CastLexicon.studyLabels }) return null
         if (!looksLikeName(words)) return null
         return Cue(name, nameStart, cueEnd)
     }

@@ -19,6 +19,18 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
     var dialogueLines: Int = 0
         private set
 
+    /**
+     * v1.7.1: conversation, not citation. A *turn* is a paragraph that opens with speech whose first line has a speaker
+     * (attributed or by turn-taking). An *exchange* is two adjacent paragraphs whose speakers differ, one of them
+     * opening with speech. Novels are made of both; study notes quote a story's lines inside analytical paragraphs
+     * and have neither. [words] counts every paragraph's words, for the density gate in BookCastAnalyzer.
+     */
+    val evidence: ProseEvidence get() = ProseEvidence(attributed, exchanges, turns, words)
+
+    private var exchanges = 0
+    private var turns = 0
+    private var words = 0
+
     /** A spoken part of a block: [start, end) is what the character says (quote marks included, a leading dash not). */
     data class Quote(val start: Int, val end: Int, val openAtEnd: Boolean)
 
@@ -58,7 +70,12 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
      * or title, or was seen capitalised inside a sentence somewhere in the book. A word only ever capitalised at a
      * sentence start or after a dash ("Genç dedi…", "Sıra sende, dedi") is an ordinary word, not a person.
      */
-    override fun acceptsName(key: String): Boolean = CastNames.coreTokens(key).all { t -> isKnownName(t) || (midSentenceCaps[t] ?: 0) > 0 }
+    override fun acceptsName(key: String): Boolean {
+        val core = CastNames.coreTokens(key)
+        // v1.7.1 (lecture notes): "American" is capitalised mid-sentence too, yet names no one on its own.
+        if (CastLexicon.isNonPersonName(core)) return false
+        return core.all { t -> isKnownName(t) || (midSentenceCaps[t] ?: 0) > 0 }
+    }
 
     private fun isKnownName(word: String): Boolean =
         CastLexicon.givenNameGender(word, language) != null || word in CastLexicon.maleTitles ||
@@ -85,15 +102,21 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
         chapter.blocks.forEach { if (it.kind != BlockKind.HEADING) countMidSentenceCaps(text, it.start, it.end) }
         val useSingle = prefersSingleQuotes(chapter)
         val talk = Conversation()
+        // The previous paragraph's last speaker and whether it opened with speech: the other half of an exchange.
+        var previousSpeaker: String? = null
+        var previousOpened = false
         for (block in chapter.blocks) {
             if (block.kind == BlockKind.HEADING) {
                 talk.reset()
+                previousSpeaker = null
                 continue
             }
+            words += CastText.words(text, block.start, block.end).size
             val quotes = findQuotes(text, block.start, block.end, useSingle)
             if (quotes.isEmpty()) {
                 if (block.end - block.start > RUN_BREAK_CHARS) talk.reset()
                 talk.openSpeaker = null
+                previousSpeaker = null
                 continue
             }
             dialogueLines += quotes.size
@@ -120,6 +143,14 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
                 talk.spoke(key)
             }
             talk.openSpeaker = if (quotes.last().openAtEnd) resolved.last() else null
+            val opens = opensWithSpeech(text, block.start, block.end, quotes.first())
+            if (opens && resolved.first() != null) turns++
+            // A dialogue line nobody could name is still another voice ("— Sıra sende, dedi Genç." answering Ali).
+            val unnamed = if (opens) UNNAMED_VOICE else null
+            val first = resolved.firstOrNull { it != null } ?: unnamed
+            if (first != null && previousSpeaker != null && first != previousSpeaker && (opens || previousOpened)) exchanges++
+            previousSpeaker = resolved.lastOrNull { it != null } ?: unnamed
+            previousOpened = opens
             if (language == BookLanguage.EN) countPronouns(text, block.start, block.end, quotes, blockSpeakers)
         }
     }
@@ -139,9 +170,24 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
         return single >= MIN_SINGLE_QUOTE_BLOCKS
     }
 
+    /** The paragraph starts with its first spoken part: a dialogue line, not a quotation inside an argument. */
+    private fun opensWithSpeech(text: String, from: Int, to: Int, firstQuote: Quote): Boolean {
+        val first = firstNonSpace(text, from, to) ?: return false
+        return if (text[first] in DASHES) firstQuote.start <= first + 2 else firstQuote.start == first
+    }
+
+    /**
+     * Spoken parts of [from, to). v1.7.1: a quotation that is a title, a term or a citation ("The Lottery", the "rest
+     * cure", «Kuyucaklı Yusuf» adlı roman) is not speech, so it is neither dialogue nor a line the paragraph's speaker
+     * can be given (see [isCitation]).
+     */
     fun findQuotes(text: String, from: Int, to: Int, useSingle: Boolean): List<Quote> {
         val first = firstNonSpace(text, from, to) ?: return emptyList()
         if (text[first] in DASHES) return dashQuotes(text, first, to)
+        return markedQuotes(text, from, to, useSingle).filterNot { !it.openAtEnd && isCitation(text, from, to, it) }
+    }
+
+    private fun markedQuotes(text: String, from: Int, to: Int, useSingle: Boolean): List<Quote> {
         val out = ArrayList<Quote>()
         var i = from
         var openAt = -1
@@ -169,6 +215,58 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
         if (openAt >= 0 && CastText.hasLetterOrDigit(text, openAt, to)) out += Quote(openAt, trimEnd(text, openAt, to), openAtEnd = true)
         return out
     }
+
+    /**
+     * A quotation that is not speech. In order:
+     * 1. a citing word stands right before it ("titled", "the story", "as") or, in Turkish, right after it ("adlı",
+     *    "olarak");
+     * 2. otherwise anything ending in punctuation is speech ("Go," / "Barnardo?" / "Speak grammatically!"), and so is
+     *    a part a speech verb or a subject pronoun stands next to ("yes" he said / «Gel» dedi);
+     * 3. of the rest, a title-cased run of two or more words is a title ("Hills Like White Elephants"), and a short
+     *    phrase inside a running sentence is a term (the "rest cure" prescribed, "nada" is repeated).
+     */
+    private fun isCitation(text: String, from: Int, to: Int, q: Quote): Boolean {
+        val inner = CastText.words(text, q.start + 1, q.end - 1)
+        if (inner.isEmpty() || inner.size > MAX_CITATION_WORDS) return false
+        val before = wordTouching(text, from, q.start, before = true)
+        val after = wordTouching(text, q.end, to, before = false)
+        val beforeLower = before?.bare?.lowercase(language.locale)
+        val afterLower = after?.bare?.lowercase(language.locale)
+        if (beforeLower != null && beforeLower in citingBefore()) return true
+        if (afterLower != null && afterLower in citingAfter()) return true
+        if (!text[trimEnd(text, q.start + 1, q.end - 1) - 1].isLetterOrDigit()) return false
+        if (after != null && (isSpeechVerb(after) || afterLower in SPEECH_NEIGHBOURS)) return false
+        if (before != null && isSpeechVerb(before) && beforeLower !in NAMING_VERBS) return false
+        if (isTitleShaped(inner)) return true
+        if (before != null) return true
+        return after != null && after.bare.firstOrNull()?.isLowerCase() == true
+    }
+
+    /** "Hills Like White Elephants", "The Story of an Hour": two or more words, each capitalised, a number or small. */
+    private fun isTitleShaped(inner: List<Word>): Boolean =
+        inner.size >= 2 && inner.first().isCapitalized && inner.all { w ->
+            w.isCapitalized || w.bare.firstOrNull()?.isDigit() == true || w.bare.lowercase(language.locale) in TITLE_SMALL_WORDS
+        }
+
+    /**
+     * The word separated from a quote mark by whitespace only: the last word of [from, to) when [before] (the mark is
+     * at [to]), else the first (the mark ends at [from]). Null when punctuation stands between (", “Go,”" is touched
+     * by no word) or there is none.
+     */
+    private fun wordTouching(text: String, from: Int, to: Int, before: Boolean): Word? {
+        if (before) {
+            val w = CastText.words(text, maxOf(from, to - TOUCH_WINDOW), to).lastOrNull() ?: return null
+            if (!w.text.last().isLetterOrDigit() || (w.end until to).any { !text[it].isWhitespace() }) return null
+            return w
+        }
+        val w = CastText.words(text, from, minOf(to, from + TOUCH_WINDOW)).firstOrNull() ?: return null
+        if (w.start == from || (from until w.start).any { !text[it].isWhitespace() }) return null
+        return w
+    }
+
+    private fun citingBefore(): Set<String> = if (language == BookLanguage.EN) CITING_BEFORE_EN else emptySet()
+
+    private fun citingAfter(): Set<String> = if (language == BookLanguage.TR) CITING_AFTER_TR else emptySet()
 
     private fun opensHere(text: String, i: Int, from: Int): Boolean =
         i == from || text[i - 1].isWhitespace() || text[i - 1] in "([—–-:;,"
@@ -374,5 +472,40 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
         const val MONSIEUR = "m"
         const val OPENERS = "“\"«‘—–("
         val TURKISH_CASE_ENDINGS: List<String> = listOf("lere", "lara", "leri", "ları", "deki", "daki", "den", "dan", "ten", "tan")
+
+        /** Not a name key (keys are trimmed text): the speaker of a speech-opening line nobody could attribute. */
+        const val UNNAMED_VOICE = "\u0000"
+
+        /** v1.7.1 citation reading: longer quotations are read as speech whatever stands around them. */
+        const val MAX_CITATION_WORDS = 8
+        const val TOUCH_WINDOW = 40
+
+        /** "the story “The Lottery”", "known as “the first American man of letters”": the next quote is cited. */
+        val CITING_BEFORE_EN: Set<String> = setOf(
+            "titled", "entitled", "named", "dubbed", "termed", "term", "terms", "word", "words", "phrase", "phrases",
+            "expression", "concept", "motif", "notion", "title", "label", "labelled", "labeled", "as", "story", "stories", "poem",
+            "poems", "novel", "novella", "essay", "tale", "play", "book", "song", "film", "article", "collection",
+        )
+
+        /** «Kuyucaklı Yusuf» adlı roman, «…» olarak anılır: Turkish names what it cites after the quotation. */
+        val CITING_AFTER_TR: Set<String> = setOf(
+            "adlı", "adli", "isimli", "başlıklı", "adındaki", "adıyla", "denen", "denilen", "sözcüğü", "kelimesi", "kavramı",
+            "terimi", "deyimi", "ifadesi", "olarak",
+        )
+
+        /** Next to a quote, these make it speech: '“Yes” he said', «Gel» diye bağırdı. */
+        val SPEECH_NEIGHBOURS: Set<String> = setOf("he", "she", "i", "we", "they", "you", "diye")
+
+        /** Speech verbs that also name things ("a story called “Araby”"): they do not make the next quote speech. */
+        val NAMING_VERBS: Set<String> = setOf("called", "calls")
+
+        /** Small words a title keeps in lowercase ("The Story of an Hour", "Hills Like White Elephants"). */
+        val TITLE_SMALL_WORDS: Set<String> = setOf(
+            "a", "an", "the", "of", "in", "on", "and", "for", "to", "at", "by", "with", "from", "or", "nor", "but", "as",
+            "ve", "ile", "bir", "da", "de", "için", "gibi",
+        )
     }
 }
+
+/** What [ProseScanner] saw of a book's conversation; BookCastAnalyzer.hasConversation weighs it. */
+internal data class ProseEvidence(val attributed: Int, val exchanges: Int, val turns: Int, val words: Int)

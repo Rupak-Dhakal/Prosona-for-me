@@ -8,7 +8,15 @@ import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.Chapter
 import app.dinle.core.model.ChapterText
+import app.dinle.core.cast.BookCastAnalysis
 import app.dinle.core.cast.CastStyle
+import app.dinle.core.cast.DetectedCharacter
+import app.dinle.core.cast.SpeakerSpan
+import app.dinle.core.cast.VoiceAgeTone
+import app.dinle.core.cast.VoiceCastMode
+import app.dinle.core.cast.VoiceGender
+import app.dinle.ui.cast.PersonaAvailability
+import app.dinle.ui.cast.personaAvailability
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -17,6 +25,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,8 +42,19 @@ class CastAnalysisBackfillTest {
         "“And you are proud,” said Darcy.",
     )
 
-    private fun chapter(i: Int): ChapterText =
-        BookIndexer.assemble(i, dialogue.map { RawBlock(BlockKind.PARAGRAPH, it) }, BookLanguage.EN)
+    /** A page of lecture notes: three speech-verb quotations inside analytical paragraphs, as on the device. */
+    private val notes = listOf(
+        "Week 9: In Another Country",
+        "Source: Ernest Hemingway, “In Another Country” (1927).",
+        "In the hospital scenes “Speak grammatically!” said the Major, insisting on discipline after everything is lost.",
+        "Grief breaks his formal manner. Later “A man must not marry,” the Major said angrily, and walked to the window.",
+        "At the last session “I am utterly unable to resign myself,” said the Major quietly, looking at the street.",
+        "Question 1: What does the Major's insistence on grammar reveal about him?",
+    )
+    private val notesBooks = mutableSetOf<String>()
+
+    private fun chapter(i: Int, lines: List<String> = dialogue): ChapterText =
+        BookIndexer.assemble(i, lines.map { RawBlock(BlockKind.PARAGRAPH, it) }, BookLanguage.EN)
 
     private fun book(id: String, chapters: Int = 2) =
         Book(BookId(id), id, null, BookLanguage.EN, (0 until chapters).map { Chapter(it, "c$it", "C", 100, 100 * it) }, null, 1)
@@ -49,7 +70,7 @@ class CastAnalysisBackfillTest {
         chapterText = { b, i ->
             if (b.id.value == failOn) error("broken EPUB")
             read += b.id.value to i
-            chapter(i)
+            chapter(i, if (b.id.value in notesBooks) notes else dialogue)
         },
         defaultVoice = { 1 },
         busy = { busy },
@@ -124,5 +145,66 @@ class CastAnalysisBackfillTest {
         val voices = repo.cast(BookId("a"))!!.characters.map { it.voiceId }
         assertEquals(2, voices.size)
         assertFalse("the narrator's voice is left out of auto-casting: $voices", 4 in voices)
+    }
+
+    // ---- v1.7.1: BookCastAnalyzer.VERSION 2 → 3 re-analyses a cached false positive ----
+
+    /** The cast version 2 stored for the lecture notes: Major, Trevor and "American", three lines each. */
+    private val falseCast = BookCastAnalysis(
+        style = CastStyle.PROSE,
+        characters = listOf("Major" to VoiceGender.MALE, "Trevor" to VoiceGender.UNKNOWN, "American" to VoiceGender.UNKNOWN).map { (name, g) ->
+            DetectedCharacter(name.lowercase(), name, emptySet(), g, VoiceAgeTone.ADULT, 3)
+        },
+        spans = listOf(SpeakerSpan(0, 2, 0, 10, "major"), SpeakerSpan(0, 3, 0, 10, "trevor"), SpeakerSpan(0, 4, 0, 10, "american")),
+    )
+
+    private suspend fun cachedByVersion2(id: String) {
+        add(id)
+        notesBooks += id
+        repo.writeAnalysis(BookId(id), falseCast, narratorVoice = 1)
+        dao.setAnalysis(id, CastStyle.PROSE.name, 7L, 2) // as the v1.7.0 analyzer left it
+    }
+
+    @Test
+    fun aVersion2FalseCastIsReanalysedToNoDistinctCast() = runTest {
+        cachedByVersion2("notes")
+        repo.setMode(BookId("notes"), VoiceCastMode.MULTI_VOICE) // the user's explicit pick
+        cachedByVersion2("untouched")
+        add("novel")
+        repo.writeAnalysis(BookId("novel"), falseCast, narratorVoice = 1) // already current: not re-read
+        assertEquals(PersonaAvailability.NOT_ANALYZED, personaAvailability(repo.cast(BookId("notes"))))
+
+        assertEquals(2, backfill(testScheduler).run())
+
+        val notes = repo.cast(BookId("notes"))!!
+        assertTrue(notes.analyzed)
+        assertNull(notes.style)
+        assertNotNull(notes.analyzedAt)
+        assertEquals(PersonaAvailability.NO_DISTINCT_CAST, personaAvailability(notes))
+        assertTrue(notes.characters.isEmpty())
+        assertTrue(dao.spans.none { it.bookId == "notes" })
+        assertEquals(VoiceCastMode.MULTI_VOICE, notes.mode) // an explicit choice is never rewritten
+        val untouched = repo.cast(BookId("untouched"))!!
+        assertEquals(VoiceCastMode.INHERIT, untouched.mode) // nor is an untouched book given one
+        assertEquals(PersonaAvailability.NO_DISTINCT_CAST, personaAvailability(untouched))
+        assertEquals(CastStyle.PROSE, repo.cast(BookId("novel"))!!.style)
+        assertFalse(read.any { it.first == "novel" })
+    }
+
+    @Test
+    fun aUserLockSurvivesTheReanalysisThatFindsNoCast() = runTest {
+        cachedByVersion2("notes")
+        val major = repo.cast(BookId("notes"))!!.characters.first { it.name == "Major" }.id
+        repo.setCharacterVoice(major, 5)
+
+        backfill(testScheduler).run()
+
+        val cast = repo.cast(BookId("notes"))!!
+        assertEquals(PersonaAvailability.NO_DISTINCT_CAST, personaAvailability(cast)) // never inferred from a count
+        val kept = cast.characters.single()
+        assertEquals("Major", kept.name)
+        assertEquals(5, kept.voiceId)
+        assertTrue(kept.isUserLocked)
+        assertEquals(VoiceCastMode.INHERIT, cast.mode)
     }
 }

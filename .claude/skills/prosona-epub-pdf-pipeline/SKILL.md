@@ -85,8 +85,8 @@ work inside them.
 
 - `BookCastAnalyzer` (`core/src/main/kotlin/app/dinle/core/cast/BookCastAnalyzer.kt`) runs DRAMA and PROSE scanners
   over the indexer's own segments. Every span therefore lies inside one stored segment.
-  - `finish()` returns DRAMA, else PROSE, else `BookCastAnalysis.EMPTY` (`style = null`).
-  - `VERSION` is `2`. A book analysed by an older version is re-queued by `CastAnalysisBackfill`.
+  - `finish()` returns DRAMA, else PROSE when `hasConversation` holds, else `BookCastAnalysis.EMPTY` (`style = null`).
+  - `VERSION` is `3`. A book analysed by an older version is re-queued by `CastAnalysisBackfill`.
 - `CastRepository.writeAnalysis` reconciles the analysis with user locks (`CastReconciler`) and writes the result
   whole. User-locked characters survive **every** re-analysis, including one that finds no cast.
 - **Persona availability** comes from `personaAvailability(cast)` in
@@ -146,5 +146,5 @@ emulator (CI's Android Integration workflow runs it), or list it as NEEDS-DEVICE
 
 ## References
 
-- `references/cast-and-pipeline.md`: the Persona state table, the `voiceCastMode` provenance rule, the known
-  non-fiction false-positive pattern with its tuning levers, and the pipeline-version checklist.
+- `references/cast-and-pipeline.md`: the Persona state table, the `voiceCastMode` provenance rule, the v1.7.1
+  non-fiction guard (name, citation and conversation layers), and the pipeline-version checklist.
