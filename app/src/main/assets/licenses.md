@@ -27,6 +27,8 @@ Java and Kotlin libraries, from Maven:
 - Kotlin standard library and kotlinx.coroutines (JetBrains): Apache License 2.0
 - jsoup (Jonathan Hedley): MIT License
 - Apache Commons Compress: Apache License 2.0
+- PDFBox-Android (Tom Roush, a port of Apache PDFBox), used for PDF text extraction: Apache License 2.0
+- Bouncy Castle (Legion of the Bouncy Castle), cryptography used by PDFBox-Android for encrypted PDFs: MIT License (Bouncy Castle Licence)
 - Material Icons (Google), a subset redrawn as Android vector drawables: Apache License 2.0
 
 # Voices

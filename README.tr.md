@@ -69,7 +69,7 @@ için, az görme ya da disleksiyle okurken destek olarak, hareket hâlindeyken e
 ## Kurulum ve başlangıç
 
 1. **Android uygulamasını kurun.** [Son sürüm sayfasından](https://github.com/order-afk/Prosona/releases/latest)
-   `prosona-*-release.apk` dosyasını indirin (~38 MB; 64 bit ARM işlemcili Android 8.0 ve üstü cihazlar için). İndirdiğiniz
+   `prosona-*-release.apk` dosyasını indirin (~40 MB; 64 bit ARM işlemcili Android 8.0 ve üstü cihazlar için). İndirdiğiniz
    APK dosyasına dokunup kurun.
    *Prosona, Google Play yerine doğrudan GitHub üzerinden dağıtıldığı için Android kurulum sırasında bir kez standart
    "Bilinmeyen uygulamaları yükle" onayını gösterir. Her sürümde doğrulama için `.sha256` özeti birlikte paylaşılır.*
@@ -88,9 +88,9 @@ için, az görme ya da disleksiyle okurken destek olarak, hareket hâlindeyken e
    **Ayarlar → Ses paketlerini yönet → İndirme sayfasını aç** yolunu izleyin. Tarayıcınızda açılan
    [sherpa-onnx ses modelleri](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) sayfasından bir paket
    indirip Prosona'da **Ses ekle**'ye dokunun:
-   - **Kalite:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (Türkçe ve İngilizce, 10 doğal ses)
-   - **Eko:** daha hafif bir Piper sesi, örneğin `vits-piper-tr_TR-fettah-medium.tar.bz2` (Türkçe) ya da bir
-     `vits-piper-en_*` sesi (İngilizce)
+   - **Ana ses:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (Türkçe ve İngilizce, 10 doğal ses)
+   - **Hafif ses (isteğe bağlı):** bir Piper sesi, örneğin `vits-piper-tr_TR-fettah-medium.tar.bz2` (Türkçe) ya da bir
+     `vits-piper-en_*` sesi (İngilizce); telefon ısındığında kendiliğinden kullanılır
 
    *İnternet gerektiren tek adım budur ve bağlantıyı kuran Prosona değil, tarayıcınızdır.*
 
@@ -146,8 +146,9 @@ tamamen çevrimdışı. Konuşanları oyun başlıklarından veya diyalog ipuçl
 sesten biriyle eşleştirir. Yönetmen yine sizsiniz: istediğiniz sesi sabitleyin, eş adları birleştirin ve oyunlarda
 konuşmacı adlarının okunmasını kapatın.
 
-- **Kalite ya da Eko.** Kalite (Supertonic 3), Türkçe ve İngilizce konuşan on doğal sesle çok sesli kadroyu çalıştırır.
-  Eko (Piper), daha uzun pil ömrü için tek sesle hafif çalışır.
+- **Otomatik ısı koruması.** Ana ses (Supertonic 3), Türkçe ve İngilizce konuşan on doğal sesle çok sesli kadroyu
+  çalıştırır. Telefon ısınırsa kurulu hafif bir ses (Piper) bir süre okur; telefon soğuyunca ana sesiniz ve kadronuz
+  kendiliğinden geri gelir. Yönetmeniz gereken bir anahtar yoktur.
 - **Sesler arasında yeniden yükleme yok.** Karakter değiştiğinde yüklü model üzerinde yalnızca konuşmacı kimliği
   değişir; diyaloglar duraksamadan akar.
 
@@ -254,9 +255,9 @@ Kod tabanı iki modüle ayrılır:
 Tasarım notları [`docs/PLAN.md`](docs/PLAN.md), her sürümün spesifikasyonu [`docs/specs/`](docs/specs/) klasöründedir.
 
 <details>
-<summary><b>Kalite ve Eko, yan yana</b></summary>
+<summary><b>Ana ses ve hafif ses, yan yana</b></summary>
 
-| | **Kalite** | **Eko** |
+| | **Ana ses** | **Hafif ses** |
 |---|---|---|
 | Model | Supertonic 3 (int8, sherpa-onnx paketi) | Piper (VITS) |
 | Örnekleme hızı | 44,1 kHz | 22,05 kHz |
@@ -278,10 +279,12 @@ motor tutar ve çıkarımı ayrılmış bir iş parçacığında yürütür; kon
 
 Önden okuma arabelleği termal bütçe işlevi görür. `ResourceGovernor` sabit bir sayaç yerine bu arabelleği izler:
 telefon ısındığında en az 30 sn tampon doluyken sentezler arasına duyulmayan soğuma araları koyar. Akış adımlarını
-(5 → 4 → 3) yalnızca arabellek gerçekten erimeye başladığında ve modeli yeniden yüklemeden düşürür. 30 sn süren kritik
-ısınmada ya da Kalite üç adımda bile yetişemediğinde, kurulu bir Eko sesi varsa bir sonraki cümlede Eko'ya geçebilir
-(*Isınınca Eko'ya geç*); kendiliğinden geri dönmez. Ayrı, isteğe bağlı bir ayar (*Kaliteyi düşürerek pil tasarrufu
-yap*) pil tasarrufu modunda, pil %20'nin altındayken ya da telefon ısındığında da kaliteyi düşürür.
+(5 → 4 → 3) yalnızca arabellek gerçekten erimeye başladığında ve modeli yeniden yüklemeden düşürür. Telefon 30 sn
+boyunca ciddi biçimde ısındığında (kritik ısınmada hemen) ya da ana ses üç adımda bile yetişemediğinde, kurulu hafif
+bir sese bir sonraki cümlede geçer. Bu güvenlik ağı her zaman açıktır ve bir anahtarı yoktur. Isınma nedeniyle
+geçildiyse telefon iki dakika serin kaldığında ana ses (ve varsa çok sesli kadro) bir cümle başında geri gelir; kısa
+süre içinde yeniden ısınırsa bir sonraki soğuma süresi iki katına çıkar (en fazla 16 dakika). Yetişememe nedeniyle
+geçildiyse ana ses bir sonraki dinlemede yeniden denenir. Bunların hiçbiri kayıtlı ayarlarınızı değiştirmez.
 
 </details>
 

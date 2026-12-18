@@ -68,7 +68,7 @@ required.
 ## Install and get started
 
 1. **Install the Android app.** Open the [latest release](https://github.com/order-afk/Prosona/releases/latest) and
-   download `prosona-*-release.apk` (~42 MB; requires Android 8.0 or later on 64-bit ARM). Tap the downloaded APK to
+   download `prosona-*-release.apk` (~40 MB; requires Android 8.0 or later on 64-bit ARM). Tap the downloaded APK to
    install.
    *Because Prosona is distributed directly on GitHub rather than Google Play, Android will show its standard "Install
    unknown apps" prompt once during setup. A `.sha256` checksum is published alongside every release for verification.*
@@ -87,9 +87,9 @@ required.
    voice packages → Open download page** to visit the
    [sherpa-onnx voice models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) page in your browser,
    download a package, then tap **Add voice** back in Prosona:
-   - **Standard:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (10 natural voices, English and Turkish)
-   - **Power Saver:** a lighter Piper voice such as `vits-piper-tr_TR-fettah-medium.tar.bz2` (Turkish) or a
-     `vits-piper-en_*` voice (English)
+   - **Main voice:** `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (10 natural voices, English and Turkish)
+   - **Lighter voice (optional):** a Piper voice such as `vits-piper-tr_TR-fettah-medium.tar.bz2` (Turkish) or a
+     `vits-piper-en_*` voice (English), used automatically while the phone is warm
 
    *This is the only step that uses the internet, and it happens in your browser—never inside Prosona.*
 
@@ -146,9 +146,9 @@ each character a distinct voice while the narrator reads the rest—entirely off
 or dialogue attribution and matches them across ten voices by gender and age. You remain in control: lock any voice,
 merge aliases, or skip spoken character names in plays.
 
-- **Standard or Power Saver.** Standard (Supertonic 3) delivers ten natural EN/TR voices and powers Persona casts.
-  Power Saver (Piper) runs lighter for longer battery life in a single voice; your Persona cast returns automatically
-  in Standard.
+- **Automatic heat protection.** The main voice (Supertonic 3) delivers ten natural EN/TR voices and powers Persona
+  casts. If the phone gets hot, an installed lighter voice (Piper) reads for a while; your main voice and Persona cast
+  return on their own once it cools down. There is no switch to manage.
 - **Zero reloading between speakers.** Switching characters changes only the speaker ID on the loaded model, so
   dialogue flows from line to line without stalls.
 
@@ -256,9 +256,9 @@ The codebase is split into two modules:
 Design notes live in [`docs/PLAN.md`](docs/PLAN.md), and per-release specifications live in [`docs/specs/`](docs/specs/).
 
 <details>
-<summary><b>Standard and Power Saver, side by side</b></summary>
+<summary><b>Main voice and lighter voice, side by side</b></summary>
 
-| | **Standard** | **Power Saver** |
+| | **Main voice** | **Lighter voice** |
 |---|---|---|
 | Model | Supertonic 3 (int8, sherpa-onnx package) | Piper (VITS) |
 | Sample rate | 44.1 kHz | 22.05 kHz |
@@ -281,11 +281,12 @@ time on a dedicated thread; changing speakers or flow steps never reloads the mo
 The read-ahead buffer acts as the thermal budget. `ResourceGovernor` watches runway rather than a fixed timer: when
 the phone warms up, it inserts silent cooldown pauses between syntheses while at least 30 s is buffered, which is
 inaudible. It lowers flow steps (5 → 4 → 3) only if the buffer is genuinely draining, without reloading the
-model. Under sustained critical thermal load (30 s), or when Standard still cannot keep up at three steps, Prosona can
-switch to an installed Power Saver voice at the next sentence (*Switch to Power Saver when hot*). It does not switch
-back mid-listen, and it never overwrites your choice: Standard (and any Persona cast) is tried again the next time you
-play. A separate opt-in toggle (*Save battery by lowering quality*) also lowers quality in battery saver, below 20 %
-battery, or when the phone is warm.
+model. When the phone stays severely hot for 30 s (or at once at critical heat), or when the main voice still cannot
+keep up at three steps, Prosona switches to an installed lighter voice at the next sentence. This safety net is always
+on and has no switch. After a heat switch, once the phone has stayed cool for two minutes, the main voice (and any
+Persona cast) returns at a sentence start; heat that comes back soon after doubles the next cool-down, up to 16
+minutes. After a keep-up switch, the main voice is tried again the next time you play. None of this changes your saved
+settings.
 
 </details>
 
