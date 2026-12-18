@@ -60,6 +60,23 @@ row. A row that your diff touches must still pass its test, and that test must s
 | v1.7.0 Power Saver user stranded on Piper | `Settings.withAutomaticSafetyNet()` on read and on every write (restores included) | `SettingsRepositoryTest.aV170PowerSaverStoreReadsAsTheAutomaticSafetyNetAndKeepsEverythingElse`, `SettingsRepositoryTest.restoredBackupsWithEveryOldEngineAndPolicyNameRestoreCleanly` |
 | A book with only a lighter voice errors | `preferredEngine()` falls back to the installed engine, never saved, re-resolved per session and book | `PlaybackEngineTest.aBookWithOnlyALighterVoicePlaysOnItWithoutAnErrorOrAWrite` |
 
+## v1.7.1: intra-sentence comma breathing (PR 4)
+
+| Symptom if broken | Guard | Test |
+|---|---|---|
+| Breath where the author wrote a dash (`—`/`–` became `, ` in speakText) | `CommaBreathPlanner` reads display text; Sona plans on `item.context.displayText`, Persona on each slice's display | `CommaBreathPlannerTest.dashesAreNeverBreathsEvenThoughSpeakTextTurnsThemIntoCommas`, `CastPlannerTest.clausesArePlannedOnDisplayTextSoAnAsideDashIsNoBreath` |
+| Breath inside `1,000` / `3,5`, a short list or `"yes, sir"` | Digit-flanked commas skipped; list and quote/bracket floors | `CommaBreathPlannerTest.aThousandsCommaIsNeverASplitPoint`, `CommaBreathPlannerTest.aShortSerialListIsNeverBroken`, `CommaBreathPlannerTest.aShortQuotedOrBracketedAsideIsNeverBroken` |
+| Short sentences chopped (`"Well, I think so."`) | ≥ 4 words and ≥ 20 chars on both sides, the right side being the whole remainder | `CommaBreathPlannerTest.shortSentencesAreNeverSplit`, `CommaBreathPlannerTest.nineteenCharactersAreTooFewEvenWithFourWords`, `CommaBreathPlannerTest.fourWordsAndTwentyCharactersOnBothSidesSplit` |
+| A run-on sentence multiplies engine calls and starves the runway | `MAX_SPLITS` = 3 (≤ 4 calls per sentence or span) | `CommaBreathPlannerTest.aRunOnSentenceStopsAtTheSplitCap` |
+| Breath inaudible at 1.0× (trimmed clause edges swallow it), or as long as a sentence end | Bases CALM 240 / NATURAL 180 / BRISK 120 ms (raised 1.5× after device listening), each below its preset's shortest boundary base | `ProsodyPlannerTest.commaBreathBasesAreExactPerPreset`, `ProsodyPlannerTest.theCommaBreathStaysBelowEveryBoundaryPauseOfItsPreset` |
+| Breath ×pauseScale², or not shortened by speed | `commaPauseMs` planned once in `ProsodyPlanner`; `breathFrames` is the only conversion | `ProsodyPlannerTest.commaBreathIsScaledOnceByThePauseScale`, `CommaBreathStitcherTest.breathFramesAreSampleRateTimesMillisecondsOverAThousand` |
+| Stale breath replayed after Rhythm or pause-scale change | `PcmKey.commaPauseMs` (0 when unsplit) | `CommaBreathPlaybackTest.aPauseScaleChangeMissesOnlyTheSentencesThatBreathe`, `CommaBreathPlaybackTest.aPresetChangeResynthesizesTheBreathAtTheNewLengthWithoutAReload`, `PlayedRingTest.aDifferentCommaBreathMissesEvenAtTheSameTempoAndScale` |
+| Trailing pause doubled or moved into the buffer | Breath inside PCM, trailing pause on `chunk.gapMs` only | `CommaBreathPlaybackTest.sonaReadsEachClauseApartWithTheExactBreathAndOneTrailingPause` |
+| Extra pause at a quote/attribution boundary in Persona | Clauses per span; `SpeechSpanSynthesizer` joins spans with the old gaps only | `SpeechSpanSynthesizerTest.aLongLineBreathesInsideItsSpanAndKeepsTheVoiceChangeGapAtTheBoundary`, `CommaBreathPlaybackTest.personaBreathesInsideALongLineAndKeepsTheVoiceChangeGapAtItsBoundary` |
+| Skip/Stop still synthesizes the rest of a sentence | `isCancelled()` + `ensureActive()` between clauses | `CommaBreathStitcherTest.aCancelledClauseCancelsTheSentence`, `CommaBreathPlaybackTest.aSkipDuringASentenceStopsBeforeItsRemainingClauses` |
+| Governor counts the breath twice or not at all | `audioMs` from the stitched PCM, `+ chunk.gapMs` once | `CommaBreathPlaybackTest.theGovernorCountsTheBreathOnceInsideTheBufferAndThePauseOnceOnTheChunk` |
+| Split-page turn early inside a breathing sentence | `recordSentence` subtracts only the trailing pause | `SplitSentenceTurnSchedulerTest.commaBreathsStayInTheSentencesTimeSoATurnInsideABreathingSentenceIsNotEarly` |
+
 ## Anti-patterns seen in review
 
 - Calling `GapPolicy.gapMs(endsBlock, isHeading, pauseScale)` for a trailing pause. It is the pre-v1.7 table and is
@@ -69,6 +86,9 @@ row. A row that your diff touches must still pass its test, and that test must s
   truth is Settings.
 - Persisting anything from `onGovernor`, `startAutoEco`, `endAutoEcoSession`, `sessionEngine` or `recoverFromAutoEco`.
 - Reintroducing an engine, Auto-Eco or thermal toggle, or a "Use main voice" override on the safety-net notice.
+- Looking for comma breaths in `speakText`, or injecting punctuation, ellipses or filler into any text to make one.
+  Breaths are zero PCM written by `CommaBreathStitcher`, nothing else.
+- Planning clauses across a whole multi-voice sentence: a breath would land on a span boundary on top of `GAP_MS`.
 
 ## Doc drift noted (do not "fix" code to match)
 

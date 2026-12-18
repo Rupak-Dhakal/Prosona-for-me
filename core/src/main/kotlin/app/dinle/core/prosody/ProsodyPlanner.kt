@@ -7,7 +7,8 @@ import kotlin.math.sqrt
 
 /**
  * Pure, stateless tempo and pause planning for one segment (spec v3 §5). This is the only place `pause_scale` is
- * applied: the sink turns [ProsodyPlan.trailingPauseMs] into frames as it is.
+ * applied: the sink turns [ProsodyPlan.trailingPauseMs] into frames as it is, and synthesis writes
+ * [ProsodyPlan.commaPauseMs] between comma clauses as it is.
  */
 object ProsodyPlanner {
     // The window SynthesisParams requires (TtsContracts.kt); user speed and pauseScale share it.
@@ -27,6 +28,7 @@ object ProsodyPlanner {
             ttsSpeed = calibrateTempo(userSpeed, preset),
             trailingPauseMs = pauseMs(profile, type, context, userSpeed, pauseScale),
             boundaryType = type,
+            commaPauseMs = commaPauseMs(profile, userSpeed, pauseScale),
         )
     }
 
@@ -72,6 +74,16 @@ object ProsodyPlanner {
         // √scale: pauseScale 0.5 still lowers the floor (by ~29 %), but far less than it lowers the pause itself.
         val floor = max(profile.minPauseMs.toDouble(), profile.floorPauseMs.getValue(type) * sqrt(scale))
         return jittered.coerceIn(floor, profile.maxPauseMs.toDouble()).roundToInt()
+    }
+
+    /**
+     * v1.7.1: the breath between two comma clauses. Shaped like [pauseMs] (pauseScale once, clamped; divided once by
+     * the clamped user speed) but exact, with no jitter or floor, so synthesis writes precisely this much silence and
+     * nothing downstream scales it again.
+     */
+    private fun commaPauseMs(profile: ProsodyProfile, userSpeed: Float, pauseScale: Float): Int {
+        val scale = orNormal(pauseScale).coerceIn(MIN_FACTOR, MAX_FACTOR).toDouble()
+        return (profile.commaBreathMs / speedScaleFactor(userSpeed).toDouble() * scale).roundToInt()
     }
 
     /**

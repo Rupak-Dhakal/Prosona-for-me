@@ -22,6 +22,10 @@ data class CastDefaults(val mode: VoiceCastMode, val skipCues: Boolean)
  * in the string handed to the engine only ("KING." is said "King.", not spelled), and a character's words that stop
  * without a sentence mark get a closing period there (device fix 7). The page never sees either.
  *
+ * v1.7.1: each span also carries its comma clauses ([SpeechSpan.clauses]), planned by CommaBreathPlanner on that
+ * slice's own display text and prepared the same way, so Persona breathes inside a long line exactly like Sona and
+ * never at a span boundary. Only the last clause of a character's words gets the closing period.
+ *
  * A book's cast is loaded once and kept while [generation] and the default narrator voice stay the same (every write through CastRepository bumps
  * it). At the start of each producer run the book row's [stamp] is compared too, which catches changes made outside
  * the repository (a restore, a re-index), and the global [defaults] are read again.
@@ -78,22 +82,46 @@ class CastPlanner(
             // Nobody speaks here: the stored path, unless a narrator lock changes the voice of the whole sentence.
             if (narrator == request.narratorVoice) return null
             val text = speech.speakText(request.book, request.chapter, request.segment)
-            return if (text.isBlank()) emptyList() else listOf(SpeechSpan(text, narrator))
+            if (text.isBlank()) return emptyList()
+            val seg = request.segment
+            val clauses = CommaBreathStitcher.prepare(request.chapter.text.substring(seg.start, seg.end), request.book.language) { a, b ->
+                speech.speakSpan(request.book, request.chapter, seg.start + a, seg.start + b)
+            }
+            return listOf(SpeechSpan(text, narrator, clauses = clauses))
         }
         val skip = cast.skipCues ?: l.defaults.skipCues
         val slices = CastSlices.slice(request.chapter.text, request.segment.start, request.segment.end, ranges, narrator, skip)
         return slices.mapNotNull { s ->
-            val prepared = if (s.cues.isEmpty()) {
+            // A spoken cue is title-cased for the engine; same length, so a clause cut on display text lines up with it.
+            val speakable = if (s.cues.isEmpty()) null else speakableDisplay(request, s)
+            val prepared = if (speakable == null) {
                 speech.speakSpan(request.book, request.chapter, s.start, s.end)
             } else {
-                speech.speakDisplay(request.book, speakableDisplay(request, s))
+                speech.speakDisplay(request.book, speakable)
             }
             if (!prepared.any(Char::isLetterOrDigit)) return@mapNotNull null
             // Device fix 7: a character's words read on their own end like a sentence, or Supertonic rushes them.
-            val text = if (isSpeech(ranges, s)) CastNames.closedSpeech(prepared) else prepared
+            val closes = isSpeech(ranges, s)
+            val text = if (closes) CastNames.closedSpeech(prepared) else prepared
             val pauseAfter = s.cues.isNotEmpty() || CastNames.endsSentence(request.chapter.text, s.start, s.end)
-            SpeechSpan(text, s.voiceId, s.isSpeakerCue, pauseAfter)
+            SpeechSpan(text, s.voiceId, s.isSpeakerCue, pauseAfter, clausesOf(request, s, speakable, closes))
         }
+    }
+
+    /**
+     * v1.7.1: the slice's comma clauses, planned on its display text alone (never on speakText) and prepared like the
+     * whole slice; only the last one is closed like a character's line, the others keep their comma.
+     */
+    private suspend fun clausesOf(request: CastRequest, s: CastSlice, speakable: String?, closes: Boolean): List<String> {
+        val display = request.chapter.text.substring(s.start, s.end)
+        val clauses = CommaBreathStitcher.prepare(display, request.book.language) { a, b ->
+            if (speakable == null) {
+                speech.speakSpan(request.book, request.chapter, s.start + a, s.start + b)
+            } else {
+                speech.speakDisplay(request.book, speakable.substring(a, b))
+            }
+        }
+        return if (closes && clauses.isNotEmpty()) clauses.dropLast(1) + CastNames.closedSpeech(clauses.last()) else clauses
     }
 
     /** The book's own mode, or the global default for a book on INHERIT. */

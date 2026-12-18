@@ -39,4 +39,17 @@ class PlayedRingTest {
         ring.heard(SegmentRef(1, 0)) // a skip far ahead
         assertNull(ring.take(ref(3), key))
     }
+
+    @Test
+    fun aDifferentCommaBreathMissesEvenAtTheSameTempoAndScale() {
+        val breathing = key.copy(commaPauseMs = 240)
+        ring.put(ref(0), breathing, ShortArray(1))
+        assertNotNull(ring.take(ref(0), breathing))
+        assertNull(ring.take(ref(0), breathing.copy(commaPauseMs = 480))) // pause scale 2.0
+        assertNull(ring.take(ref(0), breathing.copy(commaPauseMs = 0))) // read in one piece
+        // CALM at 1.0x and NATURAL at 0.9375x share the 0.90 tempo but not the breath (240 vs 192 ms).
+        val multi = PcmKey(key.profile, key.params.copy(speed = 0.90f), listOf(SpeechSpan("a", 1, clauses = listOf("a,", "b."))), 1f, 240)
+        ring.put(ref(1), multi, ShortArray(1))
+        assertNull(ring.take(ref(1), multi.copy(commaPauseMs = 192)))
+    }
 }

@@ -5,9 +5,10 @@ description: >-
   and the reader's sentence clock. Trigger on: editing or debugging core/prosody (ProsodyPlanner, ProsodyProfile,
   SegmentContext as the planner consumes it), SherpaSupertonicEngine / SupertonicGeneration, SherpaPiperEngine,
   EngineManager, PlaybackEngine, EffectivePlaybackState / runtimeState, ResourceGovernor, Auto-Eco, RunwayMonitor,
-  SynthesisPipeline, SpeechSpanSynthesizer, AudioTrackSink, SinkTimeline, PcmFeeder, PcmChunk / GapPolicy,
-  PlayedRing, SplitSentenceTurnScheduler / SentenceClock; symptoms such as wrong tempo, doubled or missing pauses,
-  stale audio after a Rhythm change, highlight drift, Auto-Eco not ending or reverting on Stop, a stuck degraded
+  SynthesisPipeline, SpeechSpanSynthesizer, CommaBreathPlanner / CommaBreathStitcher (comma breaths), AudioTrackSink,
+  SinkTimeline, PcmFeeder, PcmChunk / GapPolicy, PlayedRing, SplitSentenceTurnScheduler / SentenceClock; symptoms such
+  as wrong tempo, doubled or missing pauses, a breath in a list or at a dash, stale audio after a Rhythm change,
+  highlight drift, Auto-Eco not ending or reverting on Stop, a stuck degraded
   chip, thermal behaviour, or Turkish circumflex mispronunciation. Do NOT trigger on: EPUB/PDF import, Segmenter,
   SpeechNormalizer, TextCleaner or BookCastAnalyzer heuristics (use prosona-epub-pdf-pipeline); Compose layout,
   strings, theming or TalkBack copy (use prosona-compose-ui-l10n); release, CI or F-Droid work (CLAUDE.md and
@@ -26,7 +27,7 @@ This skill covers the domain contracts that sit under them.
 1. **Locate the seam.** Find the file in the map below. A change touching more than one layer (planner, pipeline,
    sink, actor, reader) needs a test at each layer. Done when you can name the owner of every value your change
    reads or writes.
-2. **Check single application.** For tempo, pause, `pause_scale` and silence frames, trace the value from
+2. **Check single application.** For tempo, pause, comma breath, `pause_scale` and silence frames, trace the value from
    `ProsodyPlanner.plan` to the ear and confirm it is multiplied once (rules below). Done when no new `* pauseScale`,
    speed multiplier or ms→frames conversion appears outside its owner.
 3. **Write the test first.** Extend the guarding test class from the test map, or add a case to it. Done when the
@@ -59,6 +60,12 @@ This skill covers the domain contracts that sit under them.
   that size. Silence is never materialised, so a 2.2 s heading pause at 44.1 kHz costs no allocation.
 - `GapPolicy.gapMs(...)` survives **only** to size the pause *inside* a multi-voice sentence. It never sizes a
   trailing pause.
+- **Comma breath (v1.7.1)**: `ProsodyPlan.commaPauseMs` is `ProsodyProfile.commaBreathMs` (CALM 240, NATURAL 180,
+  BRISK 120) × clamped `pauseScale` ÷ clamped user speed, computed once in the planner, exact (no jitter, no floor).
+  The bases were raised 1.5× on device: each clause's edges are trimmed, so smaller breaths vanished into the word
+  flow at 1.0×. Each stays below its preset's shortest boundary pause, so a breath never sounds like a sentence end.
+  `CommaBreathStitcher.breathFrames` (`sampleRate × ms / 1000`, rounded down) is its one ms→frames conversion. Nothing
+  else scales it.
 
 ## Invariant 2: preference vs runtime (the actor)
 
@@ -91,10 +98,14 @@ This skill covers the domain contracts that sit under them.
   travels on the chunk and is re-planned on replay. `PcmKey` includes the full `SynthesisParams` with the
   **calibrated** `ttsSpeed`, so a CALM / NATURAL / BRISK switch misses the ring instead of replaying audio at the
   old tempo. Nothing reloads ONNX.
+- **Comma breaths are inside the buffer**, so `PcmKey.commaPauseMs` holds the breath a buffer was stitched with, or `0`
+  when it was made in one piece. A preset or pause-scale change misses only the sentences that breathe; the others keep
+  their entry. Never key a breathing buffer without it (equal `ttsSpeed` does not mean an equal breath).
 - A multi-voice buffer bakes in its inner speaker pauses, so its `PcmKey.pauseScale` is `run.pauseScale`. A
   single-voice key uses `1f`.
 - **The governor is told the real buffer added:** `ResourceGovernor.Sample.addedMs = audioMs + chunk.gapMs`, which
-  feeds `RunwayMonitor.effectiveRtf`. Report the planned gap, never a fixed `GapPolicy` constant.
+  feeds `RunwayMonitor.effectiveRtf`. Report the planned gap, never a fixed `GapPolicy` constant. `audioMs` already
+  holds the comma breaths (they are PCM), so they count once; `synthMs` spans every clause call.
 - **Multi-voice** (`SpeechSpanSynthesizer.synthesize`): every span gets the run's calibrated params (only `voiceId`
   changes, never a reload). There is `GAP_MS` = 55 between voices, a sentence pause after a `pauseAfter` span, and
   `plan.trailingPauseMs` once, at the segment boundary, from the sink.
@@ -103,9 +114,34 @@ This skill covers the domain contracts that sit under them.
   It resets, and is no longer clean, on a mid-sentence speed, preset or pause-scale change, or on
   `PLAYING/PAUSED → BUFFERING/PREPARING`. `SplitSentenceTurnScheduler.recordSentence(chars, audibleMs, speed,
   trailingPauseMs)` subtracts the planned pause before calibrating. `ReaderViewModel` re-plans that pause with
-  `ProsodyPlanner` for the completed sentence.
+  `ProsodyPlanner` for the completed sentence. Comma breaths and multi-voice inner gaps are *not* subtracted: they lie
+  inside the sentence, so they belong to its rate and a split-page turn inside it is not early.
 - **The highlight follows the ear.** `SinkTimeline` registers a boundary at the first frame of each chunk's PCM. The
-  chunk's silence follows its own PCM, so the highlight and position stay on sentence N through its pause.
+  chunk's silence follows its own PCM, so the highlight and position stay on sentence N through its pause (and through
+  its comma breaths, which are part of that PCM).
+
+## Invariant 5: comma breathing on display text (v1.7.1)
+
+- `CommaBreathPlanner.clauses(displayText, language)` (`core/src/main/kotlin/app/dinle/core/prosody/CommaBreathPlanner.kt`) reads **display
+  text only**. `SpeechNormalizer` turns aside dashes into commas and spells `3,5`, so planning on `speakText` breathes
+  where the author wrote none. Segments, offsets, `speakText` and `TEXT_PIPELINE_VERSION` never change.
+- A comma breathes only if: whitespace follows it (past a closing quote) and no digit flanks both sides; both the
+  clause it closes and **the whole remainder** have ≥ `MIN_WORDS` (4) words and ≥ `MIN_CHARS` (20) chars (whitespace
+  runs count as one, the comma counts); the same floor holds inside its quotes or brackets; it is not in a short list
+  (an item under 4 words between commas beside it, or a 1–2 word item before and/or/ve/veya right after it unless a
+  clause opener like but/ama follows); and fewer than `MAX_SPLITS` (3) breaths were taken. Otherwise one `Clause`
+  (the whole text) is returned and synthesis is the earlier single call.
+- A non-final clause **keeps its comma** (`"And then it started,"`): neither engine wrapper strips it, and
+  `Pcm.trimSilence` trims any silence the model adds after it, so it never stacks with the breath.
+- **Sona**: `SynthesisPipeline` asks `CommaBreathStitcher.prepare` (clauses via `SpeechPrep.speakSpan`, so rules and
+  normalizer apply per clause) and `CommaBreathStitcher.speak`, which is one `host.synthesize` with the whole text unless
+  `commaPauseMs > 0` and there are ≥ 2 clauses. ECO breathes too.
+- **Persona**: `CastPlanner` fills `SpeechSpan.clauses` from each slice's own display text (only the last clause of a
+  character's words gets `CastNames.closedSpeech`). `SpeechSpanSynthesizer` stitches clauses **inside** a span; joins
+  between spans keep `GAP_MS` / the sentence pause, so a breath never lands on a span boundary.
+- Between clauses the stitcher checks `isCancelled()` (epoch) and `ensureActive()`, so Stop, Seek and Skip never
+  synthesize the remaining clauses. Every clause is a separate `TtsEngine.synthesize`, so Supertonic's TR circumflex
+  fold applies to each.
 
 ## Invariant 4: Supertonic Turkish circumflex guard
 
@@ -125,7 +161,8 @@ This skill covers the domain contracts that sit under them.
 | Concern | File |
 |---|---|
 | Presets, profiles, `ProsodyPlan`, `SegmentContext` | `core/src/main/kotlin/app/dinle/core/prosody/ProsodyModels.kt` |
-| Boundary classification, tempo, pause | `core/src/main/kotlin/app/dinle/core/prosody/ProsodyPlanner.kt` |
+| Boundary classification, tempo, pause, comma breath | `core/src/main/kotlin/app/dinle/core/prosody/ProsodyPlanner.kt` |
+| Where a sentence breathes (display text) | `core/src/main/kotlin/app/dinle/core/prosody/CommaBreathPlanner.kt` |
 | Punctuation reading (ellipsis, dash asides) | `core/src/main/kotlin/app/dinle/core/prosody/LanguageProsodyRules.kt` |
 | QUALITY engine, `SupertonicGeneration` | `app/src/main/java/app/dinle/tts/SherpaSupertonicEngine.kt` |
 | ECO engine | `app/src/main/java/app/dinle/tts/SherpaPiperEngine.kt` |
@@ -136,6 +173,8 @@ This skill covers the domain contracts that sit under them.
 | Starvation detection | `app/src/main/java/app/dinle/playback/RunwayMonitor.kt` |
 | Producer, per-segment plan, ring lookup | `app/src/main/java/app/dinle/playback/SynthesisPipeline.kt` |
 | Multi-voice joins | `app/src/main/java/app/dinle/playback/SpeechSpanSynthesizer.kt` |
+| Clause prep and breath stitching (Sona and Persona) | `app/src/main/java/app/dinle/playback/CommaBreathStitcher.kt` |
+| Per-span clauses, `closedSpeech` | `app/src/main/java/app/dinle/playback/CastPlanner.kt` |
 | Segment + `SegmentContext` walk | `app/src/main/java/app/dinle/playback/SegmentSource.kt` |
 | `PcmChunk`, `GapPolicy` | `app/src/main/java/app/dinle/playback/PcmChunk.kt` |
 | `AudioTrack` thread (`tts-audio`) | `app/src/main/java/app/dinle/playback/AudioTrackSink.kt` |
@@ -148,11 +187,15 @@ This skill covers the domain contracts that sit under them.
 
 | Behaviour | Guarding test |
 |---|---|
-| Tempo and pause tables, jitter, clamps, dash and ellipsis rules | `core/src/test/kotlin/app/dinle/core/prosody/ProsodyPlannerTest.kt` |
+| Tempo and pause tables, jitter, clamps, dash and ellipsis rules, `commaPauseMs` | `core/src/test/kotlin/app/dinle/core/prosody/ProsodyPlannerTest.kt` |
+| Comma split rules: floor, lists, numbers, dashes, quotes, cap | `core/src/test/kotlin/app/dinle/core/prosody/CommaBreathPlannerTest.kt` |
+| Breath frames, one-call fast path, cancellation between clauses | `app/src/test/java/app/dinle/playback/CommaBreathStitcherTest.kt` |
+| Breaths through the engine: Sona, ECO, Persona, ring, governor, skip | `app/src/test/java/app/dinle/playback/CommaBreathPlaybackTest.kt` |
 | Plan reaches engine and sink exactly once | `app/src/test/java/app/dinle/playback/ProsodyPlaybackTest.kt` |
 | Gap frames, zero-buffer pieces, highlight through the pause | `app/src/test/java/app/dinle/playback/SinkTimelineTest.kt`, `app/src/test/java/app/dinle/playback/PcmFeederTest.kt` |
 | Ring keys and retention | `app/src/test/java/app/dinle/playback/PlayedRingTest.kt` |
-| Multi-voice tempo and pauses | `app/src/test/java/app/dinle/playback/MultiVoicePlaybackTest.kt`, `app/src/test/java/app/dinle/playback/SpeechSpanSynthesizerTest.kt` |
+| Multi-voice tempo and pauses, breaths inside spans | `app/src/test/java/app/dinle/playback/MultiVoicePlaybackTest.kt`, `app/src/test/java/app/dinle/playback/SpeechSpanSynthesizerTest.kt` |
+| Per-span clauses on display text | `app/src/test/java/app/dinle/playback/CastPlannerTest.kt` |
 | Actor, Auto-Eco, runtime state | `app/src/test/java/app/dinle/playback/PlaybackEngineTest.kt`, `app/src/test/java/app/dinle/playback/ResourceGovernorTest.kt` |
 | Effective RTF counts the gap | `app/src/test/java/app/dinle/playback/RunwayMonitorTest.kt` |
 | Safety-net normalization of legacy prefs and backups | `app/src/test/java/app/dinle/data/SettingsRepositoryTest.kt` |
@@ -162,7 +205,8 @@ This skill covers the domain contracts that sit under them.
 ## References
 
 - `references/regressions.md`: the A2–v1.7.1 regression catalog (symptom, guard, test). Read it before any
-  change to `PlaybackEngine`, `ResourceGovernor`, `SynthesisPipeline`, `PlayedRing` or `SentenceClock`.
+  change to `PlaybackEngine`, `ResourceGovernor`, `SynthesisPipeline`, `PlayedRing`, `SentenceClock`, `CastPlanner`
+  or `CommaBreathPlanner`.
 - `references/device-checks.md`: the Gradle targets and the adb thermal, wake-lock and memory checks, with what each
   governor mode should do at each thermal status.
 - `docs/specs/sona-persona-prosody.md` §5: the locked pause and tempo tables. The planner is the source of truth

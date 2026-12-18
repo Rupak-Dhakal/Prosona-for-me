@@ -1,6 +1,7 @@
 package app.dinle.tts
 
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.prosody.CommaBreathPlanner
 import app.dinle.core.tts.SynthesisParams
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -73,5 +74,17 @@ class SupertonicGenerationTest {
     fun englishTextIsNotTouched() {
         val text = "The rôle of Âdem in the café — millî? No."
         assertEquals(text, SupertonicGeneration.sanitizeForSupertonic(text, BookLanguage.EN))
+    }
+
+    @Test
+    fun everyTurkishCommaClauseIsFoldedLikeTheWholeSentence() {
+        // v1.7.1: a breathing sentence reaches the engine clause by clause; each call folds its own circumflexes.
+        val display = "Hâlâ bu MİLLÎ meseleyi düşünen yorgun adam, mahkûm gibi odasında sessizce dolaşıp duruyordu."
+        val clauses = CommaBreathPlanner.split(display, BookLanguage.TR)
+        assertEquals(2, clauses.size)
+        val folded = clauses.map { SupertonicGeneration.sanitizeForSupertonic(it, BookLanguage.TR) }
+        assertEquals(SupertonicGeneration.sanitizeForSupertonic(display, BookLanguage.TR), folded.joinToString(" "))
+        assertEquals("Hala bu MİLLİ meseleyi düşünen yorgun adam,", folded[0])
+        assertEquals("mahkum gibi odasında sessizce dolaşıp duruyordu.", folded[1])
     }
 }
