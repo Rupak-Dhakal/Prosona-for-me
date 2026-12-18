@@ -93,9 +93,9 @@ class SinkTimelineTest {
 
     @Test
     fun aCommaBreathInsideTheBufferIsPlayedOnceAndKeepsTheHighlightOnItsSentence() {
-        // v1.7.1: 100 ms + a 120 ms breath (5,292 zero frames) + 100 ms in one buffer, then the planned 400 ms pause.
+        // v1.7.1: 100 ms + a 180 ms breath (7,938 zero frames) + 100 ms in one buffer, then the planned 400 ms pause.
         val clause = speech(4_410)
-        val pcm = clause + ShortArray(5_292) + clause
+        val pcm = clause + ShortArray(7_938) + clause
         val timeline = SinkTimeline()
         timeline.enqueue(chunk(0, pcm, gapMs = 400), sampleRate = 44_100)
         timeline.enqueue(chunk(1, speech(1_000), gapMs = 400), sampleRate = 44_100)

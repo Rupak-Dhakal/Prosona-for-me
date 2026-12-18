@@ -241,14 +241,14 @@ class SplitSentenceTurnSchedulerTest {
     }
 
     @Test fun commaBreathsStayInTheSentencesTimeSoATurnInsideABreathingSentenceIsNotEarly() {
-        // v1.7.1: 150 chars spoken in 10,000 ms with two 120 ms comma breaths inside, then a 400 ms trailing pause.
+        // v1.7.1: 150 chars spoken in 10,000 ms with two 180 ms comma breaths inside, then a 400 ms trailing pause.
         val s = SplitSentenceTurnScheduler()
-        repeat(30) { s.recordSentence(chars = 150, audibleMs = 10_640, speed = 1f, trailingPauseMs = 400) }
+        repeat(30) { s.recordSentence(chars = 150, audibleMs = 10_760, speed = 1f, trailingPauseMs = 400) }
         // Only the trailing pause is taken out; the breaths are inside the sentence, so they are part of its rate.
-        assertEquals(150f / 10.24f, s.charsPerSecond(1f), 0.01f)
-        // A page boundary halfway through is turned halfway through the 10,240 ms heard, not at 5,000 ms (early).
+        assertEquals(150f / 10.36f, s.charsPerSecond(1f), 0.01f)
+        // A page boundary halfway through is turned halfway through the 10,360 ms heard, not at 5,000 ms (early).
         val turn = s.turnsFor(listOf(PageSlice(0, 75), PageSlice(75, 150)), segStart = 0, segEnd = 150, speed = 1f).single()
-        assertEquals(5_120.0, turn.atAudibleMs.toDouble(), 10.0)
+        assertEquals(5_180.0, turn.atAudibleMs.toDouble(), 10.0)
     }
 
     @Test fun thePauseIsRemovedAtTheSpeedItWasPlannedFor() {

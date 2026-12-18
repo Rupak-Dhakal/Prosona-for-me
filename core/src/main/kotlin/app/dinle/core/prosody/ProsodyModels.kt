@@ -42,7 +42,8 @@ data class ProsodyPlan(
 /**
  * Tempo and pause tables for one [ProsodyPreset] (§5.2–§5.4). Floors stop speed and a low `pauseScale` from
  * collapsing a pause; [minPauseMs] is the clean minimum below which no pause goes. [commaBreathMs] (v1.7.1) is the base
- * breath at a qualifying comma inside a sentence; it has no floor or jitter, as it is far below every boundary pause.
+ * breath at a qualifying comma inside a sentence; it has no floor or jitter, as it stays below every boundary pause.
+ * Bases were raised 1.5× after on-device listening: edge-silence trimming of each clause made the first ones inaudible.
  */
 data class ProsodyProfile(
     val baseTempo: Float,
@@ -81,7 +82,7 @@ data class ProsodyProfile(
                 dialogue = 340,
             ),
             floorPauseMs = FLOORS,
-            commaBreathMs = 160,
+            commaBreathMs = 240,
         )
         val NATURAL: ProsodyProfile = ProsodyProfile(
             baseTempo = 0.96f,
@@ -90,7 +91,7 @@ data class ProsodyProfile(
                 dialogue = 260,
             ),
             floorPauseMs = FLOORS,
-            commaBreathMs = 120,
+            commaBreathMs = 180,
         )
         val BRISK: ProsodyProfile = ProsodyProfile(
             baseTempo = 1.05f,
@@ -99,7 +100,7 @@ data class ProsodyProfile(
                 dialogue = 190,
             ),
             floorPauseMs = FLOORS,
-            commaBreathMs = 80,
+            commaBreathMs = 120,
         )
 
         fun of(preset: ProsodyPreset): ProsodyProfile = when (preset) {

@@ -103,10 +103,10 @@ class CommaBreathPlaybackTest {
             texts,
         )
         host.synthesized.forEach { assertEquals("one planned tempo for every clause", 0.96f, it.second.speed, 1e-6f) }
-        // NATURAL at 1.0x and pause scale 1.0: 120 ms = 5,292 frames at 44.1 kHz, once per comma breath.
-        assertEquals(2 * clip() + breath(120), chunkOf(0).pcm.size)
-        assertEquals(3 * clip() + 2 * breath(120), chunkOf(2).pcm.size)
-        assertTrue("the breath is silence", (clip() until clip() + breath(120)).all { chunkOf(0).pcm[it] == 0.toShort() })
+        // NATURAL at 1.0x and pause scale 1.0: 180 ms = 7,938 frames at 44.1 kHz, once per comma breath.
+        assertEquals(2 * clip() + breath(180), chunkOf(0).pcm.size)
+        assertEquals(3 * clip() + 2 * breath(180), chunkOf(2).pcm.size)
+        assertTrue("the breath is silence", (clip() until clip() + breath(180)).all { chunkOf(0).pcm[it] == 0.toShort() })
         // The trailing pause is the planned one, on the chunk, never inside the buffer.
         for (s in 0..3) assertEquals("segment $s", plan(s, ProsodyPreset.NATURAL).trailingPauseMs, chunkOf(s).gapMs)
     }
@@ -130,7 +130,7 @@ class CommaBreathPlaybackTest {
         runCurrent()
         assertEquals(22_050, sink.sampleRate)
         assertEquals(listOf("And then it started,", "like a guilty thing upon a fearful summons."), texts.take(2))
-        assertEquals(2 * clip(22_050) + breath(160, 22_050), chunkOf(0).pcm.size) // CALM: 160 ms = 3,528 frames
+        assertEquals(2 * clip(22_050) + breath(240, 22_050), chunkOf(0).pcm.size) // CALM: 240 ms = 5,292 frames
     }
 
     @Test
@@ -143,7 +143,7 @@ class CommaBreathPlaybackTest {
         runCurrent()
         assertEquals(4, sink.offered.size)
         val addedMs = (0..3).map { s -> chunkOf(s).pcm.size * 1000L / 44_100 + chunkOf(s).gapMs }
-        assertEquals(3 * 2_000L + 2 * 160 + chunkOf(2).gapMs, addedMs[2])
+        assertEquals(3 * 2_000L + 2 * 240 + chunkOf(2).gapMs, addedMs[2])
         // s0 primes the run and is not timed; s1 is one call, s2 three, s3 one.
         assertEquals(5 * 1_000.0 / (addedMs[1] + addedMs[2] + addedMs[3]), governor!!.effectiveRtf()!!, 1e-9)
     }
@@ -155,7 +155,7 @@ class CommaBreathPlaybackTest {
         val engine = engine()
         engine.play(id, SegmentRef(0, 0))
         runCurrent()
-        sink.hearNext() // hearing s0, made at CALM: 160 ms breath
+        sink.hearNext() // hearing s0, made at CALM: 240 ms breath
         runCurrent()
         val profiles = host.acquired.distinct()
         host.synthesized.clear()
@@ -164,7 +164,7 @@ class CommaBreathPlaybackTest {
         runCurrent()
         assertEquals(SegmentRef(0, 0), sink.queue.first().ref)
         assertEquals(listOf("And then it started,", "like a guilty thing upon a fearful summons."), texts.take(2))
-        assertEquals(2 * clip() + breath(80), sink.queue.first().pcm.size)
+        assertEquals(2 * clip() + breath(120), sink.queue.first().pcm.size) // BRISK: 120 ms
         assertEquals("the same model, never reloaded", profiles, host.acquired.distinct())
         assertEquals(0, host.releases)
     }
@@ -190,7 +190,7 @@ class CommaBreathPlaybackTest {
             ),
             texts,
         )
-        assertEquals(2 * clip() + breath(320), sink.queue.first().pcm.size) // 160 ms × 2.0, once
+        assertEquals(2 * clip() + breath(480), sink.queue.first().pcm.size) // 240 ms × 2.0, once
         assertEquals(plan(0, pauseScale = 2.0f).trailingPauseMs, sink.queue.first().gapMs)
         assertEquals(profiles, host.acquired.distinct())
         assertEquals(0, host.releases)
@@ -207,7 +207,7 @@ class CommaBreathPlaybackTest {
         engine.skip(-1) // ◀ sentence at the first one: restarts s0 with identical settings
         runCurrent()
         assertTrue("s0 came from the ring: ${host.synthesized}", texts.none { it.startsWith("And then") })
-        assertEquals(2 * clip() + breath(160), sink.queue.first().pcm.size)
+        assertEquals(2 * clip() + breath(240), sink.queue.first().pcm.size)
     }
 
     // ---- cancellation ----------------------------------------------------------------------------------------------
@@ -277,7 +277,7 @@ class CommaBreathPlaybackTest {
         )
         val gap = (44_100 * SpeechSpanSynthesizer.GAP_MS / 1000).toInt()
         // Breath inside the line, the 55 ms voice-change breath at the boundary, and no comma breath added there.
-        assertEquals(3 * clip() + breath(160) + gap, chunkOf(0).pcm.size)
+        assertEquals(3 * clip() + breath(240) + gap, chunkOf(0).pcm.size)
         assertEquals(plan(0).trailingPauseMs, chunkOf(0).gapMs)
     }
 }

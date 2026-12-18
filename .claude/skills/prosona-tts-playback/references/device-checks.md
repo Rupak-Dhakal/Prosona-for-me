@@ -54,8 +54,8 @@ after that, with `save = false`. A RUNWAY Auto-Eco never recovers mid-session; i
 8. **Cold restart**: Run `adb shell am force-stop app.prosona`, reopen and resume. The position is kept and no stale
    tempo audio plays.
 9. **Comma breathing (v1.7.1)**: In *Hamlet* (EN) play I.i from "And then it started, like a guilty thing" and in
-   *Suç ve Ceza* (TR) a long sentence with a mid-sentence comma, in Sona and then Persona. Expect a short breath at the
-   comma (about 160 / 120 / 80 ms at Sakin / Doğal / Akıcı, pause scale 1.00), no breath in short sentences, short
+   *Suç ve Ceza* (TR) a long sentence with a mid-sentence comma, in Sona and then Persona. Expect a clear breath at the
+   comma (about 240 / 180 / 120 ms at Sakin / Doğal / Akıcı, pause scale 1.00), no breath in short sentences, short
    lists, numbers or at dashes, and the clause before the breath **not hurried** (Supertonic predicts one duration
    per call; device fix 7 saw short standalone fragments rushed). Switch Sakin → Akıcı and drag Duraklama ölçeği
    mid-sentence: the breath changes at once, and `adb logcat -s EngineManager:I` shows no reload.

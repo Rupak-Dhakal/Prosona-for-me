@@ -60,8 +60,10 @@ This skill covers the domain contracts that sit under them.
   that size. Silence is never materialised, so a 2.2 s heading pause at 44.1 kHz costs no allocation.
 - `GapPolicy.gapMs(...)` survives **only** to size the pause *inside* a multi-voice sentence. It never sizes a
   trailing pause.
-- **Comma breath (v1.7.1)**: `ProsodyPlan.commaPauseMs` is `ProsodyProfile.commaBreathMs` (CALM 160, NATURAL 120,
-  BRISK 80) × clamped `pauseScale` ÷ clamped user speed, computed once in the planner, exact (no jitter, no floor).
+- **Comma breath (v1.7.1)**: `ProsodyPlan.commaPauseMs` is `ProsodyProfile.commaBreathMs` (CALM 240, NATURAL 180,
+  BRISK 120) × clamped `pauseScale` ÷ clamped user speed, computed once in the planner, exact (no jitter, no floor).
+  The bases were raised 1.5× on device: each clause's edges are trimmed, so smaller breaths vanished into the word
+  flow at 1.0×. Each stays below its preset's shortest boundary pause, so a breath never sounds like a sentence end.
   `CommaBreathStitcher.breathFrames` (`sampleRate × ms / 1000`, rounded down) is its one ms→frames conversion. Nothing
   else scales it.
 

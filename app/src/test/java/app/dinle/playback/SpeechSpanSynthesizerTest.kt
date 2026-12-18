@@ -93,7 +93,7 @@ class SpeechSpanSynthesizerTest {
             clauses = listOf("\"I have been waiting for you all morning,", "and you never even bothered to call me.\""),
         )
         val pcm = SpeechSpanSynthesizer.synthesize(
-            host, profile, params, listOf(line, SpeechSpan("she said quietly.", 0)), rate, commaPauseMs = 120,
+            host, profile, params, listOf(line, SpeechSpan("she said quietly.", 0)), rate, commaPauseMs = 180,
         ) { false }!!
         assertEquals(
             listOf(
@@ -103,7 +103,7 @@ class SpeechSpanSynthesizerTest {
             ),
             host.synthesized,
         )
-        val breath = rate * 120 / 1000
+        val breath = rate * 180 / 1000
         // One comma breath inside the line, then exactly the 55 ms voice-change gap: nothing extra at the boundary.
         assertEquals(3 * clip + breath + gap, pcm.size)
         assertTrue("inner breath", (clip until clip + breath).all { pcm[it] == 0.toShort() })
@@ -117,8 +117,8 @@ class SpeechSpanSynthesizerTest {
             SpeechSpan("Ophelia.", 4, isSpeakerCue = true, pauseAfter = true),
             SpeechSpan("long clause one, long clause two.", 4, clauses = listOf("long clause one,", "long clause two.")),
         )
-        val pcm = SpeechSpanSynthesizer.synthesize(host, profile, params, spans, rate, commaPauseMs = 80) { false }!!
-        assertEquals(3 * clip + pause + rate * 80 / 1000, pcm.size)
+        val pcm = SpeechSpanSynthesizer.synthesize(host, profile, params, spans, rate, commaPauseMs = 120) { false }!!
+        assertEquals(3 * clip + pause + rate * 120 / 1000, pcm.size)
     }
 
     @Test
@@ -133,7 +133,7 @@ class SpeechSpanSynthesizerTest {
     fun aRestartBetweenTheClausesOfASpanCancelsTheSentence() = runTest {
         val spans = listOf(SpeechSpan("x", 7, clauses = listOf("one,", "two.")), SpeechSpan("narration.", 0))
         // The epoch moves on once the first clause is made: neither the second clause nor the next span is asked for.
-        val pcm = SpeechSpanSynthesizer.synthesize(host, profile, params, spans, rate, commaPauseMs = 120) {
+        val pcm = SpeechSpanSynthesizer.synthesize(host, profile, params, spans, rate, commaPauseMs = 180) {
             host.synthesized.isNotEmpty()
         }
         assertNull(pcm)

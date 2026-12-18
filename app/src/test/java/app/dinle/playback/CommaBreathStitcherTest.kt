@@ -26,16 +26,16 @@ class CommaBreathStitcherTest {
 
     private suspend fun speak(
         clauses: List<String>,
-        commaPauseMs: Int = 120,
+        commaPauseMs: Int = 180,
         text: String = clauses.joinToString(" "),
         cancelled: () -> Boolean = { false },
     ) = CommaBreathStitcher.speak(host, profile, params, text, clauses, rate, commaPauseMs, cancelled)
 
     @Test
     fun breathFramesAreSampleRateTimesMillisecondsOverAThousand() {
-        assertEquals(7_056, CommaBreathStitcher.breathFrames(160, 44_100))
-        assertEquals(5_292, CommaBreathStitcher.breathFrames(120, 44_100))
-        assertEquals(1_764, CommaBreathStitcher.breathFrames(80, 22_050))
+        assertEquals(10_584, CommaBreathStitcher.breathFrames(240, 44_100))
+        assertEquals(7_938, CommaBreathStitcher.breathFrames(180, 44_100))
+        assertEquals(2_646, CommaBreathStitcher.breathFrames(120, 22_050))
         assertEquals(6_041, CommaBreathStitcher.breathFrames(137, 44_100)) // 6,041.7: rounded down
         assertEquals(0, CommaBreathStitcher.breathFrames(0, 44_100))
         assertEquals(0, CommaBreathStitcher.breathFrames(-5, 44_100))
@@ -47,16 +47,16 @@ class CommaBreathStitcherTest {
         assertEquals(listOf("And then it started," to params, "like a guilty thing upon a fearful summons." to params), host.synthesized)
         assertEquals(profile, host.lastProfile)
         assertTrue("never loads a model", host.acquired.isEmpty())
-        val breath = rate * 120 / 1000
+        val breath = rate * 180 / 1000
         assertEquals(2 * clip + breath, pcm.size)
         assertTrue("the breath is silence", (clip until clip + breath).all { pcm[it] == 0.toShort() })
     }
 
     @Test
     fun threeClausesGetTwoBreaths() = runTest {
-        val pcm = speak(listOf("One long clause here,", "a second long clause,", "and the third one."), commaPauseMs = 160)!!
+        val pcm = speak(listOf("One long clause here,", "a second long clause,", "and the third one."), commaPauseMs = 240)!!
         assertEquals(3, host.synthesized.size)
-        assertEquals(3 * clip + 2 * CommaBreathStitcher.breathFrames(160, rate), pcm.size)
+        assertEquals(3 * clip + 2 * CommaBreathStitcher.breathFrames(240, rate), pcm.size)
     }
 
     @Test
@@ -83,8 +83,8 @@ class CommaBreathStitcherTest {
                 isCancelled: () -> Boolean,
             ): ShortArray? = if (text == "silent,") ShortArray(0) else host.synthesize(profile, text, params, isCancelled)
         }
-        val pcm = CommaBreathStitcher.speak(silentHost, profile, params, "x", listOf("first,", "silent,", "last."), rate, 120) { false }!!
-        assertEquals(2 * clip + CommaBreathStitcher.breathFrames(120, rate), pcm.size)
+        val pcm = CommaBreathStitcher.speak(silentHost, profile, params, "x", listOf("first,", "silent,", "last."), rate, 180) { false }!!
+        assertEquals(2 * clip + CommaBreathStitcher.breathFrames(180, rate), pcm.size)
     }
 
     @Test
@@ -99,7 +99,7 @@ class CommaBreathStitcherTest {
             ): ShortArray? = host.synthesize(profile, text, params, isCancelled).also { calls++ }
         }
         // The epoch moves on while clause one is synthesized: clauses two and three are never asked for.
-        val pcm = CommaBreathStitcher.speak(countingHost, profile, params, "x", listOf("one,", "two,", "three."), rate, 120) { calls >= 1 }
+        val pcm = CommaBreathStitcher.speak(countingHost, profile, params, "x", listOf("one,", "two,", "three."), rate, 180) { calls >= 1 }
         assertNull(pcm)
         assertEquals(listOf("one,"), host.synthesized.map { it.first })
     }
@@ -132,7 +132,7 @@ class CommaBreathStitcherTest {
                     isCancelled: () -> Boolean,
                 ): ShortArray? = host.synthesize(profile, text, params, isCancelled).also { self.cancel() }
             }
-            CommaBreathStitcher.speak(cancellingHost, profile, params, "x", listOf("one,", "two."), rate, 120) { false }
+            CommaBreathStitcher.speak(cancellingHost, profile, params, "x", listOf("one,", "two."), rate, 180) { false }
         }
         testScheduler.advanceUntilIdle()
         assertTrue(job.isCancelled)

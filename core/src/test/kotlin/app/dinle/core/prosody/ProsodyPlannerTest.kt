@@ -498,19 +498,19 @@ class ProsodyPlannerTest {
 
     @Test
     fun commaBreathBasesAreExactPerPreset() {
-        assertEquals(160, comma(ProsodyPreset.CALM))
-        assertEquals(120, comma(ProsodyPreset.NATURAL))
-        assertEquals(80, comma(ProsodyPreset.BRISK))
+        assertEquals(240, comma(ProsodyPreset.CALM))
+        assertEquals(180, comma(ProsodyPreset.NATURAL))
+        assertEquals(120, comma(ProsodyPreset.BRISK))
     }
 
     @Test
     fun commaBreathIsScaledOnceByThePauseScale() {
-        assertEquals(80, comma(ProsodyPreset.CALM, pauseScale = 0.5f))
-        assertEquals(60, comma(ProsodyPreset.NATURAL, pauseScale = 0.5f))
-        assertEquals(40, comma(ProsodyPreset.BRISK, pauseScale = 0.5f))
-        assertEquals(240, comma(ProsodyPreset.CALM, pauseScale = 1.5f))
-        assertEquals(180, comma(ProsodyPreset.NATURAL, pauseScale = 1.5f))
-        assertEquals(120, comma(ProsodyPreset.BRISK, pauseScale = 1.5f))
+        assertEquals(120, comma(ProsodyPreset.CALM, pauseScale = 0.5f))
+        assertEquals(90, comma(ProsodyPreset.NATURAL, pauseScale = 0.5f))
+        assertEquals(60, comma(ProsodyPreset.BRISK, pauseScale = 0.5f))
+        assertEquals(360, comma(ProsodyPreset.CALM, pauseScale = 1.5f))
+        assertEquals(270, comma(ProsodyPreset.NATURAL, pauseScale = 1.5f))
+        assertEquals(180, comma(ProsodyPreset.BRISK, pauseScale = 1.5f))
         // Linear in the scale, never squared: 2.0 doubles the 1.0 breath exactly.
         for (preset in ProsodyPreset.entries) {
             assertEquals(preset.name, 2 * comma(preset), comma(preset, pauseScale = 2.0f))
@@ -521,17 +521,17 @@ class ProsodyPlannerTest {
     fun commaBreathPauseScaleIsClampedLikeTheTrailingPause() {
         assertEquals(comma(ProsodyPreset.CALM, pauseScale = 2.0f), comma(ProsodyPreset.CALM, pauseScale = 3.0f))
         assertEquals(comma(ProsodyPreset.CALM, pauseScale = 0.5f), comma(ProsodyPreset.CALM, pauseScale = 0.1f))
-        assertEquals(160, comma(ProsodyPreset.CALM, pauseScale = Float.NaN))
+        assertEquals(240, comma(ProsodyPreset.CALM, pauseScale = Float.NaN))
     }
 
     @Test
     fun aFasterUserSpeedShortensTheCommaBreathOnceLikeTheTrailingPause() {
-        assertEquals(80, comma(ProsodyPreset.CALM, userSpeed = 2.0f))
-        assertEquals(128, comma(ProsodyPreset.CALM, userSpeed = 1.25f))
-        assertEquals(96, comma(ProsodyPreset.NATURAL, userSpeed = 1.25f))
-        assertEquals(160, comma(ProsodyPreset.BRISK, userSpeed = 0.5f))
-        // Speed and scale meet once each: 160 × 1.5 / 1.25.
-        assertEquals(192, comma(ProsodyPreset.CALM, userSpeed = 1.25f, pauseScale = 1.5f))
+        assertEquals(120, comma(ProsodyPreset.CALM, userSpeed = 2.0f))
+        assertEquals(192, comma(ProsodyPreset.CALM, userSpeed = 1.25f))
+        assertEquals(144, comma(ProsodyPreset.NATURAL, userSpeed = 1.25f))
+        assertEquals(240, comma(ProsodyPreset.BRISK, userSpeed = 0.5f))
+        // Speed and scale meet once each: 240 × 1.5 / 1.25.
+        assertEquals(288, comma(ProsodyPreset.CALM, userSpeed = 1.25f, pauseScale = 1.5f))
     }
 
     @Test
@@ -549,10 +549,13 @@ class ProsodyPlannerTest {
     }
 
     @Test
-    fun theCommaBreathStaysFarBelowTheSentencePause() {
+    fun theCommaBreathStaysBelowEveryBoundaryPauseOfItsPreset() {
+        // A breath must never sound like a sentence end: it is under the shortest boundary base (dialogue), and the
+        // same pauseScale and speed scale both, so the order holds at every setting.
         for (preset in ProsodyPreset.entries) {
             val profile = ProsodyProfile.of(preset)
-            assertTrue(preset.name, profile.commaBreathMs * 2 <= profile.basePauseMs.getValue(BoundaryType.SENTENCE_END))
+            val shortest = profile.basePauseMs.values.min()
+            assertTrue("${preset.name}: ${profile.commaBreathMs} vs $shortest", profile.commaBreathMs < shortest)
         }
     }
 }
