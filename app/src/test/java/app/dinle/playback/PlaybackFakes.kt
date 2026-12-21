@@ -195,13 +195,13 @@ class FakePositions : PositionWriter {
 object FakeBook {
     val id = BookId("0123456789abcdef")
 
-    fun book(vararg segmentCounts: Int): Pair<Book, (Int) -> ChapterText> {
+    fun book(vararg segmentCounts: Int, language: BookLanguage = BookLanguage.EN): Pair<Book, (Int) -> ChapterText> {
         val texts = segmentCounts.mapIndexed { c, n -> chapterText(c, n) }
         var start = 0
         val chapters = texts.mapIndexed { c, t ->
             Chapter(c, "c$c.xhtml", "Chapter $c", t.text.length, start).also { start += t.text.length }
         }
-        val book = Book(id, "Fake", "Author", BookLanguage.EN, chapters, null, 1)
+        val book = Book(id, "Fake", "Author", language, chapters, null, 1)
         return book to { i -> texts[i] }
     }
 

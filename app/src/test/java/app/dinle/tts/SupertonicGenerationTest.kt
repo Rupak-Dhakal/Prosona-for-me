@@ -77,6 +77,26 @@ class SupertonicGenerationTest {
     }
 
     @Test
+    fun spanishAndGermanReachTheModelUntouched() {
+        // sherpa decomposes accents itself: with 2.0.3, NFC and NFD input give the same samples for both languages.
+        for ((language, text) in listOf(
+            BookLanguage.ES to "Mañana el pingüino comió allá, ¿sí? ¡Él también! ÁÉÍÓÚÜÑ",
+            BookLanguage.DE to "Schöne Grüße, Mädchen, über die Straße. ÄÖÜẞ",
+        )) {
+            assertEquals(text, SupertonicGeneration.sanitizeForSupertonic(text, language))
+            assertEquals(language.tag, SupertonicGeneration.config(SynthesisParams(language), voiceCount = 10).extra?.get("lang"))
+        }
+    }
+
+    @Test
+    fun allTenVoicesAreSelectableInEveryLanguage() {
+        for (language in BookLanguage.entries) {
+            val sids = (0..9).map { SupertonicGeneration.config(SynthesisParams(language, voiceId = it), voiceCount = 10).sid }
+            assertEquals((0..9).toList(), sids)
+        }
+    }
+
+    @Test
     fun everyTurkishCommaClauseIsFoldedLikeTheWholeSentence() {
         // v1.7.1: a breathing sentence reaches the engine clause by clause; each call folds its own circumflexes.
         val display = "Hâlâ bu MİLLÎ meseleyi düşünen yorgun adam, mahkûm gibi odasında sessizce dolaşıp duruyordu."

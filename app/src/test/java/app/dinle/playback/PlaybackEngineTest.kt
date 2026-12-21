@@ -12,7 +12,9 @@ import app.dinle.core.tts.PlaybackError
 import app.dinle.core.tts.PlaybackStatus
 import app.dinle.core.tts.SleepTimer
 import app.dinle.data.GovernorMode
+import app.dinle.data.InstalledModel
 import app.dinle.data.Settings
+import app.dinle.importer.ModelManifest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -36,9 +38,10 @@ class PlaybackEngineTest {
     private var settings = Settings(engine = EngineKind.QUALITY)
     private var governor: ResourceGovernor? = null
     private var models = FakeBook.models
+    private var language = BookLanguage.EN
 
     private fun TestScope.engine(vararg segmentCounts: Int): PlaybackEngine {
-        val (book, chapters) = FakeBook.book(*segmentCounts)
+        val (book, chapters) = FakeBook.book(*segmentCounts, language = language)
         val clock = { testScheduler.currentTime }
         host.clock = clock
         return PlaybackEngine(
@@ -712,6 +715,75 @@ class PlaybackEngineTest {
         sink.hearNext()
         runCurrent()
         assertTrue(engine.state.value.degraded)
+    }
+
+    /** v1.8.0: Supertonic 3 plus the lighter packs an existing user has (EN, TR), none of them for the book. */
+    private fun useSpanishOrGermanBookWithoutAnEcoVoice(bookLanguage: BookLanguage) {
+        language = bookLanguage
+        models = listOf(
+            InstalledModel("q", EngineKind.QUALITY, "Q", "/q", ModelManifest.QUALITY_LANGUAGES, 1, 44_100, 10, "MIT", 1),
+            InstalledModel("e-en", EngineKind.ECO, "E", "/e", setOf(BookLanguage.EN), 1, 22_050, 1, "MIT", 1),
+            InstalledModel("e-tr", EngineKind.ECO, "T", "/t", setOf(BookLanguage.TR), 1, 22_050, 1, "MIT", 1),
+        )
+    }
+
+    /** Heat with nothing lighter to fall back to: 3 steps on the resident engine, to the end of the book and back up. */
+    private fun TestScope.heatWithoutAnEcoVoice(thermal: ResourceGovernor.Thermal) {
+        host.audioMs = 25_000
+        val events = mutableListOf<PlaybackEvent>()
+        val engine = engine(15)
+        backgroundScope.launch { engine.events.collect { events += it } }
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        val acquired = host.acquired.toList()
+        assertEquals(listOf("q"), acquired.map { it.modelId }.distinct())
+
+        thermal(thermal)
+        passTheDwell()
+        assertEquals(ResourceGovernor.Level.ECO, governor!!.level.value)
+        val before = host.synthesized.size
+        hearBurst()
+        sink.hearNext()
+        runCurrent()
+        val hot = host.synthesized.drop(before)
+        assertTrue("synthesis went on", hot.isNotEmpty())
+        assertTrue("at the fewest steps", hot.all { it.second.numSteps == ResourceGovernor.MINIMAL_STEPS })
+        assertTrue(hot.all { it.second.language == language })
+        assertEquals(PlaybackStatus.PLAYING, engine.status)
+        assertNull(engine.state.value.error)
+        assertTrue("the chip says so", engine.state.value.degraded)
+        assertEquals(DowngradeReason.THERMAL, engine.runtimeState.value.downgradeReason)
+
+        thermal(ResourceGovernor.Thermal.NONE)
+        advanceTimeBy(ResourceGovernor.RECOVERY_MS)
+        governor!!.evaluate()
+        runCurrent()
+        var guard = 0
+        while (engine.state.value.current != SegmentRef(0, 14)) {
+            check(guard++ < 40) { "stalled at ${engine.state.value.current} (${engine.status})" }
+            if (sink.queue.isNotEmpty()) sink.hearNext()
+            advanceTimeBy(SynthesisPipeline.WATERMARK_POLL_MS + 1)
+            runCurrent()
+        }
+        assertEquals("back at full steps once cooled", 5, host.synthesized.last().second.numSteps)
+        sink.drain()
+        runCurrent()
+        assertEquals(PlaybackStatus.ENDED, engine.status)
+        assertEquals("no model was loaded for the heat or the way back", acquired, host.acquired)
+        assertTrue("no lighter-voice notice for a switch that did not happen", events.isEmpty())
+        assertTrue(savedEngines.isEmpty())
+    }
+
+    @Test
+    fun aSpanishBookWithoutAnEcoVoiceReadsOnThroughSevereHeat() = runTest {
+        useSpanishOrGermanBookWithoutAnEcoVoice(BookLanguage.ES)
+        heatWithoutAnEcoVoice(ResourceGovernor.Thermal.SEVERE)
+    }
+
+    @Test
+    fun aGermanBookWithoutAnEcoVoiceReadsOnThroughCriticalHeat() = runTest {
+        useSpanishOrGermanBookWithoutAnEcoVoice(BookLanguage.DE)
+        heatWithoutAnEcoVoice(ResourceGovernor.Thermal.CRITICAL)
     }
 
     @Test

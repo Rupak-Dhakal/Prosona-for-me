@@ -204,7 +204,7 @@
     <string name="reject_missing_files">Eksik model dosyaları: %1$s</string>
     <string name="reject_empty_files">Boş model dosyaları: %1$s</string>
     <string name="reject_multiple_onnx">Bir Piper sesi tam olarak bir .onnx dosyası içermelidir. Bulunanlar: %1$s</string>
-    <string name="reject_unknown_language">Yalnızca İngilizce (en_*) ve Türkçe (tr_*) Piper sesleri desteklenir.</string>
+    <string name="reject_unknown_language">Yalnızca İngilizce (en_*), Türkçe (tr_*), İspanyolca (es_*) ve Almanca (de_*) Piper sesleri desteklenir.</string>
     <string name="reject_unrecognized">Bu bir Supertonic 3 veya Piper (sherpa-onnx) sesi değil.</string>
     <string name="reject_cannot_open">Dosya açılamadı.</string>
     <string name="reject_not_archive">.tar.bz2 veya .zip arşivi değil.</string>

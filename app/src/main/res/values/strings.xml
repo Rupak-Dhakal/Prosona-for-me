@@ -211,7 +211,7 @@
     <string name="reject_missing_files">Missing model files: %1$s</string>
     <string name="reject_empty_files">Empty model files: %1$s</string>
     <string name="reject_multiple_onnx">A Piper voice must contain exactly one .onnx file. Found: %1$s</string>
-    <string name="reject_unknown_language">Only English (en_*) and Turkish (tr_*) Piper voices are supported.</string>
+    <string name="reject_unknown_language">Only English (en_*), Turkish (tr_*), Spanish (es_*) and German (de_*) Piper voices are supported.</string>
     <string name="reject_unrecognized">This is not a Supertonic 3 or Piper (sherpa-onnx) voice.</string>
     <string name="reject_cannot_open">The file could not be opened.</string>
     <string name="reject_not_archive">Not a .tar.bz2 or .zip archive.</string>

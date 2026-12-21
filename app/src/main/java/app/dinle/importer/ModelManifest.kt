@@ -27,7 +27,7 @@ sealed interface Rejection {
         is MissingFiles -> "Missing model files: ${names.joinToString()}"
         is EmptyFiles -> "Empty model files: ${names.joinToString()}"
         is MultipleOnnx -> "A Piper voice must contain exactly one .onnx file, found: ${names.joinToString()}"
-        UnknownLanguage -> "Only English (en_*) and Turkish (tr_*) Piper voices are supported."
+        UnknownLanguage -> "Only English (en_*), Turkish (tr_*), Spanish (es_*) and German (de_*) Piper voices are supported."
         Unrecognized -> "This is not a Supertonic 3 or Piper (sherpa-onnx) TTS model."
         CannotOpen -> "Cannot open the file."
         NotAnArchive -> "Not a .tar.bz2 or .zip archive."
@@ -63,7 +63,7 @@ sealed interface ModelManifest {
         val voiceBin: File,
     ) : ModelManifest {
         override val kind: EngineKind get() = EngineKind.QUALITY
-        override val languages: Set<BookLanguage> get() = setOf(BookLanguage.EN, BookLanguage.TR)
+        override val languages: Set<BookLanguage> get() = QUALITY_LANGUAGES
         override val requiredFiles: List<File>
             get() = listOf(durationPredictor, textEncoder, vectorEstimator, vocoder, ttsJson, unicodeIndexer, voiceBin)
     }
@@ -81,12 +81,15 @@ sealed interface ModelManifest {
     }
 
     companion object {
+        /** The book languages Supertonic 3 reads: one model file set for all, so it is a fact of the app, not of a pack. */
+        val QUALITY_LANGUAGES: Set<BookLanguage> = setOf(BookLanguage.EN, BookLanguage.TR, BookLanguage.ES, BookLanguage.DE)
+
         private val QUALITY_ONNX = listOf("duration_predictor", "text_encoder", "vector_estimator", "vocoder")
         private val QUALITY_FIXED = listOf("tts.json", "unicode_indexer.bin", "voice.bin")
         private const val ESPEAK_DIR = "espeak-ng-data"
 
         // "tr_TR-fettah-medium.onnx" or "vits-piper-en_US-amy-low": a locale at the start or after '-'.
-        private val LOCALE = Regex("(?:^|-)(en|tr)_[A-Za-z]{2}(?:$|[-.])")
+        private val LOCALE = Regex("(?:^|-)(en|tr|es|de)_[A-Za-z]{2}(?:$|[-.])")
 
         fun detect(dir: File): ManifestResult {
             val root = unwrap(dir)
