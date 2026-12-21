@@ -21,9 +21,15 @@ internal object RomanNumerals {
         "Phase", "Stage", "Stave", "Tome",
     )
     private val turkishKeywords = listOf("Perde", "Sahne", "Bölüm", "Kısım", "Kitap", "Cilt", "Fasıl", "Madde", "Kanto")
+    private val spanishKeywords = listOf(
+        "Acto", "Escena", "Parte", "Libro", "Capítulo", "Volumen", "Tomo", "Sección", "Artículo", "Episodio", "Jornada",
+    )
+    private val germanKeywords = listOf(
+        "Akt", "Aufzug", "Szene", "Auftritt", "Teil", "Buch", "Kapitel", "Band", "Abschnitt", "Artikel", "Gesang",
+    )
 
     /** The keywords after which a single-letter `C` (100) or `L` (50) is a number, not a letter ("CHAPTER C."). */
-    private val hundredsKeywords = listOf("Chapter", "Bölüm")
+    private val hundredsKeywords = listOf("Chapter", "Bölüm", "Capítulo", "Kapitel")
 
     private const val SPACE = "[\\s\\u00A0]"
 
@@ -32,9 +38,20 @@ internal object RomanNumerals {
      * numeral is case-sensitive. Longest keyword first, so `Volume` wins over `Vol.`. The right boundary is the end,
      * whitespace or closing punctuation; an apostrophe only when no letter follows it (`I'm` is a pronoun).
      */
-    private val structural: Regex = run {
-        val keywords = (englishKeywords + turkishKeywords).sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
-        Regex("(?<![\\p{L}\\p{N}])((?iu:$keywords))$SPACE+([IVXLC]+)(?=\\z|[\\s\\u00A0,.:;\\-—–)\\]\"]|'(?!\\p{L}))")
+    private fun structuralRegex(keywordList: List<String>): Regex {
+        val keywords = keywordList.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+        return Regex("(?<![\\p{L}\\p{N}])((?iu:$keywords))$SPACE+([IVXLC]+)(?=\\z|[\\s\\u00A0,.:;\\-—–)\\]\"]|'(?!\\p{L}))")
+    }
+
+    /** EN and TR books keep the exact v1.4.1 keyword set; ES and DE books add their own keywords to it. */
+    private val structural: Regex = structuralRegex(englishKeywords + turkishKeywords)
+    private val structuralEs: Regex = structuralRegex(englishKeywords + turkishKeywords + spanishKeywords)
+    private val structuralDe: Regex = structuralRegex(englishKeywords + turkishKeywords + germanKeywords)
+
+    private fun structuralFor(language: BookLanguage): Regex = when (language) {
+        BookLanguage.EN, BookLanguage.TR -> structural
+        BookLanguage.ES -> structuralEs
+        BookLanguage.DE -> structuralDe
     }
 
     /** Rule B (Turkish): a numeral with an ordinal dot before a word, not glued to a letter, digit or dot before it. */
@@ -68,7 +85,7 @@ internal object RomanNumerals {
         return s
     }
 
-    private fun replaceStructural(text: String, language: BookLanguage): String = structural.replace(text) { m ->
+    private fun replaceStructural(text: String, language: BookLanguage): String = structuralFor(language).replace(text) { m ->
         val keyword = m.groupValues[1]
         val numeral = m.groupValues[2]
         val n = value(numeral) ?: return@replace m.value

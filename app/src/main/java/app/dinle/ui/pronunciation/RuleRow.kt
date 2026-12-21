@@ -101,8 +101,10 @@ private fun RuleBadge(text: String) {
     )
 }
 
-/** "All Turkish books" / "All English books". */
+/** "All Turkish books" / "All English books" / "All Spanish books" / "All German books". */
 internal fun globalScopeLabel(language: BookLanguage): Int = when (language) {
     BookLanguage.TR -> R.string.pron_scope_global_tr
     BookLanguage.EN -> R.string.pron_scope_global_en
+    BookLanguage.ES -> R.string.pron_scope_global_es
+    BookLanguage.DE -> R.string.pron_scope_global_de
 }

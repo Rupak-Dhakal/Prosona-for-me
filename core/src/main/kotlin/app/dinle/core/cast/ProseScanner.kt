@@ -11,6 +11,12 @@ import app.dinle.core.model.ChapterText
  * quote continued from the last paragraph, or strict two-person alternation). Anything else stays with the narrator.
  */
 internal class ProseScanner(private val language: BookLanguage) : CastScanner() {
+    // ES and DE only, so EN and TR casts never change: German quotes as „…“ and »…«, and both languages close a
+    // narration insert with an unspaced dash.
+    private val german = language == BookLanguage.DE
+    private val spanishDashes = language == BookLanguage.ES || language == BookLanguage.DE
+    private val openers = if (german) OPENERS + "„»" else OPENERS
+
     /** Quotes attributed through a speech verb (turn-taking does not count): the PROSE threshold. */
     var attributed: Int = 0
         private set
@@ -90,7 +96,7 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
             // "Mr." and "M." end in a period but not a sentence: "said M. Waldman" is mid-sentence.
             val afterTitle = isAbbreviatedTitle(prev.bare.lowercase(language.locale).trimEnd('.'))
             if ((prev.endsSentence && !afterTitle) || prev.text.last() == ':') continue
-            if ((prev.end until w.start).any { text[it] in OPENERS }) continue
+            if ((prev.end until w.start).any { text[it] in openers }) continue
             if (!w.isCapitalized) continue
             val key = CastNames.stripSuffix(w.bare).lowercase(language.locale)
             midSentenceCaps[key] = (midSentenceCaps[key] ?: 0) + 1
@@ -165,6 +171,7 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
             when (chapter.text[first]) {
                 '‘' -> single++
                 '“', '"', '«', '—', '–' -> return false
+                '„', '»' -> if (language == BookLanguage.DE) return false
             }
         }
         return single >= MIN_SINGLE_QUOTE_BLOCKS
@@ -196,6 +203,8 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
             val c = text[i]
             if (openAt < 0) {
                 val expected = when {
+                    german && c == '„' -> '“'
+                    german && c == '»' -> '«'
                     c == '“' -> '”'
                     c == '«' -> '»'
                     c == '"' && opensHere(text, i, from) -> '"'
@@ -276,7 +285,9 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
      * starting with speech. A speech part that runs into "dedi Ali" without a closing dash is cut before the verb.
      */
     private fun dashQuotes(text: String, first: Int, to: Int): List<Quote> {
-        val dashes = (first until to).filter { i -> text[i] in DASHES && (i == first || text[i - 1].isWhitespace()) }
+        val dashes = (first until to).filter { i ->
+            text[i] in DASHES && (i == first || text[i - 1].isWhitespace() || closesNarration(text, i, to))
+        }
         val out = ArrayList<Quote>()
         // A dash either opens speech or, mid-line, closes it ("— Gel, — dedi Ali. — Hemen."). When a speech verb has
         // already ended the speech without a dash ("— Peki, dedi Ali. — Yarın…"), the next dash opens speech again.
@@ -288,7 +299,7 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
             }
             var s = dashes[k] + 1
             val e = if (k + 1 < dashes.size) dashes[k + 1] else to
-            while (s < e && text[s].isWhitespace()) s++
+            while (s < e && (text[s].isWhitespace() || (spanishDashes && text[s] in NARRATION_TRAIL))) s++
             val trimmed = trimEnd(text, s, e)
             val end = cutBeforeSpeechVerb(text, s, trimmed)
             if (end > s && CastText.hasLetterOrDigit(text, s, end)) out += Quote(s, end, openAtEnd = false)
@@ -296,6 +307,14 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
         }
         return out
     }
+
+    /**
+     * Spanish (and German) dash dialogue closes the narration with an unspaced dash before punctuation:
+     * "—Estoy cansada —dijo Ana—. ¿Vienes?" Speech resumes after it, so it counts as a dash boundary too.
+     */
+    private fun closesNarration(text: String, i: Int, to: Int): Boolean =
+        spanishDashes && text[i - 1].isLetter() &&
+            (i + 1 >= to || text[i + 1].isWhitespace() || text[i + 1] in NARRATION_TRAIL)
 
     /** "Gel, dedi Ali." → "Gel,": the first speech verb after `, . ! ? …` ends the spoken part. */
     private fun cutBeforeSpeechVerb(text: String, from: Int, to: Int): Int {
@@ -471,6 +490,7 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
         /** "M. Waldman": in English books M. before a surname is Monsieur and joins the name. */
         const val MONSIEUR = "m"
         const val OPENERS = "“\"«‘—–("
+        const val NARRATION_TRAIL = ".,;:"
         val TURKISH_CASE_ENDINGS: List<String> = listOf("lere", "lara", "leri", "ları", "deki", "daki", "den", "dan", "ten", "tan")
 
         /** Not a name key (keys are trimmed text): the speaker of a speech-opening line nobody could attribute. */

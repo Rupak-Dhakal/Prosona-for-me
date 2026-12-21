@@ -34,6 +34,8 @@ data class SearchResult(val hits: List<SearchHit>, val capped: Boolean) {
  * needs no mapping back. That rules out `String.lowercase()`, which can change the length (`İ` → `i̇`) and, under a
  * Turkish locale, maps `I` to `ı`. Turkish diacritics are dropped so a reader without a Turkish keyboard still finds
  * `ışık` by typing `isik`.
+ * v1.8.0: Spanish and German letters fold the same way (`año` → `ano`, `Mädchen` → `madchen`, `canción` →
+ * `cancion`); `ẞ` lowercases to `ß`, and `ß` ↔ `ss` is matched by the searcher, not here, to keep the fold one-to-one.
  */
 object TurkishFold {
     /** The folded form of [c]; any whitespace becomes a plain space, so a query's space matches a line break. */
@@ -41,10 +43,13 @@ object TurkishFold {
         'İ', 'I', 'ı', 'i', 'Î', 'î' -> 'i'
         'Ş', 'ş' -> 's'
         'Ğ', 'ğ' -> 'g'
-        'Ü', 'ü', 'Û', 'û' -> 'u'
-        'Ö', 'ö' -> 'o'
+        'Ü', 'ü', 'Û', 'û', 'Ú', 'ú' -> 'u'
+        'Ö', 'ö', 'Ó', 'ó' -> 'o'
         'Ç', 'ç' -> 'c'
-        'Â', 'â' -> 'a'
+        'Â', 'â', 'Ä', 'ä', 'Á', 'á' -> 'a'
+        'É', 'é' -> 'e'
+        'Í', 'í' -> 'i'
+        'Ñ', 'ñ' -> 'n'
         else -> if (c.isWhitespace()) ' ' else c.lowercaseChar()
     }
 
@@ -76,6 +81,7 @@ class BookTextSearcher(
         val needle = normalizeQuery(query)
         if (needle.length < MIN_QUERY_CHARS) return SearchResult.EMPTY
         val hits = ArrayList<SearchHit>()
+        val eszett = hasEszettForm(needle)
         for (index in 0 until chapterCount) {
             currentCoroutineContext().ensureActive()
             val chapter = load(index) ?: continue
@@ -83,11 +89,20 @@ class BookTextSearcher(
             var from = 0
             var nextCheck = CHECK_EVERY_CHARS
             while (true) {
-                val at = folded.indexOf(needle, from)
-                if (at < 0) break
+                val at: Int
+                val length: Int
+                if (eszett) {
+                    at = eszettIndexOf(folded, needle, from)
+                    if (at < 0) break
+                    length = eszettMatchLength(folded, at, needle)
+                } else {
+                    at = folded.indexOf(needle, from)
+                    if (at < 0) break
+                    length = needle.length
+                }
                 if (hits.size >= maxHits) return SearchResult(hits, capped = true)
-                hits += hitAt(chapter, at, needle.length)
-                from = at + needle.length
+                hits += hitAt(chapter, at, length)
+                from = at + length
                 if (from >= nextCheck) {
                     currentCoroutineContext().ensureActive()
                     nextCheck = from + CHECK_EVERY_CHARS
@@ -110,6 +125,36 @@ class BookTextSearcher(
         }
         if (out.isNotEmpty() && out[out.length - 1] == ' ') out.setLength(out.length - 1)
         return out.toString()
+    }
+
+    /** A query with `ß` or `ss` also finds the other spelling ("Straße" / "Strasse"); others keep the plain scan. */
+    private fun hasEszettForm(needle: String): Boolean = 'ß' in needle || "ss" in needle
+
+    private fun eszettIndexOf(folded: String, needle: String, from: Int): Int {
+        for (at in from until folded.length) if (eszettMatchLength(folded, at, needle) > 0) return at
+        return -1
+    }
+
+    /**
+     * The length in [folded] of a match of [needle] at [at], or -1. `ß` in either one matches `ss` in the other, so a
+     * match may be shorter or longer than the query; the fold stays one-to-one, so the length is exact in the
+     * original text too.
+     */
+    internal fun eszettMatchLength(folded: String, at: Int, needle: String): Int {
+        var t = at
+        var n = 0
+        while (n < needle.length) {
+            if (t >= folded.length) return -1
+            val nc = needle[n]
+            val tc = folded[t]
+            when {
+                nc == tc -> { t++; n++ }
+                nc == 'ß' && tc == 's' && folded.getOrNull(t + 1) == 's' -> { t += 2; n++ }
+                nc == 's' && tc == 'ß' && needle.getOrNull(n + 1) == 's' -> { t++; n += 2 }
+                else -> return -1
+            }
+        }
+        return t - at
     }
 
     private suspend fun foldCancellable(text: String): String {

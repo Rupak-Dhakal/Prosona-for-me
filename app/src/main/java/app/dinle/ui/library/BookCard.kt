@@ -114,4 +114,6 @@ fun openLabel(item: LibraryItem): Int = if (item.epubMissing) R.string.pending_s
 fun languageName(language: BookLanguage): Int = when (language) {
     BookLanguage.EN -> R.string.language_en
     BookLanguage.TR -> R.string.language_tr
+    BookLanguage.ES -> R.string.language_es
+    BookLanguage.DE -> R.string.language_de
 }

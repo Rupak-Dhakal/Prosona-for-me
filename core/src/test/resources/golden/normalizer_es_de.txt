@@ -1,0 +1,31 @@
+# SpeechNormalizer golden rows for ES and DE: <lang> | <input> | <expected speakText>
+# Kept apart from normalizer.txt so the EN/TR rows stay byte-identical.
+es | ¿Vienes conmigo? ¡Claro! | Vienes conmigo? Claro!
+es | —¿Vienes? —preguntó Ana. | Vienes?, preguntó Ana.
+es | «¿Por qué?», dijo. | "Por qué?", dijo.
+es | El Sr. García y la Sra. López. | El Señor García y la Señora López.
+es | Ud. tiene razón. | Usted tiene razón.
+es | Frutas, p. ej. manzanas, etc. | Frutas, por ejemplo manzanas, etcétera.
+es | Vive en EE. UU. desde hace años. | Vive en Estados Unidos desde hace años.
+es | Véase la pág. 12. | Véase la página 12.
+es | el 1.º de mayo | el primero de mayo
+es | la 3.ª edición | la tercera edición
+es | el 1.er capítulo | el primer capítulo
+es | los 2.os premios | los segundos premios
+es | 21.º puesto | 21.º puesto
+es | Capítulo IV | Capítulo 4
+es | CAPÍTULO XII | Capítulo 12
+de | „Komm herein“, sagte sie. | "Komm herein", sagte sie.
+de | »Wo warst du?« | "Wo warst du?"
+de | ‚Gut‘, dachte er. | 'Gut', dachte er.
+de | ›Nein‹, sagte sie. | 'Nein', sagte sie.
+de | Obst, z. B. Äpfel. | Obst, zum Beispiel Äpfel.
+de | Obst, z.B. Äpfel, d. h. gesund. | Obst, zum Beispiel Äpfel, das heißt gesund.
+de | Brot, Milch usw. | Brot, Milch und so weiter.
+de | Er bzw. sie kommt ca. um acht. | Er beziehungsweise sie kommt circa um acht.
+de | Dr. Müller und Prof. Weber | Doktor Müller und Professor Weber
+de | Hr. Meier wohnt in Nr. 5. | Herr Meier wohnt in Nummer 5.
+de | Im Jahr 50 v. Chr. | Im Jahr 50 vor Christus.
+de | Kapitel III | Kapitel 3
+de | ERSTER TEIL, KAPITEL II | ERSTER TEIL, Kapitel 2
+de | Am 3. Oktober | Am 3. Oktober
