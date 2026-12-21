@@ -149,6 +149,31 @@ dependencies {
         implementation(libs.guava) { because("Security: Guava 33.3.1-android from media3-common, GHSA-xxph-c9ww-hj94") }
     }
 
+    // v1.7.2 security: build-time tool classpaths that the root buildscript constraints cannot reach. AGP's lint runtime
+    // (androidLintTool) pulls the same BouncyCastle/Guava/commons-lang3/httpclient as the plugin classpath, and the Room
+    // compiler on KSP's processor classpath pulls Guava 33.2.1-jre. Neither is packaged into the APK; constraints only
+    // raise modules that are already there. The -jre Guava is right here: these run on the build JVM, not on Android.
+    val buildTimeReason = "Security: vulnerable transitive build-tool versions (Dependabot alerts on settings.gradle.kts)"
+    val buildTimeConstraints = listOf(
+        libs.buildscript.bcprov,
+        libs.buildscript.bcpkix,
+        libs.buildscript.bcutil,
+        libs.buildscript.guava,
+        libs.buildscript.commons.lang3,
+        libs.buildscript.httpclient,
+    )
+    configurations
+        .matching {
+            // ksp<Variant>KotlinProcessorClasspath (KSP) and _agp_internal_<variant>_kspClasspath (AGP's copy of it).
+            it.name == "androidLintTool" ||
+                (it.name.startsWith("ksp") && it.name.endsWith("ProcessorClasspath")) ||
+                it.name.endsWith("_kspClasspath")
+        }
+        .configureEach {
+            val configurationName: String = name
+            buildTimeConstraints.forEach { constraint -> constraints.add(configurationName, constraint) { because(buildTimeReason) } }
+        }
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.commons.compress)

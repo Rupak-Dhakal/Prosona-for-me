@@ -27,6 +27,15 @@ pdfboxAndroid = "2.0.27.0"
 bouncycastle = "1.87"
 # Guava 33.3.1-android comes from media3-common (GHSA-xxph-c9ww-hj94).
 guava = "33.8.0-android"
+# v1.7.2 security: build-time only. Constraints for artifacts that AGP 9.5.3 (latest stable 9.5.x), its lint runtime and
+# KSP (Room compiler) pull transitively: Dependabot alerts on settings.gradle.kts. Applied in root build.gradle.kts
+# (plugin classpath) and app/build.gradle.kts (androidLintTool, ksp*ProcessorClasspath). Never shipped in the APK.
+# BouncyCastle jdk18on reuses `bouncycastle` above; AGP uses the -jre Guava flavour, not -android.
+guavaBuildscript = "33.8.0-jre"
+jose4j = "0.9.7"
+commonsLang3 = "3.22.0"
+jdom2 = "2.0.6.1"
+httpclient = "4.5.14"
 junit = "4.13.2"
 androidxTestRunner = "1.7.0"
 androidxTestExtJunit = "1.3.0"
@@ -56,6 +65,14 @@ bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk15to18", version.re
 bouncycastle-bcpkix = { module = "org.bouncycastle:bcpkix-jdk15to18", version.ref = "bouncycastle" }
 bouncycastle-bcutil = { module = "org.bouncycastle:bcutil-jdk15to18", version.ref = "bouncycastle" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
+buildscript-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+buildscript-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+buildscript-bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncycastle" }
+buildscript-guava = { module = "com.google.guava:guava", version.ref = "guavaBuildscript" }
+buildscript-jose4j = { module = "org.bitbucket.b_c:jose4j", version.ref = "jose4j" }
+buildscript-commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commonsLang3" }
+buildscript-jdom2 = { module = "org.jdom:jdom2", version.ref = "jdom2" }
+buildscript-httpclient = { module = "org.apache.httpcomponents:httpclient", version.ref = "httpclient" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
