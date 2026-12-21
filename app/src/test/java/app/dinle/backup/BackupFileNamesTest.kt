@@ -7,6 +7,8 @@ import app.dinle.core.backup.BackupDecodeResult
 import app.dinle.core.backup.BackupEnvelope
 import app.dinle.core.backup.BackupFormat
 import app.dinle.core.backup.Sha256
+import app.dinle.ui.ALL_LOCALES
+import app.dinle.ui.stringsFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -80,11 +82,11 @@ class BackupFileNamesTest {
         assertEquals(manifest, unpacked.manifest)
     }
 
-    /** The SAF "save as" suggestion (both locales) ends in the export extension of its format. */
+    /** The SAF "save as" suggestion (every locale) ends in the export extension of its format. */
     @Test
     fun suggestedFileNamesUseTheProsonaExtensions() {
-        listOf("values", "values-tr").forEach { dir ->
-            val strings = File("src/main/res/$dir/strings.xml").readText()
+        ALL_LOCALES.forEach { dir ->
+            val strings = stringsFile(dir).readText()
             val json = stringResource(strings, "backup_file_name_json")
             val zip = stringResource(strings, "backup_file_name_zip")
             assertTrue("$dir: $json", json.startsWith("prosona-") && json.endsWith(BackupFormat.JSON_EXTENSION))

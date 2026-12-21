@@ -3,6 +3,7 @@ package app.dinle.core.pdf
 import app.dinle.core.epub.BookIndexer
 import app.dinle.core.epub.IndexedBook
 import app.dinle.core.epub.RawBlock
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BlockKind
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.Chapter
@@ -123,18 +124,14 @@ object PdfChapterBuilder {
     }
 
     /**
-     * "Pages 1–15" / "Page 31"; "Sayfa 1–15", "Páginas 1–15", "Seiten 1–15" for a Turkish, Spanish or German book.
-     * Machine numbers, so no locale digits.
+     * "Pages 1–15" / "Page 31"; "Sayfa 1–15", "Páginas 1–15", "Seiten 1–15" for a Turkish, Spanish or German book;
+     * English when the language is unknown. Machine numbers, so no locale digits.
      */
     fun chunkTitle(firstPage: Int, lastPage: Int, language: BookLanguage?): String {
         val a = firstPage + 1
         val b = lastPage + 1
-        return when (language) {
-            BookLanguage.TR -> if (a == b) "Sayfa $a" else "Sayfa $a–$b"
-            BookLanguage.ES -> if (a == b) "Página $a" else "Páginas $a–$b"
-            BookLanguage.DE -> if (a == b) "Seite $a" else "Seiten $a–$b"
-            else -> if (a == b) "Page $a" else "Pages $a–$b"
-        }
+        val profile = LanguageProfile.of(language ?: BookLanguage.EN)
+        return if (a == b) "${profile.pageWord} $a" else "${profile.pagesWord} $a–$b"
     }
 
     private fun markTitleHeading(blocks: List<RawBlock>, title: String): List<RawBlock> {

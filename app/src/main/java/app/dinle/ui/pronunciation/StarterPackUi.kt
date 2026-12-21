@@ -1,6 +1,5 @@
 package app.dinle.ui.pronunciation
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,20 +23,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.dinle.R
-import app.dinle.core.model.BookLanguage
 import app.dinle.core.text.StarterPack
 import app.dinle.ui.common.SettingsGroup
+import app.dinle.ui.library.languageName
 
-/** The pack's name, by its language: "Turkish starter pack". */
-@StringRes
-internal fun starterPackName(pack: StarterPack): Int = when (pack.language) {
-    BookLanguage.TR -> R.string.pron_pack_tr
-    BookLanguage.EN -> R.string.pron_pack_en
-    BookLanguage.ES -> R.string.pron_pack_es
-    BookLanguage.DE -> R.string.pron_pack_de
-}
+/** The pack's name, by its language: "Starter pack: Türkçe". */
+@Composable
+private fun starterPackName(pack: StarterPack): String = stringResource(R.string.pron_pack_name, languageName(pack.language))
 
-/** v1.4.1 §3.4: the empty Global tab offers each pack as a full-width button, "Turkish starter pack (10)". */
+/** v1.4.1 §3.4: the empty Global tab offers each pack as a full-width button, "Starter pack: Türkçe (10)". */
 @Composable
 internal fun StarterPackButtons(packs: List<StarterPackStatus>, onImport: (StarterPack) -> Unit) {
     Text(
@@ -55,7 +49,7 @@ internal fun StarterPackButtons(packs: List<StarterPackStatus>, onImport: (Start
             ) {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
-                    stringResource(R.string.pron_pack_button, stringResource(starterPackName(status.pack)), status.total),
+                    stringResource(R.string.pron_pack_button, starterPackName(status.pack), status.total),
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -80,7 +74,7 @@ internal fun StarterPackSheetContent(packs: List<StarterPackStatus>, onImport: (
 
 @Composable
 private fun StarterPackRow(status: StarterPackStatus, onImport: (StarterPack) -> Unit) {
-    val name = stringResource(starterPackName(status.pack))
+    val name = starterPackName(status.pack)
     val detail = when {
         status.allAdded -> stringResource(R.string.pron_pack_all_added)
         status.missing == status.total -> pluralStringResource(R.plurals.pron_rule_count, status.total, status.total)

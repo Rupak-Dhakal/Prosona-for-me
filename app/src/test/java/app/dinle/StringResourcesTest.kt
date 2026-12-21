@@ -1,8 +1,11 @@
 package app.dinle
 
+import app.dinle.core.model.BookLanguage
+import app.dinle.ui.ALL_LOCALES
 import app.dinle.ui.FontAdvances
 import app.dinle.ui.common.STACK_RESERVED_WIDTH
 import app.dinle.ui.common.segmentWords
+import app.dinle.ui.stringsFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,12 +13,12 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** D2: English, Turkish, Spanish and German ship the same keys with the same placeholders (the unit-test working directory is app/). */
+/** D2: every shipped UI language has the same keys with the same placeholders. Languages are found by their `values-*` folder. */
 class StringResourcesTest {
     private class Entry(val translatable: Boolean, val values: List<String>)
 
-    private fun read(path: String): Map<String, Entry> {
-        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path))
+    private fun read(file: File): Map<String, Entry> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val out = linkedMapOf<String, Entry>()
         val root = doc.documentElement
         for (tag in listOf("string", "plurals")) {
@@ -34,22 +37,21 @@ class StringResourcesTest {
         return out
     }
 
-    private val en = read("src/main/res/values/strings.xml")
-    private val tr = read("src/main/res/values-tr/strings.xml")
-    private val es = read("src/main/res/values-es/strings.xml")
-    private val de = read("src/main/res/values-de/strings.xml")
-    private val all = mapOf("en" to en, "tr" to tr, "es" to es, "de" to de)
+    private val all = ALL_LOCALES.associateWith { read(stringsFile(it)) }
+    private val en = all.getValue("en")
+    private val tr = all.getValue("tr")
     private val translations = all - "en"
 
     /**
-     * Words that would name the retired engine modes, per language. German "Standard" is the everyday word for
-     * "default", so only German may use it.
+     * Words that would name the retired engine modes, per language, on top of the English names no language may borrow.
+     * German "Standard" is the everyday word for "default", so only German may use it. A translation with words of its
+     * own for these modes adds a line.
      */
     private val retiredModeWords = mapOf(
-        "en" to "Quality|Eco|Standard|Power Saver",
+        "en" to "Quality|Standard",
         "tr" to "Kalite|Eko|Standart|Güç Tasarrufu",
-        "es" to "Calidad|Eco|Estándar|Ahorro de energía",
-        "de" to "Qualität|Eco|Öko|Stromsparmodus|Energiesparmodus",
+        "es" to "Calidad|Estándar|Ahorro de energía",
+        "de" to "Qualität|Öko|Stromsparmodus|Energiesparmodus",
     )
 
     private fun placeholders(values: List<String>): Set<String> =
@@ -81,13 +83,17 @@ class StringResourcesTest {
         }
     }
 
-    /** English writes "37%", Turkish "%37", Spanish and German "37 %" (with a no-break space). */
+    /** English writes "37%", Turkish "%37", Spanish and German "37 %" (with a no-break space); others one of the three. */
     @Test fun percentSignSidesFollowTheLanguage() {
         en.filterValues { e -> e.values.any { "%1\$d%%" in it } }.keys.forEach { key ->
             val trValues = tr.getValue(key).values
             assertTrue(key, trValues.all { "%%%1\$d" in it })
             assertTrue(key, trValues.none { "%1\$d%%" in it })
-            listOf(es, de).forEach { map -> assertTrue(key, map.getValue(key).values.all { "%1\$d\u00A0%%" in it }) }
+            listOf("es", "de").forEach { assertTrue("$it $key", all.getValue(it).getValue(key).values.all { v -> "%1\$d\u00A0%%" in v }) }
+            translations.forEach { (language, map) ->
+                val sides = listOf("%%%1\$d", "%1\$d%%", "%1\$d\u00A0%%")
+                assertTrue("$language $key", map.getValue(key).values.all { v -> sides.any { it in v } })
+            }
         }
     }
 
@@ -122,6 +128,15 @@ class StringResourcesTest {
         }
     }
 
+    /** A book language is a format argument (its own name), so a new one needs no string in any translation. */
+    @Test fun noStringIsSpecificToOneBookLanguage() {
+        val suffix = Regex("_(${BookLanguage.entries.joinToString("|") { it.tag }})$")
+        all.forEach { (language, map) -> assertEquals(language, emptyList<String>(), map.keys.filter { suffix.containsMatchIn(it) }) }
+        listOf("pron_scope_global", "pron_pack_name", "reject_unknown_language").forEach { key ->
+            assertEquals(key, setOf("%1\$s"), placeholders(en.getValue(key).values))
+        }
+    }
+
     private fun single(map: Map<String, Entry>, key: String): String = map.getValue(key).values.single()
 
     /** A4: Sona | Persona in every language, and the Rhythm presets in the spec's words. */
@@ -145,7 +160,7 @@ class StringResourcesTest {
         assertEquals("Hafif ses", single(tr, "engine_eco"))
         listOf("engine_quality", "engine_eco").forEach { assertTrue(it, single(tr, it).length <= 10) }
         all.forEach { (language, map) ->
-            val retired = Regex("\\b(${retiredModeWords.getValue(language)})\\b")
+            val retired = Regex("\\b(${listOfNotNull("Eco|Power Saver", retiredModeWords[language]).joinToString("|")})\\b")
             map.forEach { (key, e) -> e.values.forEach { assertTrue("$language $key: $it", !retired.containsMatchIn(it)) } }
         }
     }
@@ -218,12 +233,12 @@ class StringResourcesTest {
     }
 
     /** The brand stays untranslated, and the legacy Dinle backup names survive in every language. */
-    @Test fun brandAndLegacyBackupNamesStayInSpanishAndGerman() {
-        listOf(es, de).forEach { map ->
-            assertTrue("app_name" !in map)
-            assertTrue(single(map, "backup_restore_body").contains(".dinle.json, .dinle.zip"))
-            assertTrue(single(map, "backup_error_not_backup").contains("Dinle"))
-            assertTrue(single(map, "backup_error_not_backup").contains("Prosona"))
+    @Test fun brandAndLegacyBackupNamesStayInEveryTranslation() {
+        translations.forEach { (language, map) ->
+            assertTrue(language, "app_name" !in map)
+            assertTrue(language, single(map, "backup_restore_body").contains(".dinle.json, .dinle.zip"))
+            assertTrue(language, single(map, "backup_error_not_backup").contains("Dinle"))
+            assertTrue(language, single(map, "backup_error_not_backup").contains("Prosona"))
         }
     }
 

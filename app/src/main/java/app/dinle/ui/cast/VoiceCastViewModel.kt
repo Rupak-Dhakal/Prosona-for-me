@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.cast.VoiceCatalog
 import app.dinle.core.model.BookId
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.Settings
@@ -227,10 +228,8 @@ class VoiceCastViewModel(
 
 /** Sample lines in the book's language (not the app's): a Turkish voice previews Turkish text. */
 internal object PreviewLines {
-    fun line(language: BookLanguage, name: String?): String = when (language) {
-        BookLanguage.EN -> if (name.isNullOrBlank()) "The evening was quiet, and the lamps were lit one by one along the street." else "Hello, I am $name."
-        BookLanguage.TR -> if (name.isNullOrBlank()) "Akşam sessizdi; sokak boyunca lambalar birer birer yandı." else "Merhaba, ben $name."
-        BookLanguage.ES -> if (name.isNullOrBlank()) "La tarde era tranquila y las farolas se encendían una a una a lo largo de la calle." else "Hola, soy $name."
-        BookLanguage.DE -> if (name.isNullOrBlank()) "Der Abend war still, und entlang der Straße gingen die Laternen eine nach der anderen an." else "Hallo, ich bin $name."
+    fun line(language: BookLanguage, name: String?): String {
+        val profile = LanguageProfile.of(language)
+        return if (name.isNullOrBlank()) profile.previewLine else profile.introduce(name)
     }
 }

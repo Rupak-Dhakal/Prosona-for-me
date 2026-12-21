@@ -33,19 +33,22 @@ import app.dinle.data.AppLanguage
 import app.dinle.ui.common.DinleSheet
 
 /**
- * The app-language picker: a searchable list, ready for many languages. Each one is named in its own language, with the
- * current UI language's name for it underneath, except "System default". The field never takes the focus by itself, so
- * the keyboard stays away until it is wanted.
+ * The language picker, for the app's language and a book's alike: a searchable list, ready for many languages. Each
+ * one is named in its own language, with the current UI language's name for it underneath, except "System default".
+ * The field never takes the focus by itself, so the keyboard stays away until it is wanted.
  */
 @Composable
-internal fun LanguageSheet(current: AppLanguage, onPick: (AppLanguage) -> Unit, onDismiss: () -> Unit) {
+internal fun <T> LanguageSheet(
+    title: String,
+    options: List<LanguageOption<T>>,
+    current: T,
+    onPick: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var query by rememberSaveable { mutableStateOf("") }
-    val resources = LocalResources.current
-    val uiLocale = resources.configuration.locales[0]
-    val choices = remember(current, query, resources, uiLocale) {
-        languageChoices(current, query, uiLocale) { resources.getString(appLanguageName(it)) }
-    }
-    DinleSheet(title = stringResource(R.string.settings_language), onDismiss = onDismiss, scrollable = false) {
+    val uiLocale = LocalResources.current.configuration.locales[0]
+    val choices = remember(options, current, query, uiLocale) { languageChoices(options, current, query, uiLocale) }
+    DinleSheet(title = title, onDismiss = onDismiss, scrollable = false) {
         LanguageSearchField(query, onQuery = { query = it })
         if (choices.isEmpty()) {
             Text(
@@ -56,7 +59,7 @@ internal fun LanguageSheet(current: AppLanguage, onPick: (AppLanguage) -> Unit, 
             )
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).selectableGroup()) {
-            items(choices, key = { it.language.name }) { choice ->
+            items(choices, key = { it.option.tag.orEmpty() }) { choice ->
                 RadioRow(choice.name, choice.language == current, choice.localizedName) { onPick(choice.language) }
             }
         }
@@ -87,10 +90,5 @@ private fun LanguageSearchField(query: String, onQuery: (String) -> Unit) {
     )
 }
 
-internal fun appLanguageName(language: AppLanguage): Int = when (language) {
-    AppLanguage.SYSTEM -> R.string.settings_language_system
-    AppLanguage.EN -> R.string.language_en
-    AppLanguage.TR -> R.string.language_tr
-    AppLanguage.ES -> R.string.language_es
-    AppLanguage.DE -> R.string.language_de
-}
+@Composable
+internal fun appLanguageName(language: AppLanguage): String = language.endonym ?: stringResource(R.string.settings_language_system)

@@ -24,9 +24,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.dinle.R
+import app.dinle.core.model.BookLanguage
 import app.dinle.data.repository.StatsBreakdown
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.durationText
+import app.dinle.ui.library.languageName
 import app.dinle.ui.theme.TABULAR_NUMS
 
 private val BAR_HEIGHT = 12.dp
@@ -55,8 +57,8 @@ fun BreakdownBars(breakdown: StatsBreakdown, modifier: Modifier = Modifier) {
             )
             SectionTitle(stringResource(R.string.journal_language_title))
             val languages = buildList {
-                add(Share(stringResource(R.string.language_tr), breakdown.turkishSeconds, colors.primary))
-                add(Share(stringResource(R.string.language_en), breakdown.englishSeconds, colors.secondary))
+                add(Share(languageName(BookLanguage.TR), breakdown.turkishSeconds, colors.primary))
+                add(Share(languageName(BookLanguage.EN), breakdown.englishSeconds, colors.secondary))
                 if (breakdown.otherSeconds > 0L) {
                     add(Share(stringResource(R.string.journal_language_other), breakdown.otherSeconds, colors.outline))
                 }

@@ -62,7 +62,8 @@ StateFlow, Turkish-I and `Locale.ROOT` rules; this skill covers the screen-level
   `NO_DISTINCT_CAST`, never because of a character count.
 - **Settings** is exactly four groups: **Appearance & Reading** (app theme, reader theme, text, follow voice) ·
   **Listening & Voices** (default narration, skip cues, Rhythm, Default speed, pause scale, background playback help;
-  then the voices card: the safety-net note, one row per engine × language, Manage voice packs, Pronunciation) ·
+  then the voices card: the safety-net note, one row per engine × language that has a book or its
+  own voice pack (`voiceLanguages`), Manage voice packs, Pronunciation) ·
   **Data & Language** (app language, backup) · **About** (licences, version, offline note).
 - **Raw model ids** (`sherpa-onnx-supertonic-…`, `vits-piper-…`) appear only in Manage voice packs
   (`ui/models/ModelsScreen.kt`). Elsewhere a pack is named by `VoicePackNames.labels(...)`: the Piper speaker
@@ -111,6 +112,9 @@ new input to the turn estimate becomes a key too.
   `narration_fallback_power_saver`). Change values, never keys. `StringResourcesTest` rejects `Quality` / `Eco` /
   `Standard` / `Power Saver` (and the Turkish words) in any value, and engine or model names outside `voices_*` /
   `reject_*`.
+- Never add a string per book language: pass `LanguageProfile.endonym` to a template (`pron_scope_global`). Book languages
+  (`BookLanguage`, rows in `core/.../language/LanguageProfiles.kt`) and UI languages (`AppLanguage`, `values-*`,
+  `locales_config`) are separate lists. `StringResourcesTest` finds translations by folder.
 - Write calm, inclusive copy: say what happens and that the user's choice stands. Avoid alarm and blame.
 - `StringResourcesTest` rules are summarised with their exact keys in `references/accessibility-and-l10n.md`.
 
@@ -135,7 +139,7 @@ new input to the turn estimate becomes a key too.
 | `RuntimeNotice`, `EnginePill` | `app/src/main/java/app/dinle/ui/reader/EngineStatus.kt` |
 | Rhythm row and help strings | `app/src/main/java/app/dinle/ui/reader/RhythmSegments.kt` |
 | Segmented choices that stack instead of breaking a word | `app/src/main/java/app/dinle/ui/common/AdaptiveSegments.kt` |
-| App-language picker: list, pinning and search | `app/src/main/java/app/dinle/ui/settings/LanguageSheet.kt`, `app/src/main/java/app/dinle/ui/settings/LanguageChoices.kt` |
+| Language picker (app and book language): list, pinning and search | `app/src/main/java/app/dinle/ui/settings/LanguageSheet.kt`, `app/src/main/java/app/dinle/ui/settings/LanguageChoices.kt` |
 | Narration row, fallback notes | `app/src/main/java/app/dinle/ui/cast/VoiceModeSegments.kt` |
 | Voice cast screen | `app/src/main/java/app/dinle/ui/cast/VoiceCastScreen.kt` |
 | Persona availability and fallback | `app/src/main/java/app/dinle/ui/cast/VoiceCastViewModel.kt` |

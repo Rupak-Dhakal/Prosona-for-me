@@ -202,7 +202,7 @@
     <string name="reject_missing_files">Faltan archivos del modelo: %1$s</string>
     <string name="reject_empty_files">Archivos del modelo vacíos: %1$s</string>
     <string name="reject_multiple_onnx">Una voz Piper debe contener exactamente un archivo .onnx. Encontrados: %1$s</string>
-    <string name="reject_unknown_language">Solo se admiten voces Piper en inglés (en_*), turco (tr_*), español (es_*) y alemán (de_*).</string>
+    <string name="reject_unknown_language">Solo se admiten estas voces Piper: %1$s.</string>
     <string name="reject_unrecognized">Esto no es una voz Supertonic 3 ni Piper (sherpa-onnx).</string>
     <string name="reject_cannot_open">No se pudo abrir el archivo.</string>
     <string name="reject_not_archive">No es un archivo .tar.bz2 ni .zip.</string>
@@ -384,20 +384,13 @@
     <string name="pron_title">Diccionario de pronunciación</string>
     <string name="pron_tab_global">Generales</string>
     <string name="pron_tab_books">Por libro</string>
-    <string name="pron_group_tr">Libros en turco</string>
-    <string name="pron_group_en">Libros en inglés</string>
-    <string name="pron_group_es">Libros en español</string>
-    <string name="pron_group_de">Libros en alemán</string>
     <string name="pron_add">Añadir regla</string>
     <string name="pron_add_title">Regla nueva</string>
     <string name="pron_edit_title">Editar regla</string>
     <string name="pron_book_sheet_title">Pronunciación en este libro</string>
     <string name="pron_scope">Se aplica a</string>
     <string name="pron_scope_this_book">Este libro</string>
-    <string name="pron_scope_global_tr">Todos los libros en turco</string>
-    <string name="pron_scope_global_en">Todos los libros en inglés</string>
-    <string name="pron_scope_global_es">Todos los libros en español</string>
-    <string name="pron_scope_global_de">Todos los libros en alemán</string>
+    <string name="pron_scope_global">Todos los libros: %1$s</string>
     <string name="pron_source_label">Se escribe</string>
     <string name="pron_source_help">Una palabra o frase, tal como aparece en el libro</string>
     <string name="pron_replacement_label">Se dice</string>
@@ -438,10 +431,7 @@
     </plurals>
     <string name="pron_more">Más opciones</string>
     <string name="pron_pack_action">Añadir paquete inicial</string>
-    <string name="pron_pack_tr">Paquete inicial de turco</string>
-    <string name="pron_pack_en">Paquete inicial de inglés</string>
-    <string name="pron_pack_es">Paquete inicial de español</string>
-    <string name="pron_pack_de">Paquete inicial de alemán</string>
+    <string name="pron_pack_name">Paquete inicial: %1$s</string>
     <string name="pron_pack_intro">Abreviaturas comunes, leídas completas. Tus reglas actuales se conservan tal como están.</string>
     <string name="pron_pack_all_added">Todo añadido</string>
     <string name="pron_pack_all_present">Todas las reglas de este paquete ya están añadidas</string>

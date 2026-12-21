@@ -3,6 +3,7 @@ package app.dinle.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.dinle.core.cast.VoiceCastMode
+import app.dinle.core.model.Book
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.prosody.ProsodyPreset
 import app.dinle.core.tts.EngineKind
@@ -16,10 +17,13 @@ import app.dinle.data.Settings
 import app.dinle.data.SettingsRepository
 import app.dinle.locale.AppLocaleController
 import app.dinle.playback.ProfileResolver
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -32,8 +36,18 @@ data class VoiceSlot(
     val voiceId: Int,
 )
 
+/**
+ * The languages Settings lists voices for: those with a book in the library or a voice pack of their own. A pack that
+ * reads many languages (Supertonic) does not count as each one's: it would bring back a row for every language there is.
+ */
+internal fun voiceLanguages(installed: List<InstalledModel>, inLibrary: Set<BookLanguage>): List<BookLanguage> {
+    val withOwnPack = installed.mapNotNull { it.languages.singleOrNull() }
+    return BookLanguage.entries.filter { it in inLibrary || it in withOwnPack }
+}
+
 data class SettingsUiState(
     val settings: Settings = Settings(),
+    /** Both engines for each of [voiceLanguages]. */
     val slots: List<VoiceSlot> = emptyList(),
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
 )
@@ -46,6 +60,7 @@ data class SettingsUiState(
 class SettingsViewModel(
     private val repository: SettingsRepository,
     models: ModelRepository,
+    books: Flow<List<Book>>,
     private val onVoiceChanged: () -> Unit = {},
     private val locale: AppLocaleController? = null,
     private val onCastDefaultsChanged: () -> Unit = {},
@@ -55,9 +70,13 @@ class SettingsViewModel(
     // Read once per ViewModel: a language change recreates the Activity, and the screen re-reads it then.
     private val appLanguage = MutableStateFlow(locale?.current() ?: AppLanguage.SYSTEM)
 
+    // The books table changes with every saved position; only its languages matter here.
+    private val libraryLanguages: Flow<Set<BookLanguage>> =
+        books.map { library -> library.mapTo(HashSet()) { it.language } }.distinctUntilChanged()
+
     val state: StateFlow<SettingsUiState> =
-        combine(repository.settings, models.observeModels(), appLanguage) { s, installed, language ->
-            SettingsUiState(s, slots(s, installed), language)
+        combine(repository.settings, models.observeModels(), libraryLanguages, appLanguage) { s, installed, inLibrary, language ->
+            SettingsUiState(s, slots(s, installed, voiceLanguages(installed, inLibrary)), language)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState(appLanguage = appLanguage.value))
 
     /**
@@ -148,9 +167,9 @@ class SettingsViewModel(
         viewModelScope.launch { repository.update(transform) }
     }
 
-    private fun slots(s: Settings, installed: List<InstalledModel>): List<VoiceSlot> =
+    private fun slots(s: Settings, installed: List<InstalledModel>, languages: List<BookLanguage>): List<VoiceSlot> =
         EngineKind.entries.flatMap { kind ->
-            BookLanguage.entries.map { language ->
+            languages.map { language ->
                 // ProfileResolver's rule, so Settings shows exactly what playback will use.
                 val model = ProfileResolver.model(kind, language, s, installed)
                 VoiceSlot(kind, language, ProfileResolver.candidates(kind, language, installed), model, s.voiceFor(kind, language))

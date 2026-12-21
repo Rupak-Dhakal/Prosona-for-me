@@ -1,5 +1,6 @@
 package app.dinle.ui.settings
 
+import app.dinle.core.model.BookLanguage
 import app.dinle.data.AppLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -7,16 +8,8 @@ import org.junit.Test
 import java.util.Locale
 
 class LanguageChoicesTest {
-    private val names = mapOf(
-        AppLanguage.SYSTEM to "System default",
-        AppLanguage.EN to "English",
-        AppLanguage.TR to "Türkçe",
-        AppLanguage.ES to "Español",
-        AppLanguage.DE to "Deutsch",
-    )
-
     private fun choices(current: AppLanguage, query: String = "", ui: Locale = Locale.ENGLISH) =
-        languageChoices(current, query, ui, names::getValue)
+        languageChoices(appLanguageOptions("System default"), current, query, ui)
 
     private fun found(query: String, ui: Locale = Locale.ENGLISH) = choices(AppLanguage.SYSTEM, query, ui).map { it.language }
 
@@ -62,6 +55,15 @@ class LanguageChoicesTest {
         assertNull(rows.getValue(AppLanguage.SYSTEM).localizedName)
         assertNull(rows.getValue(AppLanguage.EN).localizedName)
         assertEquals("Turkish", rows.getValue(AppLanguage.TR).localizedName)
+    }
+
+    /** The same picker for a book: every readable language, no "System default", and its own search. */
+    @Test fun bookLanguagesUseTheSamePicker() {
+        fun books(query: String) = languageChoices(bookLanguageOptions, BookLanguage.TR, query, Locale.ENGLISH)
+        assertEquals(BookLanguage.entries.toSet(), books("").map { it.language }.toSet())
+        assertEquals(BookLanguage.TR, books("").first().language)
+        assertEquals(listOf("Español"), books("spanish").map { it.name })
+        assertEquals(emptyList<BookLanguage>(), books("system").map { it.language })
     }
 
     @Test fun aTurkishPhoneDefaultDoesNotChangeTheSearch() {

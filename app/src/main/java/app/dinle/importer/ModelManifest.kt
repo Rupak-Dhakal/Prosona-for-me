@@ -1,5 +1,6 @@
 package app.dinle.importer
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
 import java.io.File
@@ -27,7 +28,7 @@ sealed interface Rejection {
         is MissingFiles -> "Missing model files: ${names.joinToString()}"
         is EmptyFiles -> "Empty model files: ${names.joinToString()}"
         is MultipleOnnx -> "A Piper voice must contain exactly one .onnx file, found: ${names.joinToString()}"
-        UnknownLanguage -> "Only English (en_*), Turkish (tr_*), Spanish (es_*) and German (de_*) Piper voices are supported."
+        UnknownLanguage -> "Only these Piper voices are supported: ${ModelManifest.supportedPiperVoices()}."
         Unrecognized -> "This is not a Supertonic 3 or Piper (sherpa-onnx) TTS model."
         CannotOpen -> "Cannot open the file."
         NotAnArchive -> "Not a .tar.bz2 or .zip archive."
@@ -82,14 +83,25 @@ sealed interface ModelManifest {
 
     companion object {
         /** The book languages Supertonic 3 reads: one model file set for all, so it is a fact of the app, not of a pack. */
-        val QUALITY_LANGUAGES: Set<BookLanguage> = setOf(BookLanguage.EN, BookLanguage.TR, BookLanguage.ES, BookLanguage.DE)
+        val QUALITY_LANGUAGES: Set<BookLanguage> =
+            BookLanguage.entries.filterTo(LinkedHashSet()) { LanguageProfile.of(it).readBySupertonic }
 
         private val QUALITY_ONNX = listOf("duration_predictor", "text_encoder", "vector_estimator", "vocoder")
         private val QUALITY_FIXED = listOf("tts.json", "unicode_indexer.bin", "voice.bin")
         private const val ESPEAK_DIR = "espeak-ng-data"
 
-        // "tr_TR-fettah-medium.onnx" or "vits-piper-en_US-amy-low": a locale at the start or after '-'.
-        private val LOCALE = Regex("(?:^|-)(en|tr|es|de)_[A-Za-z]{2}(?:$|[-.])")
+        private val LOCALE = piperLocaleRegex(BookLanguage.entries.map { it.tag })
+
+        /**
+         * Finds the language of a Piper voice in its name, for the languages in [tags] only:
+         * "tr_TR-fettah-medium.onnx" or "vits-piper-en_US-amy-low", a locale at the start or after '-'.
+         */
+        internal fun piperLocaleRegex(tags: List<String>): Regex =
+            Regex("(?:^|-)(${tags.joinToString("|", transform = Regex::escape)})_[A-Za-z]{2}(?:$|[-.])")
+
+        /** "English (en_*), Türkçe (tr_*)": every book language, for the unknown-language rejection. */
+        fun supportedPiperVoices(): String =
+            BookLanguage.entries.joinToString(", ") { "${LanguageProfile.of(it).endonym} (${it.tag}_*)" }
 
         fun detect(dir: File): ManifestResult {
             val root = unwrap(dir)

@@ -5,6 +5,7 @@ import android.os.Debug
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.text.SpeechNormalizer
 import app.dinle.core.text.TextCleaner
@@ -31,8 +32,8 @@ data class LicenseNotice(val modelName: String, val text: String)
 
 /** Debug Voice Test panel state (PLAN Phase 3). Times are wall-clock ms; RTF = synth time ÷ audio time. */
 data class VoiceTestState(
-    val text: String = SAMPLE_EN,
     val language: BookLanguage = BookLanguage.EN,
+    val text: String = LanguageProfile.of(language).voiceTestLine,
     val modelId: String? = null,
     val voiceId: Int = 0,
     val voiceCount: Int = 0,
@@ -60,25 +61,9 @@ data class ModelsUiState(
     val voiceTest: VoiceTestState = VoiceTestState(),
 )
 
-const val SAMPLE_EN: String = "Dr. Smith met 3 friends at 5:30 p.m."
-const val SAMPLE_TR: String = "Prof. Dr. Ayşe Kaya 1923'te 3. kez İstanbul'a geldi; %50 indirim vardı."
-
-// v1.8.0: written for the ear audit of Voice 0..9. ES: ¿ ? ¡ !, ñ, "Sr." → Señor, "1.º" → primero.
-const val SAMPLE_ES: String = "¿Vendrá mañana el Sr. Núñez? ¡Claro! Su niña cumple años el 1.º de mayo."
-
-// DE: ä ö ü ß, "z. B." → zum Beispiel, and an ordinal date.
-const val SAMPLE_DE: String = "Der 3. Oktober ist schön: Käthe hört z. B. fröhliche Grüße von der Straße."
-
-internal fun voiceSample(language: BookLanguage): String = when (language) {
-    BookLanguage.EN -> SAMPLE_EN
-    BookLanguage.TR -> SAMPLE_TR
-    BookLanguage.ES -> SAMPLE_ES
-    BookLanguage.DE -> SAMPLE_DE
-}
-
 /** Switches the sample with the language; model, voice and steps stay, so one voice can be compared across languages. */
 internal fun VoiceTestState.withLanguage(language: BookLanguage): VoiceTestState =
-    copy(language = language, text = voiceSample(language))
+    copy(language = language, text = LanguageProfile.of(language).voiceTestLine)
 
 class ModelsViewModel(
     private val repository: ModelRepository,

@@ -1,5 +1,6 @@
 package app.dinle.core.prosody
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 
 /** The punctuation that ends a segment once closing quotes and brackets are skipped. */
@@ -7,7 +8,8 @@ enum class TrailingMark { ELLIPSIS, PAUSE_DASH, QUESTION_OR_EXCLAMATION, PERIOD,
 
 /**
  * Language-aware punctuation reading for [ProsodyPlanner] (§5.2). Speaker-independent: it sees quote marks and
- * dashes, never who speaks. A new language (DE, ES, SV, JA) is one more instance with its own endings and marks.
+ * dashes, never who speaks. A language with its own endings and marks is one more instance, named in its
+ * [LanguageProfile].
  */
 class LanguageProsodyRules private constructor(
     private val ellipsisEndings: List<String>,
@@ -58,30 +60,26 @@ class LanguageProsodyRules private constructor(
         private const val OPENERS = "\"“«‘'(["
         private const val CLOSERS = "\"”’'»›)]}"
 
-        private val EN = LanguageProsodyRules(ellipsisEndings = listOf("...", "…"))
+        /** English, and any language whose own marks are not known yet. */
+        internal val BASE: LanguageProsodyRules = LanguageProsodyRules(ellipsisEndings = listOf("...", "…"))
 
         // TDK writes a trailing-off question or exclamation as "?.." / "!..", two dots after the mark.
-        private val TR = LanguageProsodyRules(ellipsisEndings = listOf("...", "…", "?..", "!.."))
+        internal val TR: LanguageProsodyRules = LanguageProsodyRules(ellipsisEndings = listOf("...", "…", "?..", "!.."))
 
         // Spanish opens questions and exclamations with ¿ ¡; German quotes as „…“, ‚…‘, »…« or ›…‹.
-        private val ES = LanguageProsodyRules(
+        internal val ES: LanguageProsodyRules = LanguageProsodyRules(
             ellipsisEndings = listOf("...", "…"),
             quotes = QUOTES + "‹›",
             openers = OPENERS + "¿¡‹",
             closers = CLOSERS,
         )
-        private val DE = LanguageProsodyRules(
+        internal val DE: LanguageProsodyRules = LanguageProsodyRules(
             ellipsisEndings = listOf("...", "…"),
             quotes = QUOTES + "„‹›",
             openers = OPENERS + "„‚»›",
             closers = CLOSERS + "“‘«‹",
         )
 
-        fun of(language: BookLanguage): LanguageProsodyRules = when (language) {
-            BookLanguage.EN -> EN
-            BookLanguage.TR -> TR
-            BookLanguage.ES -> ES
-            BookLanguage.DE -> DE
-        }
+        fun of(language: BookLanguage): LanguageProsodyRules = LanguageProfile.of(language).prosodyRules
     }
 }

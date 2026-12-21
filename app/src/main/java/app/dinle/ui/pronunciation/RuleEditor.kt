@@ -161,7 +161,7 @@ internal fun RuleEditor(
 private fun LibraryScopes(draft: RuleDraftState, books: List<Book>) {
     Column(Modifier.selectableGroup()) {
         globalLanguageOrder.forEach { language ->
-            ScopeRadio(stringResource(globalScopeLabel(language)), draft.scope == RuleScope(null, language)) {
+            ScopeRadio(globalScopeLabel(language), draft.scope == RuleScope(null, language)) {
                 draft.scope = RuleScope(null, language)
             }
         }
@@ -187,7 +187,7 @@ private fun BookScopes(draft: RuleDraftState, book: Book) {
         FilterChip(
             selected = !isBook,
             onClick = { draft.scope = RuleScope(null, book.language) },
-            label = { Text(stringResource(globalScopeLabel(book.language))) },
+            label = { Text(globalScopeLabel(book.language)) },
         )
     }
 }

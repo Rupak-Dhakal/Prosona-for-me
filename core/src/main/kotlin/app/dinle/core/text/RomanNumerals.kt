@@ -1,5 +1,6 @@
 package app.dinle.core.text
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import java.util.Locale
 
@@ -21,10 +22,10 @@ internal object RomanNumerals {
         "Phase", "Stage", "Stave", "Tome",
     )
     private val turkishKeywords = listOf("Perde", "Sahne", "Bölüm", "Kısım", "Kitap", "Cilt", "Fasıl", "Madde", "Kanto")
-    private val spanishKeywords = listOf(
+    val spanishKeywords: List<String> = listOf(
         "Acto", "Escena", "Parte", "Libro", "Capítulo", "Volumen", "Tomo", "Sección", "Artículo", "Episodio", "Jornada",
     )
-    private val germanKeywords = listOf(
+    val germanKeywords: List<String> = listOf(
         "Akt", "Aufzug", "Szene", "Auftritt", "Teil", "Buch", "Kapitel", "Band", "Abschnitt", "Artikel", "Gesang",
     )
 
@@ -43,16 +44,16 @@ internal object RomanNumerals {
         return Regex("(?<![\\p{L}\\p{N}])((?iu:$keywords))$SPACE+([IVXLC]+)(?=\\z|[\\s\\u00A0,.:;\\-—–)\\]\"]|'(?!\\p{L}))")
     }
 
-    /** EN and TR books keep the exact v1.4.1 keyword set; ES and DE books add their own keywords to it. */
-    private val structural: Regex = structuralRegex(englishKeywords + turkishKeywords)
-    private val structuralEs: Regex = structuralRegex(englishKeywords + turkishKeywords + spanishKeywords)
-    private val structuralDe: Regex = structuralRegex(englishKeywords + turkishKeywords + germanKeywords)
-
-    private fun structuralFor(language: BookLanguage): Regex = when (language) {
-        BookLanguage.EN, BookLanguage.TR -> structural
-        BookLanguage.ES -> structuralEs
-        BookLanguage.DE -> structuralDe
+    /**
+     * EN and TR books keep the exact v1.4.1 keyword set; other languages add their own keywords to it. Lazy, because the
+     * profiles read the keyword lists above while this object may still be starting; one regex per distinct list.
+     */
+    private val structural: Map<List<String>, Regex> by lazy {
+        BookLanguage.entries.map { LanguageProfile.of(it).romanKeywords }.distinct()
+            .associateWith { structuralRegex(englishKeywords + turkishKeywords + it) }
     }
+
+    private fun structuralFor(language: BookLanguage): Regex = structural.getValue(LanguageProfile.of(language).romanKeywords)
 
     /** Rule B (Turkish): a numeral with an ordinal dot before a word, not glued to a letter, digit or dot before it. */
     private val turkishOrdinal = Regex("(?<![\\p{L}\\p{N}.])([IVXLC]+)\\.(?=$SPACE+\\p{L})")

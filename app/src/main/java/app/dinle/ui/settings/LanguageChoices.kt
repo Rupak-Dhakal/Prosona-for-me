@@ -1,50 +1,65 @@
 package app.dinle.ui.settings
 
+import app.dinle.core.language.LanguageProfile
+import app.dinle.core.model.BookLanguage
 import app.dinle.data.AppLanguage
 import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
 
+/** A language a picker offers. [name] is its own name ("Türkçe"); a null [tag] is "System default", with that label. */
+data class LanguageOption<T>(val language: T, val tag: String?, val name: String)
+
+/** The UI languages, "System default" ([systemName]) included. */
+fun appLanguageOptions(systemName: String): List<LanguageOption<AppLanguage>> =
+    AppLanguage.entries.map { LanguageOption(it, it.tag, it.endonym ?: systemName) }
+
+/** The languages a book can be read in, whether or not the UI is translated into them. */
+val bookLanguageOptions: List<LanguageOption<BookLanguage>> =
+    BookLanguage.entries.map { LanguageOption(it, it.tag, LanguageProfile.of(it).endonym) }
+
 /**
- * One row of the app-language picker. [name] is the language's own name ("Türkçe"), or the "System default" label;
- * [localizedName] is what the current UI language calls it ("Turkish"), null when that adds nothing.
+ * One row of a language picker: an option, and in [localizedName] what the current UI language calls it ("Turkish"),
+ * null when that adds nothing.
  */
-data class LanguageChoice(val language: AppLanguage, val name: String, val localizedName: String?)
+data class LanguageChoice<T>(val option: LanguageOption<T>, val localizedName: String?) {
+    val language: T get() = option.language
+    val name: String get() = option.name
+}
 
 /**
  * The picker's rows for [query]: "System default", then the language in use, then the others by their own name. The two
  * pinned rows are searched like the rest, so a query shows matches only; a blank one shows everything.
  */
-fun languageChoices(
-    current: AppLanguage,
+fun <T> languageChoices(
+    options: List<LanguageOption<T>>,
+    current: T,
     query: String,
     uiLocale: Locale,
-    nameOf: (AppLanguage) -> String,
-): List<LanguageChoice> {
+): List<LanguageChoice<T>> {
     // The root collation: "Čeština" sorts beside C, and the order is the same whatever the UI language is.
     val collator = Collator.getInstance(Locale.ROOT)
     val needle = foldForSearch(query)
-    return AppLanguage.entries
-        .map { language ->
-            val name = nameOf(language)
-            val localized = language.tag?.let { Locale.forLanguageTag(it).getDisplayLanguage(uiLocale) }
-            LanguageChoice(language, name, localized?.takeUnless { it.isBlank() || foldForSearch(it) == foldForSearch(name) })
+    return options
+        .map { option ->
+            val localized = option.tag?.let { Locale.forLanguageTag(it).getDisplayLanguage(uiLocale) }
+            LanguageChoice(option, localized?.takeUnless { it.isBlank() || foldForSearch(it) == foldForSearch(option.name) })
         }
-        .sortedWith(compareBy<LanguageChoice> { pinRank(it.language, current) }.thenBy(collator) { it.name })
+        .sortedWith(compareBy<LanguageChoice<T>> { pinRank(it.option, current) }.thenBy(collator) { it.name })
         .filter { it.matches(needle) }
 }
 
-private fun pinRank(language: AppLanguage, current: AppLanguage): Int = when (language) {
-    AppLanguage.SYSTEM -> 0
-    current -> 1
+private fun <T> pinRank(option: LanguageOption<T>, current: T): Int = when {
+    option.tag == null -> 0
+    option.language == current -> 1
     else -> 2
 }
 
-private fun LanguageChoice.matches(needle: String): Boolean =
+private fun LanguageChoice<*>.matches(needle: String): Boolean =
     needle.isEmpty() ||
         needle in foldForSearch(name) ||
         (localizedName != null && needle in foldForSearch(localizedName)) ||
-        language.tag?.startsWith(needle) == true
+        option.tag?.startsWith(needle) == true
 
 private val combiningMarks = Regex("\\p{M}+")
 

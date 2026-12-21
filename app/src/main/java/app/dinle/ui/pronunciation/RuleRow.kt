@@ -1,6 +1,5 @@
 package app.dinle.ui.pronunciation
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.core.model.BookLanguage
 import app.dinle.data.db.PronunciationRuleEntity
+import app.dinle.ui.library.languageName
 
 /**
  * One rule: "source → replacement" with its badges (tap to edit), an enabled switch and a delete button. [showScope]
@@ -45,7 +45,7 @@ internal fun RuleRow(
     val scopeBadge: String? = when {
         !showScope -> null
         rule.bookId != null -> stringResource(R.string.pron_scope_this_book)
-        else -> stringResource(globalScopeLabel(BookLanguage.fromTag(rule.language) ?: BookLanguage.EN))
+        else -> globalScopeLabel(BookLanguage.fromTag(rule.language) ?: BookLanguage.EN)
     }
     val caseBadge: String? = if (rule.caseSensitive) stringResource(R.string.pron_badge_case) else null
     val badges: List<String> = listOfNotNull(scopeBadge, caseBadge)
@@ -102,22 +102,9 @@ private fun RuleBadge(text: String) {
     )
 }
 
-/** "All Turkish books" / "All English books" / "All Spanish books" / "All German books". */
-internal fun globalScopeLabel(language: BookLanguage): Int = when (language) {
-    BookLanguage.TR -> R.string.pron_scope_global_tr
-    BookLanguage.EN -> R.string.pron_scope_global_en
-    BookLanguage.ES -> R.string.pron_scope_global_es
-    BookLanguage.DE -> R.string.pron_scope_global_de
-}
+/** "All books: Türkçe": the scope of a global rule. */
+@Composable
+internal fun globalScopeLabel(language: BookLanguage): String = stringResource(R.string.pron_scope_global, languageName(language))
 
 /** Turkish first, then the rest as declared: the Global tab's sections and the editor's scopes list alike. */
 internal val globalLanguageOrder: List<BookLanguage> = BookLanguage.entries.sortedBy { it != BookLanguage.TR }
-
-/** The Global tab's section title. */
-@StringRes
-internal fun globalGroupTitle(language: BookLanguage): Int = when (language) {
-    BookLanguage.TR -> R.string.pron_group_tr
-    BookLanguage.EN -> R.string.pron_group_en
-    BookLanguage.ES -> R.string.pron_group_es
-    BookLanguage.DE -> R.string.pron_group_de
-}

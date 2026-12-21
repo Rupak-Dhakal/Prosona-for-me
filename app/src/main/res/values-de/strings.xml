@@ -202,7 +202,7 @@
     <string name="reject_missing_files">Fehlende Modelldateien: %1$s</string>
     <string name="reject_empty_files">Leere Modelldateien: %1$s</string>
     <string name="reject_multiple_onnx">Eine Piper-Stimme muss genau eine .onnx-Datei enthalten. Gefunden: %1$s</string>
-    <string name="reject_unknown_language">Nur englische (en_*), türkische (tr_*), spanische (es_*) und deutsche (de_*) Piper-Stimmen werden unterstützt.</string>
+    <string name="reject_unknown_language">Nur diese Piper-Stimmen werden unterstützt: %1$s.</string>
     <string name="reject_unrecognized">Das ist keine Stimme für Supertonic 3 oder Piper (sherpa-onnx).</string>
     <string name="reject_cannot_open">Die Datei konnte nicht geöffnet werden.</string>
     <string name="reject_not_archive">Kein .tar.bz2- oder .zip-Archiv.</string>
@@ -376,20 +376,13 @@
     <string name="pron_title">Aussprachewörterbuch</string>
     <string name="pron_tab_global">Allgemein</string>
     <string name="pron_tab_books">Nach Buch</string>
-    <string name="pron_group_tr">Türkische Bücher</string>
-    <string name="pron_group_en">Englische Bücher</string>
-    <string name="pron_group_es">Spanische Bücher</string>
-    <string name="pron_group_de">Deutsche Bücher</string>
     <string name="pron_add">Regel hinzufügen</string>
     <string name="pron_add_title">Neue Regel</string>
     <string name="pron_edit_title">Regel bearbeiten</string>
     <string name="pron_book_sheet_title">Aussprache in diesem Buch</string>
     <string name="pron_scope">Gilt für</string>
     <string name="pron_scope_this_book">Dieses Buch</string>
-    <string name="pron_scope_global_tr">Alle türkischen Bücher</string>
-    <string name="pron_scope_global_en">Alle englischen Bücher</string>
-    <string name="pron_scope_global_es">Alle spanischen Bücher</string>
-    <string name="pron_scope_global_de">Alle deutschen Bücher</string>
+    <string name="pron_scope_global">Alle Bücher: %1$s</string>
     <string name="pron_source_label">Geschrieben als</string>
     <string name="pron_source_help">Ein Wort oder eine Wendung, wie im Buch gedruckt</string>
     <string name="pron_replacement_label">Gesprochen als</string>
@@ -427,10 +420,7 @@
     </plurals>
     <string name="pron_more">Weitere Optionen</string>
     <string name="pron_pack_action">Startpaket hinzufügen</string>
-    <string name="pron_pack_tr">Startpaket Türkisch</string>
-    <string name="pron_pack_en">Startpaket Englisch</string>
-    <string name="pron_pack_es">Startpaket Spanisch</string>
-    <string name="pron_pack_de">Startpaket Deutsch</string>
+    <string name="pron_pack_name">Startpaket: %1$s</string>
     <string name="pron_pack_intro">Gängige Abkürzungen, ausgeschrieben vorgelesen. Deine vorhandenen Regeln bleiben unverändert.</string>
     <string name="pron_pack_all_added">Alles hinzugefügt</string>
     <string name="pron_pack_all_present">Alle Regeln dieses Pakets sind schon vorhanden</string>

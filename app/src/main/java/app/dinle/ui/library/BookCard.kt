@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.dinle.R
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import app.dinle.ui.common.BookCover
 import app.dinle.ui.theme.TABULAR_NUMS
@@ -109,11 +110,5 @@ fun bookDescription(item: LibraryItem): String {
 @StringRes
 fun openLabel(item: LibraryItem): Int = if (item.epubMissing) R.string.pending_sheet_link else R.string.action_open_book
 
-/** Endonyms, never `enum.name`. */
-@StringRes
-fun languageName(language: BookLanguage): Int = when (language) {
-    BookLanguage.EN -> R.string.language_en
-    BookLanguage.TR -> R.string.language_tr
-    BookLanguage.ES -> R.string.language_es
-    BookLanguage.DE -> R.string.language_de
-}
+/** The book language's own name ("Türkçe"), never `enum.name`. */
+fun languageName(language: BookLanguage): String = LanguageProfile.of(language).endonym

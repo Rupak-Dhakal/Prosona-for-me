@@ -1,5 +1,6 @@
 package app.dinle.core.cast
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BlockKind
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.ChapterText
@@ -11,11 +12,10 @@ import app.dinle.core.model.ChapterText
  * quote continued from the last paragraph, or strict two-person alternation). Anything else stays with the narrator.
  */
 internal class ProseScanner(private val language: BookLanguage) : CastScanner() {
-    // ES and DE only, so EN and TR casts never change: German quotes as „…“ and »…«, and both languages close a
-    // narration insert with an unspaced dash.
-    private val german = language == BookLanguage.DE
-    private val spanishDashes = language == BookLanguage.ES || language == BookLanguage.DE
-    private val openers = if (german) OPENERS + "„»" else OPENERS
+    // German quotes as „…“ and »…«; Spanish and German close a narration insert with an unspaced dash.
+    private val lowHighQuotes = LanguageProfile.of(language).lowHighQuotes
+    private val narrationDashes = LanguageProfile.of(language).sentenceMarks.narrationDash
+    private val openers = if (lowHighQuotes) OPENERS + "„»" else OPENERS
 
     /** Quotes attributed through a speech verb (turn-taking does not count): the PROSE threshold. */
     var attributed: Int = 0
@@ -171,7 +171,7 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
             when (chapter.text[first]) {
                 '‘' -> single++
                 '“', '"', '«', '—', '–' -> return false
-                '„', '»' -> if (language == BookLanguage.DE) return false
+                '„', '»' -> if (lowHighQuotes) return false
             }
         }
         return single >= MIN_SINGLE_QUOTE_BLOCKS
@@ -203,8 +203,8 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
             val c = text[i]
             if (openAt < 0) {
                 val expected = when {
-                    german && c == '„' -> '“'
-                    german && c == '»' -> '«'
+                    lowHighQuotes && c == '„' -> '“'
+                    lowHighQuotes && c == '»' -> '«'
                     c == '“' -> '”'
                     c == '«' -> '»'
                     c == '"' && opensHere(text, i, from) -> '"'
@@ -299,7 +299,7 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
             }
             var s = dashes[k] + 1
             val e = if (k + 1 < dashes.size) dashes[k + 1] else to
-            while (s < e && (text[s].isWhitespace() || (spanishDashes && text[s] in NARRATION_TRAIL))) s++
+            while (s < e && (text[s].isWhitespace() || (narrationDashes && text[s] in NARRATION_TRAIL))) s++
             val trimmed = trimEnd(text, s, e)
             val end = cutBeforeSpeechVerb(text, s, trimmed)
             if (end > s && CastText.hasLetterOrDigit(text, s, end)) out += Quote(s, end, openAtEnd = false)
@@ -313,7 +313,7 @@ internal class ProseScanner(private val language: BookLanguage) : CastScanner() 
      * "—Estoy cansada —dijo Ana—. ¿Vienes?" Speech resumes after it, so it counts as a dash boundary too.
      */
     private fun closesNarration(text: String, i: Int, to: Int): Boolean =
-        spanishDashes && text[i - 1].isLetter() &&
+        narrationDashes && text[i - 1].isLetter() &&
             (i + 1 >= to || text[i + 1].isWhitespace() || text[i + 1] in NARRATION_TRAIL)
 
     /** "Gel, dedi Ali." → "Gel,": the first speech verb after `, . ! ? …` ends the spoken part. */

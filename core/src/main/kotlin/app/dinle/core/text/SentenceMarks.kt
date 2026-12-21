@@ -1,0 +1,34 @@
+package app.dinle.core.text
+
+/**
+ * The quote and opener characters a language uses around sentence ends, for [Segmenter]. EN and TR keep the v1 sets
+ * exactly, so their segments never move. Spanish adds the inverted marks (`¿`, `¡`); German adds `„…“`, `‚…‘`, `»…«`
+ * and `›…‹`, where `“` and `«` close a quote. All but EN and TR also read a dash followed by a lowercase word as
+ * narration ("—¿Vienes? —preguntó."), not a new line of dialogue.
+ */
+internal class SentenceMarks private constructor(
+    val closers: String = CLOSERS,
+    val openers: String = OPENERS,
+    val tokenPrefix: String = TOKEN_PREFIX,
+    val narrationDash: Boolean,
+    /** A dot after a number of at most this many digits is an ordinal ("1. Dünya", "3. Oktober"); 0: never. */
+    val ordinalDigits: Int = 0,
+) {
+    companion object {
+        private const val CLOSERS = "\"”’»)]"
+        private const val OPENERS = "\"“«‘"
+        private const val TOKEN_PREFIX = "\"“«‘'([{"
+
+        /** A language whose own marks are not known yet. */
+        val DEFAULT: SentenceMarks = SentenceMarks(narrationDash = true)
+
+        val EN: SentenceMarks = SentenceMarks(narrationDash = false)
+        val TR: SentenceMarks = SentenceMarks(narrationDash = false, ordinalDigits = Int.MAX_VALUE)
+        val ES: SentenceMarks = SentenceMarks(CLOSERS + "›", OPENERS + "¿¡›", TOKEN_PREFIX + "¿¡›", narrationDash = true)
+
+        // Two digits keep "am 3. Oktober" and "im 19. Jahrhundert" whole while "Das war 1990. Dann" still splits.
+        val DE: SentenceMarks = SentenceMarks(
+            CLOSERS + "“‘«‹", OPENERS + "„‚»›", TOKEN_PREFIX + "„‚»›", narrationDash = true, ordinalDigits = 2,
+        )
+    }
+}
