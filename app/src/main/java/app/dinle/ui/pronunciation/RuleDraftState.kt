@@ -31,8 +31,19 @@ internal class RuleDraftState(
     val enabled: Boolean,
     previewInput: String?,
     attempted: Boolean,
+    globalLanguage: BookLanguage = scope.language,
 ) {
-    var scope: RuleScope by mutableStateOf(scope)
+    /** The language "All books" stands for: the last global scope's, kept while a book is chosen instead. */
+    var globalLanguage: BookLanguage by mutableStateOf(globalLanguage)
+        private set
+
+    private var currentScope: RuleScope by mutableStateOf(scope)
+    var scope: RuleScope
+        get() = currentScope
+        set(value) {
+            currentScope = value
+            if (value.bookId == null) globalLanguage = value.language
+        }
     var source: String by mutableStateOf(source)
     var replacement: String by mutableStateOf(replacement)
     var caseSensitive: Boolean by mutableStateOf(caseSensitive)
@@ -90,6 +101,7 @@ internal class RuleDraftState(
                     it.previewInput ?: "",
                     it.previewInput != null,
                     it.attempted,
+                    it.globalLanguage.tag,
                 )
             },
             restore = { list ->
@@ -105,6 +117,7 @@ internal class RuleDraftState(
                     enabled = list[6] as Boolean,
                     previewInput = (list[7] as String).takeIf { list[8] as Boolean },
                     attempted = list[9] as Boolean,
+                    globalLanguage = BookLanguage.fromTag(list[10] as String) ?: BookLanguage.EN,
                 )
             },
         )

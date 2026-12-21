@@ -31,7 +31,7 @@ class ModelManifestTest {
     @Test fun validQuality() {
         val m = (ModelManifest.detect(supertonic()) as ManifestResult.Valid).manifest as ModelManifest.Quality
         assertEquals(EngineKind.QUALITY, m.kind)
-        assertEquals(setOf(BookLanguage.EN, BookLanguage.TR, BookLanguage.ES, BookLanguage.DE), m.languages)
+        assertEquals(BookLanguage.entries.toSet(), m.languages)
         assertEquals("vocoder.int8.onnx", m.vocoder.name)
         assertEquals(7, m.requiredFiles.size)
     }
@@ -58,12 +58,30 @@ class ModelManifestTest {
     }
 
     @Test fun aLocaleMustStandOnItsOwn() { // "de_" or "es_" inside a voice name is not a language
-        val dir = piper("vits-piper-fr_FR-code_de_xx", "fr_FR-code_de_xx.onnx")
+        val dir = piper("vits-piper-ru_RU-code_de_xx", "ru_RU-code_de_xx.onnx")
         assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
     }
 
-    @Test fun everyBookLanguageHasAPiperLocale() {
-        BookLanguage.entries.forEach { language ->
+    @Test fun theWaveAVoicesAreRecognised() {
+        listOf(
+            "fr_FR-siwis-medium", "pt_BR-faber-medium", "pt_PT-tugao-medium", "id_ID-news_tts-medium", "vi_VN-vais1000-medium",
+            "sv_SE-nst-medium", "da_DK-talesyntese-medium", "fi_FI-harri-medium", "it_IT-paola-medium", "nl_BE-nathalie-medium",
+            "pl_PL-gosia-medium", "cs_CZ-jirka-medium", "hu_HU-anna-medium", "ro_RO-mihai-medium",
+        ).forEach { voice ->
+            val found = (ModelManifest.detect(piper("vits-piper-$voice", "$voice.onnx")) as ManifestResult.Valid).manifest.languages
+            assertEquals(setOf(BookLanguage.fromTag(voice)), found)
+        }
+    }
+
+    @Test fun croatianIsReadByTheMainVoiceAlone() {
+        assertTrue(BookLanguage.HR in ModelManifest.QUALITY_LANGUAGES)
+        val dir = piper("vits-piper-hr_HR-voice-medium", "hr_HR-voice-medium.onnx")
+        assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
+        assertTrue("Hrvatski" !in ModelManifest.supportedPiperVoices())
+    }
+
+    @Test fun everyOtherBookLanguageHasAPiperLocale() {
+        (BookLanguage.entries - BookLanguage.HR).forEach { language ->
             val name = "vits-piper-${language.tag}_${language.tag.uppercase()}-voice-medium"
             val found = (ModelManifest.detect(piper(name, "model.onnx")) as ManifestResult.Valid).manifest.languages
             assertEquals(setOf(language), found)
@@ -113,7 +131,7 @@ class ModelManifestTest {
     }
 
     @Test fun ecoUnsupportedLanguageIsRejected() {
-        val dir = piper("vits-piper-fr_FR-siwis-medium", "fr_FR-siwis-medium.onnx")
+        val dir = piper("vits-piper-ru_RU-irina-medium", "ru_RU-irina-medium.onnx")
         assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
     }
 

@@ -30,7 +30,10 @@ class RejectionTextTest {
         assertArrayEquals(arrayOf<Any>("a.onnx, b.onnx"), rejectionArgs(Rejection.MultipleOnnx(listOf("a.onnx", "b.onnx"))))
         assertArrayEquals(arrayOf<Any>("piper-tr"), rejectionArgs(Rejection.AlreadyInstalled("piper-tr")))
         assertArrayEquals(
-            arrayOf<Any>("English (en_*), Türkçe (tr_*), Español (es_*), Deutsch (de_*)"),
+            arrayOf<Any>(
+                "English, Türkçe, Español, Deutsch, Français, Português, Bahasa Indonesia, Tiếng Việt, Svenska, Dansk, Suomi, " +
+                    "Italiano, Nederlands, Polski, Čeština, Magyar, Română",
+            ),
             rejectionArgs(Rejection.UnknownLanguage),
         )
         assertEquals(0, rejectionArgs(Rejection.CannotMove).size)

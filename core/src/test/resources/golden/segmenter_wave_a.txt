@@ -1,0 +1,110 @@
+# Segmenter golden cases for the 14 Wave-A languages. As segmenter_en.txt, with the language first: "> <lang> | <input>".
+# One quotation style, one abbreviation and one plain end per language; ordinals where they are written with a dot.
+
+# French: the closing guillemet stands after a space.
+> fr | « Viens avec moi ! » Il partit sans attendre.
+« Viens avec moi ! »
+Il partit sans attendre.
+
+# The same with no-break spaces, as French typesetters write it.
+> fr | « Où est-elle allée ? » « Je ne sais pas. » Personne ne bougea.
+« Où est-elle allée ? »
+« Je ne sais pas. »
+Personne ne bougea.
+
+> fr | « Viens avec moi ! » dit-il en partant. Mme. Dupont et M. Leroy restèrent.
+« Viens avec moi ! » dit-il en partant.
+Mme. Dupont et M. Leroy restèrent.
+
+# "« Viens ! »" is 11 characters, under MIN_SEGMENT_CHARS, so it is read together with what follows.
+> fr | « Viens ! » Il partit.
+« Viens ! » Il partit.
+
+> fr | — Tu viens demain ? — Non, pas demain. — demanda-t-il encore.
+— Tu viens demain ?
+— Non, pas demain. — demanda-t-il encore.
+
+> fr | Il a volé un livre d'art. Personne ne l'a vu.
+Il a volé un livre d'art.
+Personne ne l'a vu.
+
+> pt | O Sr. Silva e a Dra. Ana chegaram tarde. “Vamos embora?” Ninguém respondeu.
+O Sr. Silva e a Dra. Ana chegaram tarde.
+“Vamos embora?”
+Ninguém respondeu.
+
+> pt | — Vens comigo? — perguntou ela. — Não posso agora.
+— Vens comigo? — perguntou ela.
+— Não posso agora.
+
+> id | Dr. Siti tinggal di Jl. Merdeka sejak lama. “Kamu mau ikut?” Dia mengangguk.
+Dr. Siti tinggal di Jl. Merdeka sejak lama.
+“Kamu mau ikut?”
+Dia mengangguk.
+
+> vi | Ông ấy sống ở TP. Hồ Chí Minh. “Anh có khỏe không?” Đã lâu không gặp.
+Ông ấy sống ở TP. Hồ Chí Minh.
+“Anh có khỏe không?”
+Đã lâu không gặp.
+
+> sv | ”Kommer du i morgon?” Hon log mot dr. Berg. ”Jag vet inte.” »Kom nu hit!» Ingen svarade.
+”Kommer du i morgon?”
+Hon log mot dr. Berg.
+”Jag vet inte.”
+»Kom nu hit!»
+Ingen svarade.
+
+> da | »Kommer du i morgen?« Hun smilede til hr. Holm. „Det ved jeg ikke.“ ”Kom nu med her!” Han gik.
+»Kommer du i morgen?«
+Hun smilede til hr. Holm.
+„Det ved jeg ikke.“
+”Kom nu med her!”
+Han gik.
+
+> fi | ”Tuletko sinä huomenna?” Hän katsoi tri Mäkistä. Sota alkoi 1. Maailma muuttui 1945. Kaikki loppui.
+”Tuletko sinä huomenna?”
+Hän katsoi tri Mäkistä.
+Sota alkoi 1. Maailma muuttui 1945.
+Kaikki loppui.
+
+> it | «Vieni con me stasera?» Il sig. Rossi e il prof. Bianchi tacquero. È troppo tardi.
+«Vieni con me stasera?»
+Il sig. Rossi e il prof. Bianchi tacquero.
+È troppo tardi.
+
+> nl | ‘Kom je morgen ook?’ Mevr. De Vries zweeg. ’s Avonds regende het. „Ik weet het niet.” Hij ging.
+‘Kom je morgen ook?’
+Mevr. De Vries zweeg.
+’s Avonds regende het.
+„Ik weet het niet.”
+Hij ging.
+
+> pl | „Przyjdziesz jutro do nas?” Prof. Nowak mieszka przy ul. Długiej. Nie pomógł im. Potem wyszedł.
+„Przyjdziesz jutro do nas?”
+Prof. Nowak mieszka przy ul. Długiej.
+Nie pomógł im.
+Potem wyszedł.
+
+> cs | „Přijdeš zítra večer?“ Pan dr. Novák mlčel. Bylo to 3. Října roku 1920. Pak odešel.
+„Přijdeš zítra večer?“
+Pan dr. Novák mlčel.
+Bylo to 3. Října roku 1920.
+Pak odešel.
+
+> hu | „Eljössz holnap este?” Dr. Kovács és ifj. Nagy hallgatott. »Nem tudom még.« Elment.
+„Eljössz holnap este?”
+Dr. Kovács és ifj. Nagy hallgatott.
+»Nem tudom még.«
+Elment.
+
+> hr | „Dolaziš li sutra?” Gđa. Horvat živi u ul. Kneza Branimira. »Ne znam još.« Otišao je.
+„Dolaziš li sutra?”
+Gđa. Horvat živi u ul. Kneza Branimira.
+»Ne znam još.«
+Otišao je.
+
+> ro | „Vii mâine la noi?” Dl. Popescu locuia pe str. Lungă. «Nu știu încă.» Știa prea bine.
+„Vii mâine la noi?”
+Dl. Popescu locuia pe str. Lungă.
+«Nu știu încă.»
+Știa prea bine.

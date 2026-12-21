@@ -426,7 +426,7 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
                 onDismiss = { sheet = null },
             )
         }
-        ReaderSheet.Text -> TextThemeSheet(settings, vm, container.customFontRepository, onDismiss = { sheet = null })
+        ReaderSheet.Text -> TextThemeSheet(settings, vm, container.customFontRepository, book?.language, onDismiss = { sheet = null })
         ReaderSheet.Listening -> {
             val castVm = book?.let { voiceCastViewModel(container, it) }
             val cast = castVm?.state?.collectAsStateWithLifecycle()?.value

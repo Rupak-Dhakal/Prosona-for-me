@@ -14,7 +14,7 @@ import java.io.File
 data class IndexedBook(
     val title: String,
     val author: String?,
-    val language: BookLanguage?,     // null when dc:language is missing or not EN/TR
+    val language: BookLanguage?,     // null when dc:language is missing or not a BookLanguage
     val chapters: List<Chapter>,
     val coverHref: String?,          // zip entry path of the cover image
 )

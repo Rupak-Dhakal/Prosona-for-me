@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dinle.R
+import app.dinle.core.model.BookLanguage
 import app.dinle.fonts.CustomFont
 import app.dinle.fonts.CustomFontRepository
 import app.dinle.fonts.FontCatalog
@@ -51,16 +52,24 @@ import app.dinle.fonts.FontImportResult
 import app.dinle.fonts.FontRejection
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.library.languageName
 import kotlinx.coroutines.launch
 import java.io.IOException
 
 /**
  * v1.4 spec §4.3: the import action, then My fonts (when any) and the five bundled sections. Each name is drawn in
- * its own face with a short Turkish-and-English sample, so the choice is made by eye. Like every app sheet it stays
+ * its own face with a short Turkish-and-English sample, so the choice is made by eye; a font without some letters of
+ * [bookLanguage] says that the phone fills them in. Like every app sheet it stays
  * open after a choice; [onSelect] writes `fontId`.
  */
 @Composable
-fun FontPickerSheet(selectedId: String, fonts: CustomFontRepository, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+fun FontPickerSheet(
+    selectedId: String,
+    fonts: CustomFontRepository,
+    bookLanguage: BookLanguage?,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val custom by fonts.fonts.collectAsStateWithLifecycle()
     val entries = remember(custom) { fontPickerEntries(custom) }
     val scope = rememberCoroutineScope()
@@ -96,6 +105,8 @@ fun FontPickerSheet(selectedId: String, fonts: CustomFontRepository, onSelect: (
                         family = entry.font.family,
                         selected = entry.font.id == selectedId,
                         onSelect = { onSelect(entry.font.id) },
+                        note = bookLanguage?.takeIf { it in entry.font.systemLettersFor }
+                            ?.let { stringResource(R.string.font_system_letters, languageName(it)) },
                     )
                     is FontPickerEntry.Custom -> FontRow(
                         name = entry.font.displayName,
@@ -166,7 +177,14 @@ private fun ImportMessage(message: FontImportMessage?) {
 }
 
 @Composable
-private fun FontRow(name: String, family: FontFamily, selected: Boolean, onSelect: () -> Unit, onDelete: (() -> Unit)? = null) {
+private fun FontRow(
+    name: String,
+    family: FontFamily,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    note: String? = null,
+    onDelete: (() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -189,6 +207,14 @@ private fun FontRow(name: String, family: FontFamily, selected: Boolean, onSelec
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (note != null) {
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
         }
         if (selected) {
             Icon(

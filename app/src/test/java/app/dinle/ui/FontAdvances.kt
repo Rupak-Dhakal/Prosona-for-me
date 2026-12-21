@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
  * Android or AWT needed. [BOLD] is Noto Sans Bold: a little wider than the Roboto Medium the UI labels are drawn in,
  * so a label that fits by it fits on the phone.
  */
-internal class FontAdvances private constructor(file: File) {
+internal class FontAdvances(file: File) {
     private val data: ByteBuffer = ByteBuffer.wrap(file.readBytes())
     private val tables: Map<String, Int> = (0 until u16(4)).associate { i ->
         val at = 12 + 16 * i
@@ -39,6 +39,9 @@ internal class FontAdvances private constructor(file: File) {
         }
         return 0
     }
+
+    /** Whether the font has a glyph of its own for [c]. */
+    fun has(c: Char): Boolean = glyph(c) != 0
 
     /** The width of [text] in sp at [sizeSp]. A character the font lacks counts as a full em. */
     fun widthSp(text: String, sizeSp: Float): Float = text.sumOf { c ->

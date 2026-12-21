@@ -80,6 +80,20 @@ class LanguageProsodyRules private constructor(
             closers = CLOSERS + "“‘«‹",
         )
 
+        // Shared by the v1.8.0 Wave-A languages: ”…” and »…» (Swedish, Finnish) or „…”, „…“ and »…« (the others).
+        internal val SAME_MARK: LanguageProsodyRules = LanguageProsodyRules(
+            ellipsisEndings = listOf("...", "…"),
+            quotes = QUOTES + "‹›",
+            openers = OPENERS + "”»’›",
+            closers = CLOSERS,
+        )
+        internal val LOW_HIGH: LanguageProsodyRules = LanguageProsodyRules(
+            ellipsisEndings = listOf("...", "…"),
+            quotes = QUOTES + "„‹›",
+            openers = OPENERS + "„‚»›”’",
+            closers = CLOSERS + "“‘«‹",
+        )
+
         fun of(language: BookLanguage): LanguageProsodyRules = LanguageProfile.of(language).prosodyRules
     }
 }

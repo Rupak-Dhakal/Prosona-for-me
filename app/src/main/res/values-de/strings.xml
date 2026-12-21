@@ -157,6 +157,7 @@
     <string name="settings_rhythm">Üblicher Rhythmus</string>
     <string name="settings_speed">Übliches Tempo</string>
     <string name="settings_no_voice">Für diese Sprache ist keine Stimme installiert</string>
+    <string name="settings_no_lighter_voice">Für diese Sprache gibt es keine leichtere Stimme; die Hauptstimme liest</string>
     <string name="voice_pack_default">Installiertes Stimmenpaket</string>
     <string name="settings_play_once">%1$s · einmal abspielen, um die Stimmen zu sehen</string>
     <string name="settings_pick_model">%1$s für %2$s</string>
@@ -541,6 +542,7 @@
     <string name="font_section_monospace">Dicktengleich</string>
     <string name="font_section_decorative">Dekorativ</string>
     <string name="font_preview_sample">Zwölf Boxkämpfer jagen Viktor quer über den Deich</string>
+    <string name="font_system_letters">Einige Buchstaben (%1$s) erscheinen in der Schrift des Telefons.</string>
     <string name="font_delete_title">Diese Schrift entfernen?</string>
     <string name="font_delete_body">„%1$s“ wird von diesem Telefon entfernt. Liest du damit, wechselt der Reader zu Literata.</string>
     <string name="font_delete_confirm">Entfernen</string>

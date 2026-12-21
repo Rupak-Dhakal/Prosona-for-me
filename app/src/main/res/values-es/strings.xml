@@ -157,6 +157,7 @@
     <string name="settings_rhythm">Ritmo habitual</string>
     <string name="settings_speed">Velocidad habitual</string>
     <string name="settings_no_voice">No hay ninguna voz instalada para este idioma</string>
+    <string name="settings_no_lighter_voice">No existe una voz ligera para este idioma; lee la voz principal</string>
     <string name="voice_pack_default">Paquete de voz instalado</string>
     <string name="settings_play_once">%1$s · reprodúcelo una vez para ver sus voces</string>
     <string name="settings_pick_model">%1$s para %2$s</string>
@@ -557,6 +558,7 @@
     <string name="font_section_monospace">Monoespaciadas</string>
     <string name="font_section_decorative">Decorativas</string>
     <string name="font_preview_sample">El veloz murciélago hindú · ¿Año? ¡Pingüino!</string>
+    <string name="font_system_letters">Algunas letras (%1$s) usan la fuente propia del teléfono.</string>
     <string name="font_delete_title">¿Quitar esta fuente?</string>
     <string name="font_delete_body">«%1$s» se quitará de este teléfono. Si lees con ella, el lector cambiará a Literata.</string>
     <string name="font_delete_confirm">Quitar</string>

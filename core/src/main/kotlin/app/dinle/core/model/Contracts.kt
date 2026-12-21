@@ -17,15 +17,36 @@ enum class BookLanguage(val tag: String) {
     EN("en"),
     TR("tr"),
     ES("es"),
-    DE("de");
+    DE("de"),
+    FR("fr"),
+    PT("pt"),
+    ID("id"),
+    VI("vi"),
+    SV("sv"),
+    DA("da"),
+    FI("fi"),
+    IT("it"),
+    NL("nl"),
+    PL("pl"),
+    CS("cs"),
+    HU("hu"),
+    HR("hr"),
+    RO("ro");
 
     /** Use for every case conversion / lookup on book text. Never rely on Locale.getDefault(). */
     val locale: Locale get() = Locale.forLanguageTag(tag)
 
     companion object {
+        /** ISO 639-2 codes, which some EPUBs use; where a language has two (B and T), both. */
+        private val ISO_639_2: Map<String, BookLanguage> = mapOf(
+            "eng" to EN, "tur" to TR, "spa" to ES, "ger" to DE, "deu" to DE, "fre" to FR, "fra" to FR, "por" to PT,
+            "ind" to ID, "vie" to VI, "swe" to SV, "dan" to DA, "fin" to FI, "ita" to IT, "dut" to NL, "nld" to NL,
+            "pol" to PL, "cze" to CS, "ces" to CS, "hun" to HU, "hrv" to HR, "rum" to RO, "ron" to RO,
+        )
+
         fun fromTag(tag: String?): BookLanguage? {
             val t = tag?.trim()?.lowercase()?.substringBefore('-')?.substringBefore('_') ?: return null
-            return entries.firstOrNull { it.tag == t }
+            return entries.firstOrNull { it.tag == t } ?: ISO_639_2[t]
         }
     }
 }

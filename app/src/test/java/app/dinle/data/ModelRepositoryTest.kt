@@ -27,7 +27,7 @@ class ModelRepositoryTest {
 
     private val repository = ModelRepository(Rows(listOf(row("q", "QUALITY", "en,tr"), row("e", "ECO", "tr"))))
 
-    @Test fun anInstalledSupertonicPackReadsSpanishAndGermanWithoutAReimport() = runTest {
+    @Test fun anInstalledSupertonicPackReadsEveryLanguageWithoutAReimport() = runTest {
         assertEquals(BookLanguage.entries.toSet(), repository.get("q")!!.languages)
         assertEquals(BookLanguage.entries.toSet(), repository.observeModels().first().first { it.id == "q" }.languages)
     }

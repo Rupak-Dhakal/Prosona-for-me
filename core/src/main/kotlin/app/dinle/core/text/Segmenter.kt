@@ -34,7 +34,7 @@ object Segmenter {
             val runStart = i
             while (i < n && text[i] in TERMINATORS) i++
             val runEnd = i
-            while (i < n && text[i] in marks.closers) i++
+            i = skipClosers(text, i, marks)
             val pieceEnd = i
             // A break needs whitespace and then a sentence-start character; this alone covers
             // `"Gel!" dedi.` and "late... and" (lowercase never starts a sentence).
@@ -48,6 +48,18 @@ object Segmenter {
         }
         if (start < n) out += trim(text, start, n)
         return out
+    }
+
+    /** Past the closing marks at [from]; a language with spaced closers also takes one after a space ("Viens ! »"). */
+    private fun skipClosers(text: String, from: Int, marks: SentenceMarks): Int {
+        var i = from
+        while (true) {
+            while (i < text.length && text[i] in marks.closers) i++
+            if (marks.spacedClosers.isEmpty()) return i
+            val next = skipSpaces(text, i)
+            if (next == i || next >= text.length || text[next] !in marks.spacedClosers) return i
+            i = next + 1
+        }
     }
 
     private fun startsSentence(text: String, at: Int, marks: SentenceMarks): Boolean {

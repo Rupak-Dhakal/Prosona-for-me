@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -101,7 +102,8 @@ fun ModelsScreen(container: AppContainer, onBack: () -> Unit) {
     LaunchedEffect(state.message) {
         val rejection = state.message ?: return@LaunchedEffect
         val reason = resources.getString(rejectionText(rejection), *rejectionArgs(rejection))
-        snackbar.showSnackbar(resources.getString(R.string.voices_not_added, reason))
+        // Long: the unknown-language reason names every supported language.
+        snackbar.showSnackbar(resources.getString(R.string.voices_not_added, reason), duration = SnackbarDuration.Long)
         vm.messageShown()
     }
     val openDownloadPage: () -> Unit = {

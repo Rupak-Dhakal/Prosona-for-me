@@ -2,6 +2,7 @@ package app.dinle.core.search
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import java.text.Normalizer
 
 /** One chapter's display text, as the searcher needs it; [text] is `ChapterText.text`, so offsets are positions. */
 data class SearchChapter(val chapterIndex: Int, val title: String, val text: String)
@@ -36,21 +37,30 @@ data class SearchResult(val hits: List<SearchHit>, val capped: Boolean) {
  * `ışık` by typing `isik`.
  * v1.8.0: Spanish and German letters fold the same way (`año` → `ano`, `Mädchen` → `madchen`, `canción` →
  * `cancion`); `ẞ` lowercases to `ß`, and `ß` ↔ `ss` is matched by the searcher, not here, to keep the fold one-to-one.
+ * Every accented Latin letter does too (`ệ` → `e`, `ő` → `o`, `ș` → `s`), and the stroked ones that Unicode does not
+ * decompose (`ł`, `đ`, `ø`). A letter that stands for two (`œ`, `æ`) only loses its case.
  */
 object TurkishFold {
     /** The folded form of [c]; any whitespace becomes a plain space, so a query's space matches a line break. */
     fun fold(c: Char): Char = when (c) {
-        'İ', 'I', 'ı', 'i', 'Î', 'î' -> 'i'
-        'Ş', 'ş' -> 's'
-        'Ğ', 'ğ' -> 'g'
-        'Ü', 'ü', 'Û', 'û', 'Ú', 'ú' -> 'u'
-        'Ö', 'ö', 'Ó', 'ó' -> 'o'
-        'Ç', 'ç' -> 'c'
-        'Â', 'â', 'Ä', 'ä', 'Á', 'á' -> 'a'
-        'É', 'é' -> 'e'
-        'Í', 'í' -> 'i'
-        'Ñ', 'ñ' -> 'n'
+        in LATIN -> latin[c - LATIN.first]
+        in LATIN_ADDITIONAL -> latinAdditional[c - LATIN_ADDITIONAL.first]
         else -> if (c.isWhitespace()) ' ' else c.lowercaseChar()
+    }
+
+    // Tables, because a whole book is folded per search and Normalizer works on strings.
+    private val LATIN: CharRange = '\u0000'..'\u024F'
+    private val LATIN_ADDITIONAL: CharRange = '\u1E00'..'\u1EFF'
+    private val latin: CharArray = LATIN.map(::foldLatin).toCharArray()
+    private val latinAdditional: CharArray = LATIN_ADDITIONAL.map(::foldLatin).toCharArray()
+
+    /** The base letter of [c] in lowercase: canonical decomposition puts it first, before its accents. */
+    private fun foldLatin(c: Char): Char = when (c) {
+        'ı' -> 'i'
+        'Ł', 'ł' -> 'l'
+        'Đ', 'đ' -> 'd'
+        'Ø', 'ø', 'Ǿ', 'ǿ' -> 'o'
+        else -> if (c.isWhitespace()) ' ' else Normalizer.normalize(c.toString(), Normalizer.Form.NFD).first().lowercaseChar()
     }
 
     /** [s] folded char by char; the result has the same length as [s]. */
@@ -116,6 +126,7 @@ class BookTextSearcher(
     fun normalizeQuery(query: String): String {
         val out = StringBuilder(query.length)
         for (c in query) {
+            if (c in COMBINING_MARKS) continue // a keyboard that types "e" + accent: the letter alone is its fold
             val f = TurkishFold.fold(c)
             if (f != ' ') {
                 out.append(f)
@@ -182,6 +193,7 @@ class BookTextSearcher(
     companion object {
         const val MIN_QUERY_CHARS: Int = 2
         const val MAX_HITS: Int = 200
+        private val COMBINING_MARKS: CharRange = '\u0300'..'\u036F'
         private const val CHECK_EVERY_CHARS: Int = 65_536
     }
 }

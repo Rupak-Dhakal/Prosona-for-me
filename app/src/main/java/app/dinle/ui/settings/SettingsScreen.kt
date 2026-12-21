@@ -391,7 +391,7 @@ private fun VoiceSlotRow(slot: VoiceSlot, packLabel: String?, onPickModel: () ->
             val name = packLabel ?: stringResource(R.string.voice_pack_default)
             SettingsSupporting(
                 when {
-                    model == null -> stringResource(R.string.settings_no_voice)
+                    model == null -> stringResource(slot.missingVoiceRes())
                     // Import cannot read the speaker count; the first load records it.
                     model.voiceCount == 0 -> stringResource(R.string.settings_play_once, name)
                     else -> name

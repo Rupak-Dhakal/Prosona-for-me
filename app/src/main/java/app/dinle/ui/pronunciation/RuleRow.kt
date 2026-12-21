@@ -106,5 +106,5 @@ private fun RuleBadge(text: String) {
 @Composable
 internal fun globalScopeLabel(language: BookLanguage): String = stringResource(R.string.pron_scope_global, languageName(language))
 
-/** Turkish first, then the rest as declared: the Global tab's sections and the editor's scopes list alike. */
+/** Turkish first, then the rest as declared: the Global tab's sections. */
 internal val globalLanguageOrder: List<BookLanguage> = BookLanguage.entries.sortedBy { it != BookLanguage.TR }

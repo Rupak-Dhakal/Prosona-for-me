@@ -4,6 +4,7 @@ import app.dinle.core.cast.VoiceCatalog
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.prosody.CommaBreathPlanner
 import app.dinle.core.prosody.LanguageProsodyRules
+import app.dinle.core.prosody.TrailingMark
 import app.dinle.core.text.SentenceMarks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,13 +42,53 @@ class LanguageProfileTest {
         assertEquals(listOf("Hello, I am Ada.", "Merhaba, ben Ada.", "Hola, soy Ada.", "Hallo, ich bin Ada."), column { it.introduce("Ada") })
     }
 
-    /** No row falls back to a default by accident: these four have real data everywhere it is per language. */
+    /** No row falls back to a default by accident: the first four have real data everywhere it is per language. */
     @Test fun theShippedRowsAreComplete() {
-        BookLanguage.entries.map(LanguageProfile::of).forEach {
+        BookLanguage.entries.take(4).map(LanguageProfile::of).forEach {
             assertTrue("${it.language}", it.nonBreaking.isNotEmpty() && it.expansions.isNotEmpty())
             assertTrue("${it.language}", it.femaleNames().isNotEmpty() && it.maleNames().isNotEmpty() && it.speechVerbs().isNotEmpty())
             assertTrue("${it.language}", it.breathWords != null)
             assertTrue("${it.language}", it.previewLine != it.endonym && it.voiceTestLine != it.previewLine)
+        }
+    }
+
+    /** Wave A: read by the main voice and named properly, but quiet wherever an ear audit or a word list is missing. */
+    @Test fun theWaveARowsAreTierOne() {
+        val rows = BookLanguage.entries.drop(4).map(LanguageProfile::of)
+        assertEquals(14, rows.size)
+        assertEquals(
+            listOf(
+                "Français", "Português", "Bahasa Indonesia", "Tiếng Việt", "Svenska", "Dansk", "Suomi", "Italiano", "Nederlands",
+                "Polski", "Čeština", "Magyar", "Hrvatski", "Română",
+            ),
+            rows.map { it.endonym },
+        )
+        rows.forEach {
+            assertTrue("${it.language}", it.readBySupertonic && it.foldsExtraMarks && it.nonBreaking.isNotEmpty())
+            assertNull("${it.language}", it.auditedVoices)
+            assertNull("${it.language}", it.breathWords)
+            assertTrue("${it.language}", it.expansions.isEmpty() && it.speechVerbs().isEmpty())
+            assertTrue("${it.language}", VoiceCatalog.autoCastVoices(it.language).isEmpty())
+            assertEquals("${it.language}", 3, setOf(it.endonym, it.previewLine, it.voiceTestLine).size)
+            assertTrue("${it.language}", "Ada" in it.introduce("Ada") && it.introduce("Ada") != "Ada")
+        }
+    }
+
+    @Test fun onlyCroatianHasNoPiperVoices() {
+        assertEquals(listOf(BookLanguage.HR), BookLanguage.entries.filterNot { LanguageProfile.of(it).hasPiperVoices })
+        assertEquals("pt-br", LanguageProfile.of(BookLanguage.PT).espeakVoice)
+    }
+
+    @Test fun waveAQuotesHandOverBetweenSpeechAndNarration() {
+        fun rules(language: BookLanguage) = LanguageProsodyRules.of(language)
+        val spoken = mapOf(
+            BookLanguage.FR to "« Viens-tu ? »", BookLanguage.SV to "”Kommer du?”", BookLanguage.FI to "»Tuletko?»",
+            BookLanguage.DA to "»Kommer du?«", BookLanguage.CS to "„Přijdeš?“", BookLanguage.PL to "„Idziesz?”",
+            BookLanguage.IT to "«Vieni?»", BookLanguage.PT to "“Vens?”",
+        )
+        spoken.forEach { (language, text) ->
+            assertEquals("$language", TrailingMark.QUESTION_OR_EXCLAMATION, rules(language).trailingMark(text))
+            assertTrue("$language", rules(language).closesDialogue(text) && rules(language).opensDialogue(text))
         }
     }
 

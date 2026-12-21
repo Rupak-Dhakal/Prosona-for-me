@@ -62,9 +62,9 @@ class PronunciationGlobalRulesTest {
     }
 
     @Test
-    fun everyBookLanguageHasItsOwnGroupInEditorOrder() {
+    fun everyBookLanguageHasItsOwnGroupTurkishFirst() {
         stateFor(BookLanguage.entries.mapIndexed { i, language -> rule(i + 1L, language) }) { state ->
-            assertEquals(listOf(BookLanguage.TR, BookLanguage.EN, BookLanguage.ES, BookLanguage.DE), state.global.map { it.language })
+            assertEquals(listOf(BookLanguage.TR) + (BookLanguage.entries - BookLanguage.TR), state.global.map { it.language })
             state.global.forEach { group -> assertEquals(listOf(group.language.tag), group.rules.map { it.language }) }
         }
     }

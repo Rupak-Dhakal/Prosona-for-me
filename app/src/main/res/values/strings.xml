@@ -161,6 +161,7 @@
     <string name="settings_speed">Default speed</string>
     <string name="settings_voice_slot" translatable="false">%1$s · %2$s</string>
     <string name="settings_no_voice">No voice installed for this language</string>
+    <string name="settings_no_lighter_voice">No lighter voice exists for this language; the main voice reads it</string>
     <string name="voice_pack_default">Installed voice pack</string>
     <string name="settings_play_once">%1$s · play once to list its voices</string>
     <string name="settings_pick_model">%1$s for %2$s</string>
@@ -556,6 +557,7 @@
     <string name="font_section_monospace">Monospace</string>
     <string name="font_section_decorative">Decorative</string>
     <string name="font_preview_sample">The quick brown fox · Çığ öğüş İı</string>
+    <string name="font_system_letters">Some letters (%1$s) use the phone\'s own font.</string>
     <string name="font_delete_title">Remove this font?</string>
     <string name="font_delete_body">“%1$s” will be removed from this phone. If you read with it, the reader switches to Literata.</string>
     <string name="font_delete_confirm">Remove</string>
