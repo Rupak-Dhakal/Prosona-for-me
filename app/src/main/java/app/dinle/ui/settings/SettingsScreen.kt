@@ -375,6 +375,8 @@ private fun appLanguageName(language: AppLanguage): Int = when (language) {
     AppLanguage.SYSTEM -> R.string.settings_language_system
     AppLanguage.EN -> R.string.language_en
     AppLanguage.TR -> R.string.language_tr
+    AppLanguage.ES -> R.string.language_es
+    AppLanguage.DE -> R.string.language_de
 }
 
 @Composable

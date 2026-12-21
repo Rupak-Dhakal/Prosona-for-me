@@ -7,6 +7,8 @@ import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.Chapter
 import app.dinle.data.AccentPalette
+import app.dinle.ui.FITTED_LOCALES
+import app.dinle.ui.localeStrings
 import app.dinle.ui.theme.Palette
 import app.dinle.ui.theme.colorSchemeFor
 import org.junit.Assert.assertEquals
@@ -30,12 +32,17 @@ class ReaderModeLayoutTest {
     private val english = listOf("Listen", "Sync", "Read")
     private val turkish = listOf("Dinle", "Takip", "Oku")
 
+    private val translated = FITTED_LOCALES.map { language ->
+        val strings = localeStrings(language)
+        listOf("reader_mode_listen", "reader_mode_sync", "reader_mode_read").map { strings.getValue(it) }
+    }
+
     private fun widthsPx(labels: List<String>, sizeSp: Float, scale: Float, besideIcon: Boolean): List<Float> =
         labels.map { it.length * sizeSp * scale * emPerGlyph * density + if (besideIcon) iconPx else 0f }
 
     @Test
     fun atNormalSizeEveryLabelFitsBesideItsIconAtFullSize() {
-        for (labels in listOf(english, turkish)) {
+        for (labels in listOf(english, turkish) + translated) {
             assertTrue(segmentedLabelsFit(widthsPx(labels, 14f, 1.0f, besideIcon = true), rowWidthPx, segmentPaddingPx))
             assertTrue(segmentedLabelsFit(widthsPx(labels, 14f, 1.3f, besideIcon = true), rowWidthPx, segmentPaddingPx))
         }
@@ -44,7 +51,7 @@ class ReaderModeLayoutTest {
     @Test
     fun at200PercentTheStackedLabelsFitAtTheMinimumSizeSoNothingClips() {
         assertTrue(2.0f >= MODE_BAR_LARGE_FONT_SCALE)
-        for (labels in listOf(english, turkish)) {
+        for (labels in listOf(english, turkish) + translated) {
             assertTrue(segmentedLabelsFit(widthsPx(labels, MODE_LABEL_MIN_SP, 2.0f, besideIcon = false), rowWidthPx, segmentPaddingPx))
         }
     }

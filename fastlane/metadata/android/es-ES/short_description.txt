@@ -1,0 +1,1 @@
+Lector de EPUB y PDF sereno y sin conexión, con voces neuronales opcionales

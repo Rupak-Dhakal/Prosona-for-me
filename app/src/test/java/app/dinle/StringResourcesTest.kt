@@ -7,7 +7,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** D2: English and Turkish ship the same keys with the same placeholders (the unit-test working directory is app/). */
+/** D2: English, Turkish, Spanish and German ship the same keys with the same placeholders (the unit-test working directory is app/). */
 class StringResourcesTest {
     private class Entry(val translatable: Boolean, val values: List<String>)
 
@@ -33,34 +33,58 @@ class StringResourcesTest {
 
     private val en = read("src/main/res/values/strings.xml")
     private val tr = read("src/main/res/values-tr/strings.xml")
+    private val es = read("src/main/res/values-es/strings.xml")
+    private val de = read("src/main/res/values-de/strings.xml")
+    private val all = mapOf("en" to en, "tr" to tr, "es" to es, "de" to de)
+    private val translations = all - "en"
+
+    /**
+     * Words that would name the retired engine modes, per language. German "Standard" is the everyday word for
+     * "default", so only German may use it.
+     */
+    private val retiredModeWords = mapOf(
+        "en" to "Quality|Eco|Standard|Power Saver",
+        "tr" to "Kalite|Eko|Standart|Güç Tasarrufu",
+        "es" to "Calidad|Eco|Estándar|Ahorro de energía",
+        "de" to "Qualität|Eco|Öko|Stromsparmodus|Energiesparmodus",
+    )
 
     private fun placeholders(values: List<String>): Set<String> =
         values.flatMap { v -> Regex("%(\\d+)\\$[a-z]").findAll(v.replace("%%", "")).map { it.value } }.toSet()
 
     @Test fun translatableKeysMatch() {
-        assertEquals(en.filterValues { it.translatable }.keys, tr.keys)
+        val keys = en.filterValues { it.translatable }.keys
+        translations.forEach { (language, map) -> assertEquals(language, keys, map.keys) }
     }
 
     @Test fun placeholdersMatch() {
-        tr.forEach { (key, entry) ->
-            assertEquals(key, placeholders(en.getValue(key).values), placeholders(entry.values))
+        translations.forEach { (language, map) ->
+            map.forEach { (key, entry) ->
+                // Every plural form on its own, so one "many" or "one" item cannot drop an argument.
+                entry.values.forEach {
+                    assertEquals("$language $key", placeholders(en.getValue(key).values), placeholders(listOf(it)))
+                }
+            }
         }
     }
 
     @Test fun noThreeDotEllipsis() {
-        (en.values + tr.values).flatMap { it.values }.forEach { assertTrue(it, "..." !in it) }
+        all.values.flatMap { it.values }.flatMap { it.values }.forEach { assertTrue(it, "..." !in it) }
     }
 
     @Test fun untranslatableKeysStayInEnglishOnly() {
-        en.filterValues { !it.translatable }.keys.forEach { assertTrue(it, it !in tr) }
+        en.filterValues { !it.translatable }.keys.forEach { key ->
+            translations.forEach { (language, map) -> assertTrue("$language $key", key !in map) }
+        }
     }
 
-    /** English writes "37%", Turkish writes "%37". */
+    /** English writes "37%", Turkish "%37", Spanish and German "37 %" (with a no-break space). */
     @Test fun percentSignSidesFollowTheLanguage() {
         en.filterValues { e -> e.values.any { "%1\$d%%" in it } }.keys.forEach { key ->
             val trValues = tr.getValue(key).values
             assertTrue(key, trValues.all { "%%%1\$d" in it })
             assertTrue(key, trValues.none { "%1\$d%%" in it })
+            listOf(es, de).forEach { map -> assertTrue(key, map.getValue(key).values.all { "%1\$d\u00A0%%" in it }) }
         }
     }
 
@@ -75,18 +99,18 @@ class StringResourcesTest {
 
     private fun single(map: Map<String, Entry>, key: String): String = map.getValue(key).values.single()
 
-    /** A4: Sona | Persona and the Rhythm presets stay short labels in both languages (one line per segment). */
+    /** A4: Sona | Persona and the Rhythm presets stay short labels in every language (one line per segment). */
     @Test fun a4NarrationAndRhythmLabelsAreShort() {
-        listOf(en, tr).forEach { lang ->
+        all.values.forEach { lang ->
             assertEquals("Sona", single(lang, "cast_mode_single"))
             assertEquals("Persona", single(lang, "cast_mode_multi"))
         }
         assertEquals(listOf("Calm", "Natural", "Brisk"), listOf("prosody_calm", "prosody_natural", "prosody_brisk").map { single(en, it) })
         assertEquals(listOf("Sakin", "Doğal", "Akıcı"), listOf("prosody_calm", "prosody_natural", "prosody_brisk").map { single(tr, it) })
         listOf("cast_mode_multi", "cast_mode_single", "prosody_calm", "prosody_natural", "prosody_brisk").forEach { key ->
-            assertTrue(key, single(en, key).length <= 10)
-            assertTrue(key, single(tr, key).length <= 10)
+            all.forEach { (language, map) -> assertTrue("$language $key", single(map, key).length <= 10) }
         }
+        listOf(es, de).forEach { assertTrue(single(it, "cast_mode_default").length <= 10) }
         assertTrue(single(tr, "cast_mode_default").length <= 10) // English "Use default" predates A4 and wraps fine
     }
 
@@ -100,16 +124,16 @@ class StringResourcesTest {
         assertEquals("Ana ses", single(tr, "engine_quality"))
         assertEquals("Hafif ses", single(tr, "engine_eco"))
         listOf("engine_quality", "engine_eco").forEach { assertTrue(it, single(tr, it).length <= 10) }
-        val oldEn = Regex("\\b(Quality|Eco|Standard|Power Saver)\\b")
-        val oldTr = Regex("\\b(Kalite|Eko|Standart|Güç Tasarrufu)\\b")
-        en.forEach { (key, e) -> e.values.forEach { assertTrue("$key: $it", !oldEn.containsMatchIn(it)) } }
-        tr.forEach { (key, e) -> e.values.forEach { assertTrue("$key: $it", !oldTr.containsMatchIn(it)) } }
+        all.forEach { (language, map) ->
+            val retired = Regex("\\b(${retiredModeWords.getValue(language)})\\b")
+            map.forEach { (key, e) -> e.values.forEach { assertTrue("$language $key: $it", !retired.containsMatchIn(it)) } }
+        }
     }
 
     /** v1.7.1: engine and model names are for Manage voice packs (its groups, steps and import errors) alone. */
     @Test fun v171ModelNamesAppearOnlyInManageVoicePacks() {
         val technical = Regex("(?i)supertonic|piper|onnx|sherpa|vits")
-        listOf(en, tr).forEach { lang ->
+        all.values.forEach { lang ->
             lang.forEach { (key, e) ->
                 if (!key.startsWith("voices_") && !key.startsWith("reject_")) {
                     e.values.forEach { assertTrue("$key: $it", !technical.containsMatchIn(it)) }
@@ -124,11 +148,14 @@ class StringResourcesTest {
         assertEquals("Keeping playback smooth with a lighter voice.", single(en, "autoeco_runway"))
         assertEquals("Cihaz ısındı — geçici olarak daha hafif bir ses kullanılıyor.", single(tr, "autoeco_hot"))
         assertEquals("Kesintisiz dinleme için geçici olarak daha hafif bir ses kullanılıyor.", single(tr, "autoeco_runway"))
-        val banned = Regex("(?i)piper|supertonic|\\beco\\b|\\beko\\b|power saver|güç tasarrufu|standard|standart|thermal|termal")
+        val banned = "piper|supertonic|\\beco\\b|\\beko\\b|power saver|güç tasarrufu|standart|thermal|termal|" +
+            "térmic|thermisch|ahorro de energía|energiesparmodus"
         val notices = listOf("autoeco_", "listening_notice_", "listening_lowered_help", "narration_fallback_", "cd_engine", "settings_voices_help")
-        listOf(en, tr).forEach { lang ->
+        all.forEach { (language, lang) ->
+            // German "Standard" is plain speech; everywhere else it named the retired engine.
+            val words = Regex("(?i)$banned" + if (language == "de") "" else "|standard|estándar")
             lang.filterKeys { key -> notices.any { key.startsWith(it) } }.also { assertTrue(it.size >= 10) }.forEach { (key, e) ->
-                e.values.forEach { assertTrue("$key: $it", !banned.containsMatchIn(it)) }
+                e.values.forEach { assertTrue("$key: $it", !words.containsMatchIn(it)) }
             }
         }
     }
@@ -141,7 +168,7 @@ class StringResourcesTest {
             "settings_auto_eco", "settings_auto_eco_help", "settings_save_battery", "settings_save_battery_help",
         ).forEach { key ->
             assertTrue(key, key !in en)
-            assertTrue(key, key !in tr)
+            translations.forEach { (language, map) -> assertTrue("$language $key", key !in map) }
         }
     }
 
@@ -170,6 +197,16 @@ class StringResourcesTest {
         assertEquals("Hafif ses okurken tek sesle çalınır; ana sesle kadro geri gelir", single(tr, "narration_fallback_power_saver"))
     }
 
+    /** The brand stays untranslated, and the legacy Dinle backup names survive in every language. */
+    @Test fun brandAndLegacyBackupNamesStayInSpanishAndGerman() {
+        listOf(es, de).forEach { map ->
+            assertTrue("app_name" !in map)
+            assertTrue(single(map, "backup_restore_body").contains(".dinle.json, .dinle.zip"))
+            assertTrue(single(map, "backup_error_not_backup").contains("Dinle"))
+            assertTrue(single(map, "backup_error_not_backup").contains("Prosona"))
+        }
+    }
+
     /** A4 Turkish policy: the brand, the "Dinle" verb keys and the legacy .dinle backup copy stay as they are. */
     @Test fun a4TurkishPolicyKeysAreKept() {
         assertEquals("Prosona", single(en, "app_name"))
@@ -189,13 +226,12 @@ class StringResourcesTest {
             "sentence_sheet_title", "contents_tab_bookmarks", "journal_quotes_title", "quotes_export", "pron_title",
             "pron_rule_count", "listening_pronunciation_count", "journal_quotes_count", "quotes_export_count",
         ).forEach { key ->
-            assertTrue(key, key in en)
-            assertTrue(key, key in tr)
+            all.forEach { (language, map) -> assertTrue("$language $key", key in map) }
         }
         listOf("quote_note_counter", "quotes_export_file_name", "pron_rule_arrow").forEach { key ->
             assertTrue(key, key in en)
             assertEquals(key, false, en.getValue(key).translatable)
-            assertTrue(key, key !in tr)
+            translations.forEach { (language, map) -> assertTrue("$language $key", key !in map) }
         }
     }
 }

@@ -1,0 +1,1 @@
+Ruhiger Offline-Reader für EPUB und PDF, mit optionalen Stimmen auf dem Gerät

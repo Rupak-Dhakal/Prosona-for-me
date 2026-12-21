@@ -45,6 +45,28 @@ class AppLocaleControllerTest {
         assertEquals(AppLanguage.SYSTEM, legacy.value)
     }
 
+    @Test fun api33PassesSpanishAndGermanToTheFramework() {
+        val framework = FakeStore()
+        val legacy = FakeStore()
+        val c = AppLocaleController(framework = framework, legacy = legacy)
+        for (language in listOf(AppLanguage.ES, AppLanguage.DE)) {
+            assertFalse(c.apply(language))
+            assertEquals(language, framework.value)
+            assertEquals(language, c.current())
+        }
+        assertEquals(0, legacy.writes)
+    }
+
+    @Test fun legacyStoresSpanishAndGermanAndAsksForRecreate() {
+        val legacy = FakeStore()
+        val c = AppLocaleController(framework = null, legacy = legacy)
+        for (language in listOf(AppLanguage.ES, AppLanguage.DE)) {
+            assertTrue(c.apply(language))
+            assertEquals(language, legacy.value)
+            assertEquals(language, c.current())
+        }
+    }
+
     @Test fun pickingTheCurrentLanguageDoesNothing() {
         val legacy = FakeStore(AppLanguage.EN)
         val c = AppLocaleController(framework = null, legacy = legacy)
