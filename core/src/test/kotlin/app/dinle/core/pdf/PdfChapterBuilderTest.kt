@@ -153,7 +153,18 @@ class PdfChapterBuilderTest {
         val turkish = document(1, lang = null) { "Işık sönünce çocuklar bahçedeki ağacın altında oturup uzun uzun konuştular. Şimdi gitmek istemiyorlardı." }
         assertEquals(BookLanguage.TR, PdfChapterBuilder.build(turkish, null).indexed.language)
         assertNull(PdfChapterBuilder.build(document(1, lang = null), null).indexed.language)
-        assertNull(PdfChapterBuilder.build(document(1, lang = "de"), null).indexed.language)
+        assertEquals(BookLanguage.DE, PdfChapterBuilder.build(document(1, lang = "de"), null).indexed.language)
+        assertEquals(BookLanguage.ES, PdfChapterBuilder.build(document(1, lang = "es-MX"), null).indexed.language)
+        assertNull(PdfChapterBuilder.build(document(1, lang = "fr"), null).indexed.language)
+    }
+
+    @Test
+    fun `chunk titles follow the book language`() {
+        assertEquals("Página 3", PdfChapterBuilder.chunkTitle(2, 2, BookLanguage.ES))
+        assertEquals("Páginas 1–15", PdfChapterBuilder.chunkTitle(0, 14, BookLanguage.ES))
+        assertEquals("Seite 3", PdfChapterBuilder.chunkTitle(2, 2, BookLanguage.DE))
+        assertEquals("Seiten 1–15", PdfChapterBuilder.chunkTitle(0, 14, BookLanguage.DE))
+        assertEquals("Pages 1–15", PdfChapterBuilder.chunkTitle(0, 14, null))
     }
 
     @Test

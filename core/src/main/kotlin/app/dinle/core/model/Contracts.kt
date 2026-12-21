@@ -15,7 +15,9 @@ value class BookId(val value: String)
 
 enum class BookLanguage(val tag: String) {
     EN("en"),
-    TR("tr");
+    TR("tr"),
+    ES("es"),
+    DE("de");
 
     /** Use for every case conversion / lookup on book text. Never rely on Locale.getDefault(). */
     val locale: Locale get() = Locale.forLanguageTag(tag)

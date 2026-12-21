@@ -44,16 +44,17 @@ object CommaBreathPlanner {
         if (first < 0) return whole
         val last = displayText.indexOfLast { !it.isWhitespace() } + 1
         if (words(displayText, first, last) < 2 * MIN_WORDS) return whole
-        val commas = clauseCommas(displayText)
+        val marks = QuoteMarks.of(language)
+        val commas = clauseCommas(displayText, marks.closingQuotes)
         if (commas.isEmpty()) return whole
 
-        val regions = Regions(displayText)
+        val regions = Regions(displayText, marks.pairs)
         val vocabulary = Words.of(language)
         val cuts = ArrayList<Clause>(MAX_SPLITS + 1)
         var clauseStart = first
         for ((k, c) in commas.withIndex()) {
             if (cuts.size == MAX_SPLITS) break
-            val leftEnd = afterClosers(displayText, c + 1)
+            val leftEnd = afterClosers(displayText, c + 1, marks.closingQuotes)
             val rightStart = skipWhitespace(displayText, leftEnd)
             if (rightStart >= last) continue
             if (!fits(displayText, clauseStart, leftEnd) || !fits(displayText, rightStart, last)) continue
@@ -77,12 +78,12 @@ object CommaBreathPlanner {
         clauses(displayText, language).map { it.text(displayText) }
 
     /** Commas that can end a clause: whitespace after them (past a closing quote) and not inside a number. */
-    private fun clauseCommas(text: String): List<Int> {
+    private fun clauseCommas(text: String, closingQuotes: String): List<Int> {
         val out = ArrayList<Int>()
         for (i in text.indices) {
             if (text[i] != ',') continue
             if (text.getOrNull(i - 1)?.isDigit() == true && text.getOrNull(i + 1)?.isDigit() == true) continue
-            val after = afterClosers(text, i + 1)
+            val after = afterClosers(text, i + 1, closingQuotes)
             if (after < text.length && text[after].isWhitespace()) out += i
         }
         return out
@@ -137,9 +138,9 @@ object CommaBreathPlanner {
         return out
     }
 
-    private fun afterClosers(text: String, from: Int): Int {
+    private fun afterClosers(text: String, from: Int, closingQuotes: String): Int {
         var i = from
-        while (i < text.length && text[i] in CLOSING_QUOTES) i++
+        while (i < text.length && text[i] in closingQuotes) i++
         return i
     }
 
@@ -150,6 +151,25 @@ object CommaBreathPlanner {
     }
 
     private const val CLOSING_QUOTES = "\"”’'»›"
+
+    /**
+     * The quote marks a language closes with, and its quote and bracket pairs. EN, TR and ES share the v1.7.1 sets;
+     * German also closes with `“ ‘ « ‹` and pairs `„…“` and `»…«` (and the Swiss `«…»`).
+     */
+    private class QuoteMarks(val closingQuotes: String, val pairs: Map<Char, Char>) {
+        companion object {
+            private val BASE = QuoteMarks(CLOSING_QUOTES, Regions.PAIRS)
+            private val DE = QuoteMarks(
+                CLOSING_QUOTES + "“‘«‹",
+                mapOf('(' to ')', '[' to ']', '„' to '“', '»' to '«', '«' to '»', '“' to '”', '"' to '"'),
+            )
+
+            fun of(language: BookLanguage): QuoteMarks = when (language) {
+                BookLanguage.EN, BookLanguage.TR, BookLanguage.ES -> BASE
+                BookLanguage.DE -> DE
+            }
+        }
+    }
 
     /** List conjunctions and clause openers per language; compared lowercase in the book's locale (Turkish I). */
     private class Words(val language: BookLanguage, val conjunctions: Set<String>, val openers: Set<String>) {
@@ -170,30 +190,46 @@ object CommaBreathPlanner {
                 openers = setOf("ama", "fakat", "ancak", "lakin", "çünkü", "oysa", "halbuki", "eğer"),
             )
 
+            private val ES = Words(
+                BookLanguage.ES,
+                conjunctions = setOf("y", "e", "o", "u", "ni"),
+                openers = setOf("pero", "sino", "porque", "aunque", "mientras", "cuando", "si", "pues"),
+            )
+            private val DE = Words(
+                BookLanguage.DE,
+                conjunctions = setOf("und", "oder", "sowie"),
+                openers = setOf(
+                    "aber", "doch", "sondern", "denn", "weil", "obwohl", "wenn", "als", "dass", "während", "bis", "seit",
+                    "falls", "ob",
+                ),
+            )
+
             fun of(language: BookLanguage): Words = when (language) {
                 BookLanguage.EN -> EN
                 BookLanguage.TR -> TR
+                BookLanguage.ES -> ES
+                BookLanguage.DE -> DE
             }
         }
     }
 
     /**
-     * Quote and bracket pairs, matched once per call: () [] “” «» and straight double quotes. A closer pops back to
-     * its own opener (an unclosed inner one ends there too); an opener never closed runs to the end of the text.
-     * Single quotes are left out: ’ is also the apostrophe.
+     * Quote and bracket pairs, matched once per call: () [] “” «» and straight double quotes by default. A closer pops
+     * back to its own opener (an unclosed inner one ends there too); an opener never closed runs to the end of the
+     * text. A mark that some open pair expects closes it first, so German `“` ends `„…“` and `«` ends `»…«`. Single
+     * quotes are left out: ’ is also the apostrophe.
      */
-    private class Regions(text: String) {
+    private class Regions(text: String, pairs: Map<Char, Char>) {
         /** Interiors as [first, last] index ranges, innermost found by the latest opener. */
         private val interiors = ArrayList<IntRange>()
 
         init {
             val stack = ArrayDeque<Pair<Char, Int>>() // (expected closer, opener index)
             for ((i, ch) in text.withIndex()) {
-                val opens = PAIRS[ch]
+                val opens = pairs[ch]
                 when {
-                    ch == '"' && stack.any { it.first == '"' } -> close(stack, '"', i)
+                    stack.any { it.first == ch } -> close(stack, ch, i)
                     opens != null -> stack.addLast(opens to i)
-                    ch in CLOSERS -> close(stack, ch, i)
                 }
             }
             while (stack.isNotEmpty()) interiors += (stack.removeLast().second + 1) until text.length
@@ -211,9 +247,8 @@ object CommaBreathPlanner {
         /** The innermost interior holding [index], or null at the top level; a delimiter belongs to the outer text. */
         fun around(index: Int): IntRange? = interiors.filter { index in it }.maxByOrNull { it.first }
 
-        private companion object {
+        companion object {
             val PAIRS: Map<Char, Char> = mapOf('(' to ')', '[' to ']', '“' to '”', '«' to '»', '"' to '"')
-            const val CLOSERS = ")]”»"
         }
     }
 }

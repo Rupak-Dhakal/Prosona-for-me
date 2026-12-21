@@ -33,6 +33,8 @@ import app.dinle.ui.common.SettingsGroup
 internal fun starterPackName(pack: StarterPack): Int = when (pack.language) {
     BookLanguage.TR -> R.string.pron_pack_tr
     BookLanguage.EN -> R.string.pron_pack_en
+    BookLanguage.ES -> R.string.pron_pack_es
+    BookLanguage.DE -> R.string.pron_pack_de
 }
 
 /** v1.4.1 §3.4: the empty Global tab offers each pack as a full-width button, "Turkish starter pack (10)". */

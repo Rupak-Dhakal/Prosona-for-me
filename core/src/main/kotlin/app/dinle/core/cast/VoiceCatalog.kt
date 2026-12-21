@@ -57,9 +57,25 @@ object VoiceCatalog {
         VoiceProfile(9, MALE, MATURE, 4.0f, narratorEligible = true, autoCastEligible = true),
     )
 
+    /**
+     * Provisional Spanish and German profiles, until their ear audit: the speakers' genders are the same in every
+     * language heard so far (0–4 female, 5–9 male), but age, quality and narrator fit are unknown. Score 0 and
+     * auto-cast off, so Persona assigns no ES or DE voice on its own; every voice stays selectable by hand.
+     */
+    private val provisional: List<VoiceProfile> = (0 until VOICE_COUNT).map { id ->
+        VoiceProfile(id, if (id < 5) FEMALE else MALE, ADULT, 0f, narratorEligible = false, autoCastEligible = false)
+    }
+
     fun profiles(language: BookLanguage): List<VoiceProfile> = when (language) {
         BookLanguage.EN -> english
         BookLanguage.TR -> turkish
+        BookLanguage.ES, BookLanguage.DE -> provisional
+    }
+
+    /** False while [language] has only [provisional] profiles: no voice can be called unfit for it yet. */
+    fun isAudited(language: BookLanguage): Boolean = when (language) {
+        BookLanguage.EN, BookLanguage.TR -> true
+        BookLanguage.ES, BookLanguage.DE -> false
     }
 
     /** The profile of voice [id] (clamped to 0..9, as the engine clamps a speaker id). */

@@ -77,20 +77,67 @@ internal object CastLexicon {
         )
     }
 
-    /** The given-name gender, or null. The other language's list is the fallback (Ophelia in a Turkish play). */
+    private val spanishFemale: Set<String> by lazy {
+        words(
+            "adela adriana alba alejandra alicia amalia amparo ana andrea ángela angustias antonia aurora beatriz blanca",
+            "carmen carolina catalina cecilia clara concepción consuelo cristina dolores elena elisa elvira emilia",
+            "encarnación esperanza estela eugenia eva fernanda gloria graciela inés isabel josefa juana julia laura",
+            "leonor lucía luisa lola manuela margarita maría marta mercedes milagros natalia nuria paloma paula pilar",
+            "raquel rocío rosa rosario sara silvia sofía soledad susana teresa trinidad valentina verónica victoria",
+        )
+    }
+
+    private val spanishMale: Set<String> by lazy {
+        words(
+            "adolfo agustín alberto alejandro alfonso álvaro andrés ángel antonio arturo baltasar bernardo carlos",
+            "cristóbal daniel diego eduardo emilio enrique ernesto esteban felipe fernando francisco gabriel gonzalo",
+            "gregorio guillermo gustavo ignacio jaime javier jesús joaquín jorge josé juan julián julio leandro lorenzo",
+            "luis manuel marcos mario martín mateo miguel nicolás óscar pablo paco pedro pepe rafael ramón ricardo",
+            "roberto rodrigo salvador santiago sebastián sergio tomás vicente víctor",
+        )
+    }
+
+    private val germanFemale: Set<String> by lazy {
+        words(
+            "agathe agnes anke anna annette anneliese barbara berta birgit brigitte charlotte christa clara dora",
+            "doris effi elfriede elisabeth elke elsa else emma erika frieda gabriele gertrud greta gretchen hanna hannah",
+            "hedwig heike helene helga hildegard ilse ingrid irmgard johanna julia jutta karin katharina käthe klara",
+            "lena liesel lotte luise margarete maria marie marlene martha monika petra renate rosa ruth sabine sophie",
+            "susanne ursula ute waltraud",
+        )
+    }
+
+    private val germanMale: Set<String> by lazy {
+        words(
+            "albrecht alfred andreas anton arnold august bernhard bruno christian christoph dieter dietrich eberhard",
+            "egon emil erich ernst felix franz friedrich fritz georg gerhard gottfried günter gustav hans hansi heinrich",
+            "heinz helmut herbert hermann horst jakob joachim johann johannes josef jürgen karl klaus konrad kurt",
+            "ludwig manfred martin matthias max moritz otto paul peter rainer reinhard rudolf siegfried stefan thomas",
+            "ulrich uwe walter werner wilhelm wolfgang",
+        )
+    }
+
+    private fun nameLists(language: BookLanguage): Pair<Set<String>, Set<String>> = when (language) {
+        BookLanguage.EN -> englishFemale to englishMale
+        BookLanguage.TR -> turkishFemale to turkishMale
+        BookLanguage.ES -> spanishFemale to spanishMale
+        BookLanguage.DE -> germanFemale to germanMale
+    }
+
+    /**
+     * The given-name gender, or null. The other language's list is the fallback (Ophelia in a Turkish play); Spanish
+     * and German books fall back to the English list, then the Turkish one.
+     */
     fun givenNameGender(token: String, language: BookLanguage): VoiceGender? {
-        val (female, male) = when (language) {
-            BookLanguage.EN -> englishFemale to englishMale
-            BookLanguage.TR -> turkishFemale to turkishMale
+        val fallbacks = when (language) {
+            BookLanguage.EN -> listOf(BookLanguage.TR)
+            BookLanguage.TR -> listOf(BookLanguage.EN)
+            BookLanguage.ES, BookLanguage.DE -> listOf(BookLanguage.EN, BookLanguage.TR)
         }
-        if (token in female) return VoiceGender.FEMALE
-        if (token in male) return VoiceGender.MALE
-        val (otherFemale, otherMale) = when (language) {
-            BookLanguage.EN -> turkishFemale to turkishMale
-            BookLanguage.TR -> englishFemale to englishMale
+        for (lists in (listOf(language) + fallbacks).map(::nameLists)) {
+            if (token in lists.first) return VoiceGender.FEMALE
+            if (token in lists.second) return VoiceGender.MALE
         }
-        if (token in otherFemale) return VoiceGender.FEMALE
-        if (token in otherMale) return VoiceGender.MALE
         return null
     }
 
@@ -165,9 +212,27 @@ internal object CastLexicon {
         )
     }
 
+    val spanishSpeechVerbs: Set<String> by lazy {
+        words(
+            "dijo dice decía preguntó pregunta preguntaba respondió responde contestó contesta susurró susurra gritó",
+            "grita murmuró murmura exclamó exclama añadió añade llamó continuó suspiró replicó repuso insistió",
+            "interrumpió protestó exigió observó explicó admitió advirtió",
+        )
+    }
+
+    val germanSpeechVerbs: Set<String> by lazy {
+        words(
+            "sagte sagt fragte fragt antwortete antwortet erwiderte erwidert flüsterte flüstert rief ruft schrie",
+            "schreit murmelte murmelt meinte meint fügte entgegnete seufzte fuhr bemerkte unterbrach protestierte",
+            "verlangte erklärte gab",
+        )
+    }
+
     fun speechVerbs(language: BookLanguage): Set<String> = when (language) {
         BookLanguage.EN -> englishSpeechVerbs
         BookLanguage.TR -> turkishSpeechVerbs
+        BookLanguage.ES -> spanishSpeechVerbs
+        BookLanguage.DE -> germanSpeechVerbs
     }
 
     /** Capitalised words that are never a speaker's name. */

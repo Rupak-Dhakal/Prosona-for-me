@@ -15,6 +15,8 @@
     <string name="cd_voices">Voices</string>
     <string name="language_en" translatable="false">English</string>
     <string name="language_tr" translatable="false">Türkçe</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_de" translatable="false">Deutsch</string>
     <string name="percent_value">%1$d%%</string>
     <string name="chapter_of">Chapter %1$d of %2$d</string>
     <string name="chapter_number">Chapter %1$d</string>
@@ -398,6 +400,8 @@
     <string name="pron_scope_this_book">This book</string>
     <string name="pron_scope_global_tr">All Turkish books</string>
     <string name="pron_scope_global_en">All English books</string>
+    <string name="pron_scope_global_es">All Spanish books</string>
+    <string name="pron_scope_global_de">All German books</string>
     <string name="pron_source_label">Written as</string>
     <string name="pron_source_help">A word or phrase, as the book prints it</string>
     <string name="pron_replacement_label">Spoken as</string>
@@ -439,6 +443,8 @@
     <string name="pron_pack_action">Add starter pack</string>
     <string name="pron_pack_tr">Turkish starter pack</string>
     <string name="pron_pack_en">English starter pack</string>
+    <string name="pron_pack_es">Spanish starter pack</string>
+    <string name="pron_pack_de">German starter pack</string>
     <string name="pron_pack_button" translatable="false">%1$s (%2$d)</string>
     <string name="pron_pack_intro">Common abbreviations, read out in full. Rules you already have are kept as they are.</string>
     <string name="pron_pack_all_added">All added</string>

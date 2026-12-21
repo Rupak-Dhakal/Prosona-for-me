@@ -100,7 +100,8 @@ data class VoiceCastUi(
      * Device fix 8: the narrator reads in a voice never cast automatically for this language (Turkish voice 5 has a
      * scraping noise), so the row says so. Nothing is changed for the user, globally or for the book.
      */
-    val narratorNotRecommended: Boolean get() = !VoiceCatalog.profile(language, narratorVoice).autoCastEligible
+    val narratorNotRecommended: Boolean
+        get() = VoiceCatalog.isAudited(language) && !VoiceCatalog.profile(language, narratorVoice).autoCastEligible
     val personaAvailability: PersonaAvailability get() = personaAvailability(cast)
 
     /** What Narration shows selected: Persona only where a cast can be heard or still be found. Nothing is written. */
@@ -229,5 +230,7 @@ internal object PreviewLines {
     fun line(language: BookLanguage, name: String?): String = when (language) {
         BookLanguage.EN -> if (name.isNullOrBlank()) "The evening was quiet, and the lamps were lit one by one along the street." else "Hello, I am $name."
         BookLanguage.TR -> if (name.isNullOrBlank()) "Akşam sessizdi; sokak boyunca lambalar birer birer yandı." else "Merhaba, ben $name."
+        BookLanguage.ES -> if (name.isNullOrBlank()) "La tarde era tranquila y las farolas se encendían una a una a lo largo de la calle." else "Hola, soy $name."
+        BookLanguage.DE -> if (name.isNullOrBlank()) "Der Abend war still, und entlang der Straße gingen die Laternen eine nach der anderen an." else "Hallo, ich bin $name."
     }
 }

@@ -1,0 +1,38 @@
+# Segmenter golden cases (DE). Same format as segmenter_en.txt.
+# „…“ and »…« close with “ and «; an ordinal of up to two digits ("3. Oktober") never ends a sentence.
+
+> „Komm herein.“ Er öffnete die Tür.
+„Komm herein.“
+Er öffnete die Tür.
+
+> »Wo warst du?« Sie sah ihn lange an.
+»Wo warst du?«
+Sie sah ihn lange an.
+
+> Am 3. Oktober feiern wir. Im 19. Jahrhundert war das anders.
+Am 3. Oktober feiern wir.
+Im 19. Jahrhundert war das anders.
+
+> Das war 1990. Dann kam die Wende.
+Das war 1990.
+Dann kam die Wende.
+
+> Obst, z. B. Äpfel und Birnen, ist gesund. Gemüse auch.
+Obst, z. B. Äpfel und Birnen, ist gesund.
+Gemüse auch.
+
+> Das ist bzw. war Dr. Müllers Haus. Herr Nr. Eins wohnt dort.
+Das ist bzw. war Dr. Müllers Haus.
+Herr Nr. Eins wohnt dort.
+
+> Wir kaufen Brot, Milch usw. Danach gehen wir heim.
+Wir kaufen Brot, Milch usw.
+Danach gehen wir heim.
+
+> Er rief: „Halt!“ Niemand hörte ihn.
+Er rief: „Halt!“
+Niemand hörte ihn.
+
+> ‚Gut‘, dachte sie. Dann schlief sie ein.
+‚Gut‘, dachte sie.
+Dann schlief sie ein.

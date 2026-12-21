@@ -390,6 +390,8 @@
     <string name="pron_scope_this_book">Bu kitap</string>
     <string name="pron_scope_global_tr">Tüm Türkçe kitaplar</string>
     <string name="pron_scope_global_en">Tüm İngilizce kitaplar</string>
+    <string name="pron_scope_global_es">Tüm İspanyolca kitaplar</string>
+    <string name="pron_scope_global_de">Tüm Almanca kitaplar</string>
     <string name="pron_source_label">Yazılışı</string>
     <string name="pron_source_help">Kitapta yazıldığı gibi bir sözcük ya da ifade</string>
     <string name="pron_replacement_label">Okunuşu</string>
@@ -430,6 +432,8 @@
     <string name="pron_pack_action">Başlangıç paketi ekle</string>
     <string name="pron_pack_tr">Türkçe başlangıç paketi</string>
     <string name="pron_pack_en">İngilizce başlangıç paketi</string>
+    <string name="pron_pack_es">İspanyolca başlangıç paketi</string>
+    <string name="pron_pack_de">Almanca başlangıç paketi</string>
     <string name="pron_pack_intro">Sık kullanılan kısaltmalar açık hâliyle okunur. Var olan kurallarınız olduğu gibi korunur.</string>
     <string name="pron_pack_all_added">Tümü ekli</string>
     <string name="pron_pack_all_present">Bu paketteki tüm kurallar zaten ekli</string>

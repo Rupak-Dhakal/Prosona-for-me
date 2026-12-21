@@ -1,0 +1,39 @@
+# Segmenter golden cases (ES). Same format as segmenter_en.txt.
+# Inverted marks open a sentence; a dash before a lowercase word is narration, not a new line of dialogue.
+
+> Llegamos muy tarde. ¿Vienes conmigo? ¡Claro que sí!
+Llegamos muy tarde.
+¿Vienes conmigo?
+¡Claro que sí!
+
+> —¿Vienes? —preguntó Ana en voz baja.
+—¿Vienes? —preguntó Ana en voz baja.
+
+> —Estoy cansada —dijo Ana—. ¿Seguimos mañana?
+—Estoy cansada —dijo Ana—.
+¿Seguimos mañana?
+
+> —Ya voy, espérame un poco. —No tardes demasiado.
+—Ya voy, espérame un poco.
+—No tardes demasiado.
+
+> El Sr. García y la Sra. López llegaron tarde. Nadie dijo nada.
+El Sr. García y la Sra. López llegaron tarde.
+Nadie dijo nada.
+
+> Trajo frutas, p. ej. Manzanas y peras. Luego se fue.
+Trajo frutas, p. ej. Manzanas y peras.
+Luego se fue.
+
+> Ud. sabe que el 1.º de mayo es fiesta. Todos descansan.
+Ud. sabe que el 1.º de mayo es fiesta.
+Todos descansan.
+
+> «¿Por qué?», preguntó. «Porque sí.» Y se marchó.
+«¿Por qué?», preguntó.
+«Porque sí.»
+Y se marchó.
+
+> Dijo que no. Luego se fue.
+Dijo que no.
+Luego se fue.
