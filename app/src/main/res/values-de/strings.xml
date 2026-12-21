@@ -71,9 +71,7 @@
     <string name="cd_engine_lowered">Stimme: die Hauptstimme, vorerst erleichtert, damit die Wiedergabe flüssig bleibt</string>
     <string name="cd_engine_auto">Stimme: vorerst eine leichtere Stimme. Deine Hauptstimme kommt von selbst zurück.</string>
     <string name="cd_speed">Tempo %1$s</string>
-    <string name="dock_sleep">Schlaf</string>
-    <string name="dock_sleep_at">Schlaf %1$s</string>
-    <string name="dock_sleep_chapter_end">Bis Kapitelende</string>
+    <string name="dock_sleep_chapter_end">Kapitel</string>
     <string name="cd_sleep_off">Sleeptimer aus</string>
     <string name="cd_sleep_on">Sleeptimer: %1$s</string>
     <string name="error_no_model">Für die Sprache dieses Buchs ist keine Stimme installiert.</string>
@@ -133,6 +131,8 @@
     <string name="settings_general">Daten und Sprache</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_language_system">Systemsprache</string>
+    <string name="settings_language_search">Sprachen suchen</string>
+    <string name="settings_language_none">Keine passende Sprache</string>
     <string name="settings_reader_theme">Lesedesign</string>
     <string name="settings_section_appearance">Aussehen und Lesen</string>
     <string name="settings_app_theme">App-Design</string>

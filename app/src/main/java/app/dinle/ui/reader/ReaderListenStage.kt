@@ -174,10 +174,11 @@ private fun ColumnScope.StageDetails(
     Spacer(Modifier.height(16.dp))
     StageProgress(chapterProgress, Modifier.fillMaxWidth().widthIn(max = 480.dp))
     val errorName = if (listen.status == PlaybackStatus.ERROR) listen.error ?: "" else listen.error
-    // One row at any font scale: the pills ellipsize, so the transport below never moves.
+    // One row at any font scale: the pills hold one line, so the transport below never moves.
     Row(
         Modifier.fillMaxWidth().widthIn(max = 480.dp).heightIn(min = 56.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // Speed at one end, sleep at the other; the error's icon and text sit together.
+        horizontalArrangement = if (errorName != null) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (errorName != null) {

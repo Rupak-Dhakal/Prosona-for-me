@@ -1,4 +1,4 @@
-package app.dinle.ui.cast
+package app.dinle.ui.common
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

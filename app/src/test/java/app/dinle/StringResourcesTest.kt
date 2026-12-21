@@ -1,5 +1,8 @@
 package app.dinle
 
+import app.dinle.ui.FontAdvances
+import app.dinle.ui.common.STACK_RESERVED_WIDTH
+import app.dinle.ui.common.segmentWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,30 +91,47 @@ class StringResourcesTest {
         }
     }
 
-    /** The third Voice cast segment stays one short word in Turkish, so it sits on one line beside its neighbours. */
-    @Test fun voiceModeLabelsAreShortInTurkish() {
+    @Test fun theBookDefaultNarrationKeepsItsTurkishWords() {
         assertEquals(listOf("Varsayılan"), tr.getValue("cast_mode_default").values)
-        listOf("cast_mode_multi", "cast_mode_single", "cast_mode_default").forEach { key ->
-            assertTrue(key, tr.getValue(key).values.single().length <= 10)
-        }
         assertTrue(tr.getValue("cast_mode_default_help").values.single().contains("Ayarlar")) // the help text is unchanged
+    }
+
+    /**
+     * The labels of every segmented choice, measured by their longest word with real glyph widths: at 200% on a
+     * 360 dp phone each word fits a full-width stacked option, so no language can break one mid-word. A long word may
+     * cost the single row (`AdaptiveSegments` stacks), never its spelling. 64 dp is the deepest card and margin.
+     */
+    @Test fun segmentWordsFitTheirWidthBudgetInEveryLanguage() {
+        val labels = listOf(
+            "cast_mode_single", "cast_mode_multi", "cast_mode_default",
+            "prosody_calm", "prosody_natural", "prosody_brisk",
+            "contents_tab_chapters", "contents_tab_bookmarks", "contents_tab_quotes",
+            "page_flip_vertical", "page_flip_horizontal",
+            "quotes_export_plain", "quotes_export_markdown",
+            "pron_tab_global", "pron_tab_books",
+        )
+        val subtitles = listOf("cast_mode_single_sub", "cast_mode_multi_sub")
+        val roomDp = 360f - 64f - STACK_RESERVED_WIDTH.value
+        all.forEach { (language, map) ->
+            for ((keys, sizeSp) in listOf(labels to 14f, subtitles to 11f)) for (key in keys) {
+                segmentWords(single(map, key)).forEach { word ->
+                    val widthDp = FontAdvances.BOLD.widthSp(word, sizeSp) * 2.0f
+                    assertTrue("$language $key: $word is $widthDp dp of $roomDp", widthDp <= roomDp)
+                }
+            }
+        }
     }
 
     private fun single(map: Map<String, Entry>, key: String): String = map.getValue(key).values.single()
 
-    /** A4: Sona | Persona and the Rhythm presets stay short labels in every language (one line per segment). */
-    @Test fun a4NarrationAndRhythmLabelsAreShort() {
+    /** A4: Sona | Persona in every language, and the Rhythm presets in the spec's words. */
+    @Test fun a4NarrationAndRhythmLabelsAreTheSpecsWords() {
         all.values.forEach { lang ->
             assertEquals("Sona", single(lang, "cast_mode_single"))
             assertEquals("Persona", single(lang, "cast_mode_multi"))
         }
         assertEquals(listOf("Calm", "Natural", "Brisk"), listOf("prosody_calm", "prosody_natural", "prosody_brisk").map { single(en, it) })
         assertEquals(listOf("Sakin", "Doğal", "Akıcı"), listOf("prosody_calm", "prosody_natural", "prosody_brisk").map { single(tr, it) })
-        listOf("cast_mode_multi", "cast_mode_single", "prosody_calm", "prosody_natural", "prosody_brisk").forEach { key ->
-            all.forEach { (language, map) -> assertTrue("$language $key", single(map, key).length <= 10) }
-        }
-        listOf(es, de).forEach { assertTrue(single(it, "cast_mode_default").length <= 10) }
-        assertTrue(single(tr, "cast_mode_default").length <= 10) // English "Use default" predates A4 and wraps fine
     }
 
     /**

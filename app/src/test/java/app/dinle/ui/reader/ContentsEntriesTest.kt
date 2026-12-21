@@ -2,6 +2,7 @@ package app.dinle.ui.reader
 
 import app.dinle.data.db.BookmarkEntity
 import app.dinle.data.db.BookmarkKind
+import app.dinle.ui.common.segmentedLabelsFit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

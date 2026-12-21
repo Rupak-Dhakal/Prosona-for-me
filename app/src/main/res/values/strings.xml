@@ -77,9 +77,7 @@
     <string name="cd_engine_lowered">Voice: main voice, lightened for now to keep playback smooth</string>
     <string name="cd_engine_auto">Voice: a lighter voice for now. Your main voice returns on its own.</string>
     <string name="cd_speed">Speed %1$s</string>
-    <string name="dock_sleep">Sleep</string>
-    <string name="dock_sleep_at">Sleep %1$s</string>
-    <string name="dock_sleep_chapter_end">Sleep: chapter end</string>
+    <string name="dock_sleep_chapter_end">Chapter</string>
     <string name="cd_sleep_off">Sleep timer off</string>
     <string name="cd_sleep_on">Sleep timer: %1$s</string>
     <string name="error_no_model">No voice is installed for this book\'s language.</string>
@@ -139,6 +137,8 @@
     <string name="settings_general">Data &amp; Language</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System default</string>
+    <string name="settings_language_search">Search languages</string>
+    <string name="settings_language_none">No matching language</string>
     <string name="settings_reader_theme">Reader theme</string>
     <string name="settings_section_appearance">Appearance &amp; Reading</string>
     <string name="settings_app_theme">App theme</string>

@@ -71,15 +71,17 @@ StateFlow, Turkish-I and `Locale.ROOT` rules; this skill covers the screen-level
 ## Rule 3: layout stability at 200%
 
 - **`ListenBar` never changes height with playback, sleep or error state.** Its status area uses one or two rows,
-  chosen from `LocalDensity.current.fontScale >= LARGE_FONT_SCALE` (1.5f) alone. It is never content-driven (no
+  chosen from `LocalDensity.current.fontScale >= LARGE_FONT_SCALE` (1.3f) alone. It is never content-driven (no
   `FlowRow` wrapping keyed on text).
 - **Never clamp label columns to a rigid width.** `ThemeSwatches` scrolls horizontally (`horizontalScroll`). Each
   swatch is `widthIn(min = 64.dp)` and widens to a one-line label (`maxLines = 1`, `softWrap = false`), so
   "Otomatik" and "Siyah" never clip.
-- **Segmented rows use `Modifier.equalHeight()`** (from `VoiceModeSegments.kt`), and each `SegmentedButton` uses
-  `Modifier.fillMaxHeight()`, so a wrapped label never steps the top border.
-- **A label that can wrap uses `Modifier.fitBesideSegmentIcon()`** (from `VoiceModeSegments.kt`). Material 3 1.5.0
-  measures it at the full width but draws it after the check-mark slot, so a wrapped label spills past the border.
+- **A segmented choice is an `AdaptiveSegments`** (`ui/common`), never a bare `SingleChoiceSegmentedButtonRow`. It
+  measures the longest word of every option and stacks full-width rows when one would not fit, so no word breaks. It
+  also holds the equal-height row and Material 3 1.5.0's label fix (the label is measured at the full width but
+  drawn after the check-mark slot). `ReaderModeBar` is the one exception: it shrinks its labels instead.
+- **The dock's voice pill takes the remainder** (`weight(1f)`); speed and sleep keep their natural width, and sleep is
+  the moon alone while it is off, with its full `contentDescription`.
 
 ## Rule 4: sliders and TalkBack
 
@@ -132,7 +134,9 @@ new input to the turn estimate becomes a key too.
 | Listening sheet, `RuntimeNoticeCard`, `SpeedSection`, speed constants | `app/src/main/java/app/dinle/ui/reader/ListeningSheet.kt` |
 | `RuntimeNotice`, `EnginePill` | `app/src/main/java/app/dinle/ui/reader/EngineStatus.kt` |
 | Rhythm row and help strings | `app/src/main/java/app/dinle/ui/reader/RhythmSegments.kt` |
-| Narration row, `equalHeight`, fallback notes | `app/src/main/java/app/dinle/ui/cast/VoiceModeSegments.kt` |
+| Segmented choices that stack instead of breaking a word | `app/src/main/java/app/dinle/ui/common/AdaptiveSegments.kt` |
+| App-language picker: list, pinning and search | `app/src/main/java/app/dinle/ui/settings/LanguageSheet.kt`, `app/src/main/java/app/dinle/ui/settings/LanguageChoices.kt` |
+| Narration row, fallback notes | `app/src/main/java/app/dinle/ui/cast/VoiceModeSegments.kt` |
 | Voice cast screen | `app/src/main/java/app/dinle/ui/cast/VoiceCastScreen.kt` |
 | Persona availability and fallback | `app/src/main/java/app/dinle/ui/cast/VoiceCastViewModel.kt` |
 | Reader host and pager | `app/src/main/java/app/dinle/ui/reader/ReaderScreen.kt`, `app/src/main/java/app/dinle/ui/reader/ReaderPager.kt` |
