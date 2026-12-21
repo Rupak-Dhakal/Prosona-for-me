@@ -88,7 +88,7 @@ internal fun BrightnessSlider(
     val currentPalette by rememberUpdatedState(palette)
 
     // Moves the draft and the window together; the value never goes below the floor.
-    val preview = { value: Float ->
+    val preview: (Float) -> Unit = { value: Float ->
         draft = ReaderBrightness.clamp(value, draft)
         window?.applyReaderBrightness(draft)
     }

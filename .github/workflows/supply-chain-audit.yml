@@ -46,10 +46,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Fails on any gradle-wrapper.jar whose checksum is not a published Gradle release.
-      - uses: gradle/actions/wrapper-validation@v4
+      - uses: gradle/actions/wrapper-validation@v6
 
       - name: Verify app/libs/ against licenses.md (SHA-256, 1:1)
         run: ./scripts/verify-vendored-aars.py
@@ -64,15 +64,17 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/dependency-submission@v4
+      - uses: gradle/actions/dependency-submission@v6
         with:
+          # v6 defaults to a proprietary cache provider; "basic" keeps CI on the MIT actions/cache path v4 used.
+          cache-provider: basic
           additional-arguments: --no-daemon
           # A GitHub API hiccup during submission becomes a warning, not a red check on unrelated work.
           dependency-graph-continue-on-failure: true
@@ -87,12 +89,21 @@ jobs:
     timeout-minutes: 10
     steps:
       # Results go to the job summary only, so this job needs no pull-requests: write.
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
-          # Only licenses that cannot be combined with GPL-3.0-or-later; an allow-list would trip over AndroidX and
-          # Google Maven artifacts whose license metadata GitHub does not resolve.
-          deny-licenses: GPL-2.0-only, AGPL-3.0-only
+          # deny-licenses is deprecated (action issue 938), so this is an allow-list, which is stricter: anything not
+          # listed now fails. It holds what GPL-3.0-or-later can combine with, plus every SPDX id the dependency graph
+          # already resolves to (the EPL / MPL-1.1 test and build tools, and the LicenseRef ids GitHub gives Bouncy
+          # Castle and JDOM), so no current dependency starts failing. The old deny-list, GPL-2.0-only and
+          # AGPL-3.0-only, stays out. GPL-2.0-or-later is not listed, because the action's spdx-satisfies would read it
+          # as covering GPL-2.0-only; such a dependency still passes through its GPL-3.0 option. Packages with no
+          # resolved license (most AndroidX / Google Maven artifacts) are reported, not failed, as before.
+          allow-licenses: >-
+            Apache-2.0, MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Zlib, BSL-1.0, Unlicense, CC0-1.0,
+            Unicode-3.0, Unicode-DFS-2016, LGPL-2.1-only, LGPL-2.1-or-later, LGPL-3.0-only, LGPL-3.0-or-later,
+            GPL-3.0-only, GPL-3.0-or-later, MPL-2.0, MPL-1.1, EPL-1.0, EPL-2.0,
+            LicenseRef-bad-non-standard, LicenseRef-scancode-jdom
           retry-on-snapshot-warnings: true
           retry-on-snapshot-warnings-timeout: 300
           comment-summary-in-pr: never
@@ -106,14 +117,17 @@ jobs:
       # osv-scanner_linux_amd64 from the release's osv-scanner_SHA256SUMS.
       OSV_SCANNER_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # v6 defaults to a proprietary cache provider; "basic" keeps CI on the MIT actions/cache path v4 used.
+          cache-provider: basic
 
       - name: Install osv-scanner (pinned, SHA-256 verified)
         run: |
@@ -227,7 +241,7 @@ jobs:
 
       - name: Upload OSV report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: osv-report
           path: ${{ runner.temp }}/osv-report

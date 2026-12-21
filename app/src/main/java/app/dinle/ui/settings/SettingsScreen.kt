@@ -66,6 +66,7 @@ import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.ThemeSwatches
 import app.dinle.ui.common.VoicePackNames
 import app.dinle.ui.common.label
+import app.dinle.ui.common.rememberFollowingSliderState
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.library.languageName
 import app.dinle.ui.reader.RhythmSegments
@@ -530,10 +531,8 @@ private fun SpeedRow(saved: Float, onCommit: (Float) -> Unit) {
             Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS))
         }
         Slider(
-            value = draft,
+            state = rememberFollowingSliderState(draft, SPEED_INNER_STEPS, SPEED_RANGE),
             onValueChange = { draft = it },
-            valueRange = SPEED_RANGE,
-            steps = SPEED_INNER_STEPS,
             onValueChangeFinished = {
                 val v = (draft * 10).roundToInt() / 10f
                 if (abs(v - saved) > 0.001f) onCommit(v)
@@ -562,10 +561,8 @@ private fun PauseScaleRow(saved: Float, onCommit: (Float) -> Unit) {
             )
         }
         Slider(
-            value = draft,
+            state = rememberFollowingSliderState(draft, steps = 5, valueRange = 0.5f..2.0f),
             onValueChange = { draft = it },
-            valueRange = 0.5f..2.0f,
-            steps = 5,
             onValueChangeFinished = { if (abs(draft - saved) > 0.001f) onCommit(draft) },
             // TalkBack reads "1.25×" as the Listening sheet's speed slider does, not a bare percentage.
             modifier = Modifier.semantics { stateDescription = label },

@@ -24,7 +24,7 @@ fun voiceCastViewModel(container: AppContainer, book: Book): VoiceCastViewModel 
                 speak = { text, voice -> container.speechPreview.speakVoice(text, book.language, voice) },
                 releasePreview = container.speechPreview::releaseIdle,
                 // App scope: leaving the reader must not cancel an analysis the user asked for.
-                analyze = { id -> container.appScope.launch { runCatching { container.castAnalysisBackfill.analyzeNow(id) } } },
+                analyze = { id -> container.appScope.launch { val _ = runCatching { container.castAnalysisBackfill.analyzeNow(id) } } },
                 onCastChanged = container.playbackEngine::castChanged,
                 bookId = book.id,
                 language = book.language,

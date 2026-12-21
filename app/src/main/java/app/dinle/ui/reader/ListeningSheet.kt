@@ -42,6 +42,7 @@ import app.dinle.ui.cast.noteRes
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.Stepper
+import app.dinle.ui.common.rememberFollowingSliderState
 import app.dinle.ui.theme.CardShape
 import app.dinle.ui.theme.TABULAR_NUMS
 import java.util.Date
@@ -233,10 +234,8 @@ private fun SpeedSection(speed: Float, onCommit: (Float) -> Unit) {
         Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS), modifier = Modifier.padding(top = 16.dp))
     }
     Slider(
-        value = draft,
+        state = rememberFollowingSliderState(draft, SPEED_INNER_STEPS, SPEED_RANGE),
         onValueChange = { draft = it },
-        valueRange = SPEED_RANGE,
-        steps = SPEED_INNER_STEPS,
         onValueChangeFinished = {
             val v = (draft * 10).roundToInt() / 10f
             if (abs(v - speed) > 0.001f) onCommit(v)
