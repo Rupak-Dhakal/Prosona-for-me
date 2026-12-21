@@ -80,6 +80,8 @@ fun ListenBar(
     onOpenListening: () -> Unit,
     onOpenModels: () -> Unit,
     downgradeReason: DowngradeReason = DowngradeReason.NONE,
+    /** False when the reader's mode bar sits below the dock and takes the navigation-bar inset itself. */
+    applyNavigationInsets: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surfaceContainerLow) {
@@ -87,7 +89,7 @@ fun ListenBar(
             Modifier
                 .fillMaxWidth()
                 .drawBehind { drawLine(colors.outlineVariant, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx()) }
-                .windowInsetsPadding(WindowInsets.navigationBars),
+                .then(if (applyNavigationInsets) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier),
         ) {
             Box(
                 Modifier
@@ -184,7 +186,7 @@ private fun EnginePillFor(pill: EnginePill, openLabel: String, onOpenListening: 
 }
 
 @Composable
-private fun RowScope.SpeedAndSleepPills(
+internal fun RowScope.SpeedAndSleepPills(
     listen: ListenState,
     speed: Float,
     openLabel: String,
@@ -219,7 +221,7 @@ private fun RowScope.SpeedAndSleepPills(
 
 /** Same height as the pills' row: an error never moves the reader's text. */
 @Composable
-private fun RowScope.ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenModels: () -> Unit) {
+internal fun RowScope.ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenModels: () -> Unit) {
     Icon(
         painterResource(R.drawable.ic_info),
         contentDescription = null,
@@ -241,7 +243,7 @@ private fun RowScope.ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenMod
 }
 
 @Composable
-private fun Controls(listen: ListenState, onPlayPause: () -> Unit, onSkip: (Int) -> Unit) {
+internal fun Controls(listen: ListenState, onPlayPause: () -> Unit, onSkip: (Int) -> Unit) {
     val view = LocalView.current
     val haptic: () -> Unit = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
     Row(

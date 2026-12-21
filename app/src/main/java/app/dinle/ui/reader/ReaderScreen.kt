@@ -164,6 +164,7 @@ fun ReaderScreen(
                     container.modelRepository.observeModels(), container.playbackEngine::voiceChanged,
                     container.bookmarkRepository, container.pronunciationRepository,
                     runtime = container.playbackEngine.runtimeState,
+                    castRepository = container.castRepository,
                 )
             }
         },
@@ -251,9 +252,29 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
     // v1.4 §3.1: VERTICAL is the v1.3 list; HORIZONTAL pages. The mode is a UI preference: playback keeps running.
     val horizontal = settings.pageFlipMode == PageFlipMode.HORIZONTAL
     PageFlipModeSwitchEffect(settings.pageFlipMode, vm)
-    // HORIZONTAL's middle-tap toggle; VERTICAL always shows its chrome.
+    // Listen / Sync / Read: picked once per visit from how the book is playing (rotation keeps the visit's mode).
+    val mode by vm.mode.collectAsStateWithLifecycle()
+    val speaker by vm.speaker.collectAsStateWithLifecycle()
+    val anchor by vm.anchor.collectAsStateWithLifecycle()
+    var modeEntered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(vm) {
+        if (!modeEntered) {
+            modeEntered = true
+            vm.enterReader()
+        }
+    }
+    // HORIZONTAL's middle tap and READ's tap toggle the chrome; a new mode starts with it shown.
     var chromeHidden by rememberSaveable { mutableStateOf(false) }
-    val chromeVisible = !horizontal || !chromeHidden
+    LaunchedEffect(mode) { chromeHidden = false }
+    val chromeVisible = readerChromeVisible(mode, horizontal, chromeHidden)
+    // The audible (or last spoken) sentence's place in the displayed chapter: the dock's and the stage's bar.
+    val progressRef = chapter?.let { if (listen.active) listen.current else vm.lastSpoken(it) }
+    val chapterProgress = if (chapter != null && progressRef?.chapterIndex == chapter.chapterIndex && chapter.segments.isNotEmpty()) {
+        (progressRef.segmentIndex + 1f) / chapter.segments.size
+    } else {
+        null
+    }
+    val onPlayPause = { if (horizontal) vm.onPlayPausePage(probe.readPage()) else vm.onPlayPause(probe.read()) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -269,24 +290,34 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
         },
         bottomBar = {
             if (book != null) ChromeSlot(chromeVisible, onReveal = { chromeHidden = false }) {
-                // The audible (or last spoken) sentence's place in the displayed chapter.
-                val progressRef = chapter?.let { if (listen.active) listen.current else vm.lastSpoken(it) }
-                val chapterProgress = if (chapter != null && progressRef?.chapterIndex == chapter.chapterIndex && chapter.segments.isNotEmpty()) {
-                    (progressRef.segmentIndex + 1f) / chapter.segments.size
-                } else {
-                    null
+                Column {
+                    when (mode) {
+                        // The stage carries its own transport; only the mode bar stays docked.
+                        ReaderMode.LISTEN -> Unit
+                        ReaderMode.SYNC -> ListenBar(
+                            listen = listen,
+                            engine = engine,
+                            speed = settings.speed,
+                            chapterProgress = chapterProgress,
+                            onPlayPause = onPlayPause,
+                            onSkip = vm::skip,
+                            onOpenListening = { sheet = ReaderSheet.Listening },
+                            onOpenModels = onOpenModels,
+                            downgradeReason = runtime.downgradeReason,
+                            applyNavigationInsets = false,
+                        )
+                        ReaderMode.READ -> {
+                            val anchorSegment = chapter?.segmentIndexAt(anchor)?.takeIf { it >= 0 }
+                            ReaderReadControls(
+                                fraction = bookFraction(book, state.chapterIndex, anchor),
+                                bookmarked = anchorSegment?.let { vm.savedOn(it, BookmarkKind.BOOKMARK) } != null,
+                                canBookmark = anchorSegment != null,
+                                onToggleBookmark = { anchorSegment?.let(vm::toggleBookmark) },
+                            )
+                        }
+                    }
+                    ReaderModeBar(mode, vm::setMode)
                 }
-                ListenBar(
-                    listen = listen,
-                    engine = engine,
-                    speed = settings.speed,
-                    chapterProgress = chapterProgress,
-                    onPlayPause = { if (horizontal) vm.onPlayPausePage(probe.readPage()) else vm.onPlayPause(probe.read()) },
-                    onSkip = vm::skip,
-                    onOpenListening = { sheet = ReaderSheet.Listening },
-                    onOpenModels = onOpenModels,
-                    downgradeReason = runtime.downgradeReason,
-                )
             }
         },
     ) { padding ->
@@ -305,20 +336,28 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
                         settings.fontScale, settings.lineHeight, rememberReaderTextShaping(book.language),
                         MaterialTheme.colorScheme.onSurface, readerFont.family,
                     )
-                    // key: a new chapter gets a fresh list (or pager) state and layout cache.
-                    key(state.chapterIndex) {
-                        val saved = savedOffsets(bookmarks, state.chapterIndex)
-                        if (horizontal) {
-                            ReaderPager(
-                                book, state, chapter, listen, bookStyle, vm, probe, onBack, saved,
-                                onToggleChrome = { chromeHidden = !chromeHidden },
-                                chromeVisible = chromeVisible,
-                                cover = cover,
-                            )
-                        } else if (cover != null && state.chapterIndex == cover) {
-                            CoverScroll(book, ReadableChapters.next(book.chapters, state.chapterIndex), vm, onBack)
-                        } else {
-                            ChapterList(book, state, chapter, listen, bookStyle, vm, probe, onBack, saved, cover)
+                    // Under the Listen stage the text stays composed (its scroll, page and layouts survive, and Play still
+                    // reads its viewport) but leaves the accessibility tree.
+                    Box(Modifier.fillMaxSize().then(if (mode == ReaderMode.LISTEN) Modifier.clearAndSetSemantics {} else Modifier)) {
+                        // key: a new chapter gets a fresh list (or pager) state and layout cache.
+                        key(state.chapterIndex) {
+                            val saved = savedOffsets(bookmarks, state.chapterIndex)
+                            if (horizontal) {
+                                ReaderPager(
+                                    book, state, chapter, listen, bookStyle, vm, probe, onBack, saved,
+                                    onToggleChrome = { chromeHidden = !chromeHidden },
+                                    chromeVisible = chromeVisible,
+                                    cover = cover,
+                                )
+                            } else if (cover != null && state.chapterIndex == cover) {
+                                CoverScroll(book, ReadableChapters.next(book.chapters, state.chapterIndex), vm, onBack)
+                            } else {
+                                ChapterList(
+                                    book, state, chapter, listen, bookStyle, vm, probe, onBack, saved, cover,
+                                    // READ: a tap on the text toggles the chrome (the pager's middle tap does the same).
+                                    onBodyTap = if (mode == ReaderMode.READ) ({ chromeHidden = !chromeHidden }) else null,
+                                )
+                            }
                         }
                     }
                     // HORIZONTAL draws "Return to audio" itself, just above its page band (§14.3), so it never
@@ -333,8 +372,29 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
                     }
                 }
             }
-            // v1.4 §5: an overlay below the pinned top bar; it never moves the text (D14). Part of the chrome.
-            if (chromeVisible) BrightnessStrip(settings, vm::updateSettings, Modifier.align(Alignment.TopCenter))
+            if (mode == ReaderMode.LISTEN && book != null && error == null) {
+                val heard = vm.heardSegment()
+                ReaderListenStage(
+                    book = book,
+                    chapterTitle = chapter?.let { book.chapters.getOrNull(it.chapterIndex)?.title }.orEmpty(),
+                    listen = listen,
+                    speaker = speaker,
+                    speed = settings.speed,
+                    chapterProgress = chapterProgress,
+                    bookmarked = heard?.let { vm.savedOn(it, BookmarkKind.BOOKMARK) } != null,
+                    canActOnSentence = heard != null,
+                    onPlayPause = onPlayPause,
+                    onSkip = vm::skip,
+                    onOpenListening = { sheet = ReaderSheet.Listening },
+                    onOpenModels = onOpenModels,
+                    onOpenContents = { sheet = ReaderSheet.Contents },
+                    onToggleBookmark = { heard?.let(vm::toggleBookmark) },
+                    onQuote = { heard?.let(vm::openSentenceActions) },
+                )
+            }
+            // v1.4 §5: an overlay below the pinned top bar; it never moves the text (D14). Part of the chrome; not on
+            // the Listen stage, which has no text to light.
+            if (chromeVisible && mode != ReaderMode.LISTEN) BrightnessStrip(settings, vm::updateSettings, Modifier.align(Alignment.TopCenter))
         }
     }
 
@@ -620,6 +680,8 @@ private fun ChapterList(
     onBack: () -> Unit,
     savedStarts: Set<Int>,
     cover: Int?,
+    /** READ: what a tap on the text does instead of selecting the sentence; null keeps the selection tap. */
+    onBodyTap: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     // Book-derived titles are set in Literata too: they get the same shaping as the body (N8).
@@ -651,7 +713,7 @@ private fun ChapterList(
         // The 40 dp band is always reserved under the list, as under the pager: the row showing up (page map ready,
         // two pages or more) never resizes the list or moves its text.
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-            ChapterColumn(book, state, chapter, listen, vm, onBack, listState, layouts, bookStyle, blockGap, shaping, selected, spoken, savedStarts, cover)
+            ChapterColumn(book, state, chapter, listen, vm, onBack, listState, layouts, bookStyle, blockGap, shaping, selected, spoken, savedStarts, cover, onBodyTap)
             Spacer(Modifier.fillMaxWidth().height(BAND_HEIGHT))
         }
         // After the list: the row's 48 dp touch height overhangs the band and the drag bubble rises over the text.
@@ -680,6 +742,7 @@ private fun ColumnScope.ChapterColumn(
     spoken: TextSegment?,
     savedStarts: Set<Int>,
     cover: Int?,
+    onBodyTap: (() -> Unit)?,
 ) {
     LazyColumn(
         state = listState,
@@ -729,7 +792,7 @@ private fun ColumnScope.ChapterColumn(
                 marks = marks,
                 bookStyle = bookStyle,
                 onLayout = { layouts[b] = it },
-                onTap = { vm.onTap(b, it) },
+                onTap = { if (onBodyTap != null) onBodyTap() else vm.onTap(b, it) },
                 onLongPress = { vm.onLongPress(b, it) },
             )
         }

@@ -26,6 +26,7 @@ import app.dinle.core.tts.PlaybackController
 import app.dinle.core.tts.PlaybackState
 import app.dinle.core.tts.PlaybackStatus
 import app.dinle.core.tts.SleepTimer
+import app.dinle.core.cast.VoiceCastMode
 import app.dinle.data.BookRepository
 import app.dinle.data.ChapterTextCache
 import app.dinle.data.InstalledModel
@@ -33,6 +34,8 @@ import app.dinle.data.PageFlipMode
 import app.dinle.data.PositionRepository
 import app.dinle.data.ReaderTheme
 import app.dinle.data.Settings
+import app.dinle.data.cast.CastRepository
+import app.dinle.data.cast.SentenceSpeaker
 import app.dinle.data.SettingsRepository
 import app.dinle.data.db.BookmarkEntity
 import app.dinle.data.repository.BookmarkRepository
@@ -69,7 +72,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -130,6 +135,8 @@ class ReaderViewModel(
      * [settings], never written back to it.
      */
     val runtime: StateFlow<EffectivePlaybackState> = MutableStateFlow(EffectivePlaybackState()),
+    /** The voice cast store, read only, for the Listen stage's speaker pill; null shows the Sona voice alone. */
+    private val castRepository: CastRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ReaderUiState())
     val state: StateFlow<ReaderUiState> = _state.asStateFlow()
@@ -147,6 +154,43 @@ class ReaderViewModel(
         val count = ProfileResolver.model(kind, language, s, installed)?.voiceCount ?: 0
         if (count > 1) VoiceChoice(kind, language, count, s.voiceFor(kind, language).coerceIn(0, count - 1)) else null
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * The book's cast as the Listen stage's speaker pill reads it: who speaks in each sentence, re-read whenever the
+     * cast changes (an analysis, a voice pick). Never handed to playback, which keeps its own CastPlanner.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val castView: Flow<CastView> = castRepository?.let { repo ->
+        repo.observe(bookId).mapLatest { cast ->
+            if (cast == null) {
+                CastView.EMPTY
+            } else {
+                CastView(
+                    bookMode = cast.mode,
+                    narratorVoice = cast.narrator?.voiceId,
+                    characters = cast.characters.associate { it.id to SpeakerCharacter(it.name, it.voiceId) },
+                    spans = repo.sentenceSpeakers(bookId),
+                )
+            }
+        }
+    } ?: flowOf(CastView.EMPTY)
+
+    /**
+     * The Listen stage's pill: the Persona character (or narrator) of the sentence heard, or the Sona voice. While
+     * heard it follows what really plays (runtime), so a step down to one voice reads as Sona, never as a choice.
+     */
+    val speaker: StateFlow<ActiveSpeaker> = combine(listen, runtime, voice, settings, castView) { l, rt, v, s, c ->
+        val sona = ActiveSpeaker.Sona(l.engine ?: s.engine, v?.current)
+        val persona = personaHeard(l.engaged, rt.effectiveNarrationMode, c.bookMode, s.defaultVoiceCastMode, c.characters.isNotEmpty())
+        activeSpeaker(persona, l.current, c.spans, c.characters, c.narratorVoice, sona)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ActiveSpeaker.Sona(EngineKind.QUALITY, null))
+
+    /** Listen / Sync / Read. UI state only: a switch never reloads an engine or moves a saved position. */
+    private val _mode = MutableStateFlow(ReaderMode.READ)
+    val mode: StateFlow<ReaderMode> = _mode.asStateFlow()
+
+    /** Whether a mode was already used for this book in this process (the ViewModel is Activity-scoped per book). */
+    private var modeChosen = false
 
     /** v1.2: this book's bookmarks and quotes, in reading order (Contents › Bookmarks and the margin marks). */
     val bookmarks: StateFlow<List<BookmarkEntity>> = bookmarkRepository.observeForBook(bookId)
@@ -193,6 +237,10 @@ class ReaderViewModel(
     /** Where an unreadable chapter was being opened, so "Try again" returns to that offset. */
     private var failedOffset: Int = 0
 
+    /** [anchorOffset] as state, for the Read controls (progress, the bookmark on the anchor sentence). */
+    private val _anchor = MutableStateFlow(0)
+    val anchor: StateFlow<Int> = _anchor.asStateFlow()
+
     /**
      * v1.4 §3.3: the reading place in the displayed chapter, a chapter offset. Set by every load (the restore
      * offset), then by the view: the first sentence of a page the user or the voice turned to (HORIZONTAL), the line
@@ -200,7 +248,10 @@ class ReaderViewModel(
      * Activity-scoped ViewModel already outlives rotation, so it needs no saved-state copy.
      */
     var anchorOffset: Int = 0
-        private set
+        private set(value) {
+            field = value
+            _anchor.value = value
+        }
 
     /**
      * v1.4 rc2 §13.1: the audible time spent in the current sentence and the calibrated reading rate. One of each per
@@ -277,6 +328,73 @@ class ReaderViewModel(
             launch { positions.observe(bookId).collect { saved = it } }
             launch { listen.collect { followChapter(it) } }
         }
+        // Audio started from outside while in READ (notification, headset, "Listen from here"): show it, once.
+        viewModelScope.launch {
+            var wasActive = listen.value.active
+            listen.collect { l ->
+                externalStartMode(_mode.value, wasActive, l.active)?.let { _mode.value = it }
+                wasActive = l.active
+            }
+        }
+    }
+
+    /** A reader visit begins: open in the mode [entryMode] picks for how this book is playing now. */
+    fun enterReader() {
+        val l = listen.value
+        _mode.value = entryMode(_mode.value.takeIf { modeChosen }, l.active, l.status == PlaybackStatus.PAUSED)
+        modeChosen = true
+    }
+
+    /**
+     * The mode bar. Into READ this pauses (the same `pause()` as the dock: no reload, the ring kept) after landing the
+     * text on the sentence heard where [modeTransition] says so. No switch ever starts audio.
+     */
+    fun setMode(to: ReaderMode) {
+        val from = _mode.value
+        if (from == to) return
+        val l = listen.value
+        val t = modeTransition(from, to, l.active, heard = l.engaged && l.current != null, follow = _state.value.follow)
+        if (t.anchorOnHeard) anchorOnHeard()
+        if (t.pause) controller.pause()
+        modeChosen = true
+        _mode.value = to
+    }
+
+    /**
+     * Lands the text on the sentence heard: in this chapter as a restore (the list scrolls, the pager turns), in
+     * another as a load at that sentence. Follow is on again, so "Return to audio" has nothing to return to.
+     */
+    private fun anchorOnHeard() {
+        val ref = listen.value.current ?: return
+        val st = _state.value
+        val book = st.book ?: return
+        _state.update { it.copy(follow = true) }
+        val chapter = st.chapter
+        if (chapter != null && ref.chapterIndex == st.chapterIndex) {
+            val start = chapter.segments.getOrNull(ref.segmentIndex)?.start ?: return
+            anchorOffset = start
+            _state.update { it.copy(restore = restoreTarget(chapter, start), selectedSegment = null) }
+        } else if (advancing != ref.chapterIndex) {
+            viewModelScope.launch { loadAt(book, ref) }
+        }
+    }
+
+    /**
+     * The sentence the Listen stage acts on (bookmark, quote): the one heard or last spoken when it is in the shown
+     * chapter, else the reading anchor. Null without a chapter or text.
+     */
+    fun heardSegment(): Int? {
+        val st = _state.value
+        val chapter = st.chapter ?: return null
+        val ref = lastSpoken(chapter)?.takeIf { it.chapterIndex == st.chapterIndex }
+        return ref?.segmentIndex?.takeIf { it in chapter.segments.indices }
+            ?: chapter.segmentIndexAt(anchorOffset).takeIf { it >= 0 }
+    }
+
+    /** The Listen stage's quote button: the sentence action sheet, as a long-press would open it. */
+    fun openSentenceActions(segmentIndex: Int) {
+        val chapter = _state.value.chapter ?: return
+        if (segmentIndex in chapter.segments.indices) _state.update { it.copy(actionSegment = segmentIndex) }
     }
 
     fun openChapter(index: Int) {
@@ -739,6 +857,18 @@ class ReaderViewModel(
         val position = ReadingPosition(bookId, chapterIndex, charOffset, source, System.currentTimeMillis())
         saved = position
         positions.saveNow(position)
+    }
+
+    /** What [speaker] reads of the cast store. */
+    private data class CastView(
+        val bookMode: VoiceCastMode?,
+        val narratorVoice: Int?,
+        val characters: Map<Long, SpeakerCharacter>,
+        val spans: Map<SegmentRef, List<SentenceSpeaker>>,
+    ) {
+        companion object {
+            val EMPTY = CastView(null, null, emptyMap(), emptyMap())
+        }
     }
 
     private companion object {

@@ -633,4 +633,11 @@
         <item quantity="one">%1$d konuşma</item>
         <item quantity="other">%1$d konuşma</item>
     </plurals>
+    <!-- Okuma modları: Dinle (sesli kitap sahnesi), Takip (metin sesi izler), Oku (yalnız metin). -->
+    <string name="reader_mode_listen">Dinle</string>
+    <string name="reader_mode_sync">Takip</string>
+    <string name="reader_mode_read">Oku</string>
+    <string name="cd_reader_modes">Okuma modu</string>
+    <string name="cd_speaker_pill">Şimdi konuşan: %1$s</string>
+    <string name="listen_quote_sentence">Bu cümleyi alıntıla</string>
 </resources>
