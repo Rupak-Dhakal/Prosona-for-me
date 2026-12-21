@@ -31,7 +31,7 @@ class ModelManifestTest {
     @Test fun validQuality() {
         val m = (ModelManifest.detect(supertonic()) as ManifestResult.Valid).manifest as ModelManifest.Quality
         assertEquals(EngineKind.QUALITY, m.kind)
-        assertEquals(setOf(BookLanguage.EN, BookLanguage.TR), m.languages)
+        assertEquals(setOf(BookLanguage.EN, BookLanguage.TR, BookLanguage.ES, BookLanguage.DE), m.languages)
         assertEquals("vocoder.int8.onnx", m.vocoder.name)
         assertEquals(7, m.requiredFiles.size)
     }
@@ -48,6 +48,18 @@ class ModelManifestTest {
     @Test fun validEcoEnglishFromDirectoryName() {
         val m = (ModelManifest.detect(piper("vits-piper-en_US-amy-low", "model.onnx")) as ManifestResult.Valid).manifest
         assertEquals(setOf(BookLanguage.EN), m.languages)
+    }
+
+    @Test fun validEcoSpanishAndGerman() {
+        fun languageOf(dir: String, onnx: String) = (ModelManifest.detect(piper(dir, onnx)) as ManifestResult.Valid).manifest.languages
+        assertEquals(setOf(BookLanguage.ES), languageOf("vits-piper-es_ES-davefx-medium", "es_ES-davefx-medium.onnx"))
+        assertEquals(setOf(BookLanguage.ES), languageOf("vits-piper-es_MX-claude-high", "model.onnx"))
+        assertEquals(setOf(BookLanguage.DE), languageOf("vits-piper-de_DE-thorsten-medium", "de_DE-thorsten-medium.onnx"))
+    }
+
+    @Test fun aLocaleMustStandOnItsOwn() { // "de_" or "es_" inside a voice name is not a language
+        val dir = piper("vits-piper-fr_FR-code_de_xx", "fr_FR-code_de_xx.onnx")
+        assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
     }
 
     @Test fun singleWrapperDirectoryIsDescended() {
@@ -81,7 +93,7 @@ class ModelManifestTest {
     }
 
     @Test fun ecoUnsupportedLanguageIsRejected() {
-        val dir = piper("vits-piper-de_DE-thorsten-medium", "de_DE-thorsten-medium.onnx")
+        val dir = piper("vits-piper-fr_FR-siwis-medium", "fr_FR-siwis-medium.onnx")
         assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
     }
 

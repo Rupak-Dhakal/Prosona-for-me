@@ -12,6 +12,14 @@ import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 
+/** The espeak-ng voice for a Piper model whose metadata names none. */
+internal fun defaultEspeakVoice(language: BookLanguage): String = when (language) {
+    BookLanguage.EN -> "en-us"
+    BookLanguage.TR -> "tr"
+    BookLanguage.ES -> "es"
+    BookLanguage.DE -> "de"
+}
+
 /**
  * ECO engine (Piper/VITS, one language, 22.05 kHz). sherpa-onnx ≥ 2.0 ignores `dataDir`, so text is phonemized
  * by [phonemizer] and passed as phoneme codepoints; the API list is at the top of SherpaSupertonicEngine.kt.
@@ -45,12 +53,12 @@ class SherpaPiperEngine(
     override val voiceCount: Int = tts.numSpeakers().coerceAtLeast(1) // single-speaker models report 0
 
     /** The espeak voice the model was trained with (from its metadata); the language default otherwise. */
-    private val espeakVoice: String = tts.lang().ifEmpty { if (language == BookLanguage.TR) "tr" else "en-us" }
+    private val espeakVoice: String = tts.lang().ifEmpty { defaultEspeakVoice(language) }
 
     override fun synthesize(text: String, params: SynthesisParams, isCancelled: () -> Boolean): ShortArray? {
         check(!closed) { "engine closed" }
         require(params.language == language) { "this voice speaks ${language.tag}, not ${params.language.tag}" }
-        val sentences = PiperSentences.prepare(phonemizer.phonemize(text, espeakVoice))
+        val sentences = PiperSentences.prepare(phonemizer.phonemize(PiperSentences.joinAbbreviations(text, language), espeakVoice))
         if (sentences.isEmpty()) return ShortArray(0)
         val sid = params.voiceId.coerceIn(0, voiceCount - 1)
         // One sherpa call per sentence (see PiperSentences): every sentence is spoken, cancel checked between them.

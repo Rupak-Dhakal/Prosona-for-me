@@ -4,6 +4,7 @@ import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.db.InstalledModelEntity
 import app.dinle.data.db.ModelDao
+import app.dinle.importer.ModelManifest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -54,7 +55,12 @@ private fun InstalledModelEntity.toModel(): InstalledModel? {
         kind = engineKind,
         displayName = displayName,
         dirPath = dirPath,
-        languages = languagesCsv.split(',').mapNotNull { BookLanguage.fromTag(it) }.toSet(),
+        // The CSV is a snapshot from import time: a Supertonic 3 pack installed before v1.8.0 says "en,tr" although the
+        // same files read Spanish and German. Its languages come from the app instead, so no re-import is needed.
+        languages = when (engineKind) {
+            EngineKind.QUALITY -> ModelManifest.QUALITY_LANGUAGES
+            EngineKind.ECO -> languagesCsv.split(',').mapNotNull { BookLanguage.fromTag(it) }.toSet()
+        },
         sizeBytes = sizeBytes,
         sampleRate = sampleRate,
         voiceCount = voiceCount,

@@ -63,6 +63,23 @@ data class ModelsUiState(
 const val SAMPLE_EN: String = "Dr. Smith met 3 friends at 5:30 p.m."
 const val SAMPLE_TR: String = "Prof. Dr. Ayşe Kaya 1923'te 3. kez İstanbul'a geldi; %50 indirim vardı."
 
+// v1.8.0: written for the ear audit of Voice 0..9. ES: ¿ ? ¡ !, ñ, "Sr." → Señor, "1.º" → primero.
+const val SAMPLE_ES: String = "¿Vendrá mañana el Sr. Núñez? ¡Claro! Su niña cumple años el 1.º de mayo."
+
+// DE: ä ö ü ß, "z. B." → zum Beispiel, and an ordinal date.
+const val SAMPLE_DE: String = "Der 3. Oktober ist schön: Käthe hört z. B. fröhliche Grüße von der Straße."
+
+internal fun voiceSample(language: BookLanguage): String = when (language) {
+    BookLanguage.EN -> SAMPLE_EN
+    BookLanguage.TR -> SAMPLE_TR
+    BookLanguage.ES -> SAMPLE_ES
+    BookLanguage.DE -> SAMPLE_DE
+}
+
+/** Switches the sample with the language; model, voice and steps stay, so one voice can be compared across languages. */
+internal fun VoiceTestState.withLanguage(language: BookLanguage): VoiceTestState =
+    copy(language = language, text = voiceSample(language))
+
 class ModelsViewModel(
     private val repository: ModelRepository,
     private val importer: ModelImporter,
@@ -111,9 +128,7 @@ class ModelsViewModel(
 
     fun setText(text: String) = voiceTest.update { it.copy(text = text) }
 
-    fun setLanguage(language: BookLanguage) = voiceTest.update {
-        it.copy(language = language, text = if (language == BookLanguage.TR) SAMPLE_TR else SAMPLE_EN)
-    }
+    fun setLanguage(language: BookLanguage) = voiceTest.update { it.withLanguage(language) }
 
     fun selectModel(id: String) = voiceTest.update { it.copy(modelId = id, voiceId = 0) }
 

@@ -1,5 +1,7 @@
 package app.dinle.tts
 
+import app.dinle.core.model.BookLanguage
+import app.dinle.core.text.SpeechNormalizer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -46,5 +48,55 @@ class PiperSentencesTest {
         val out = PiperSentences.synthesizeAll(sentences, isCancelled = { calls >= 1 }) { calls++; FloatArray(1) }
         assertNull(out)
         assertEquals(1, calls)
+    }
+
+    // ---- v1.8.0: ES/DE dots that espeak would end a sentence at. The phonemes each form gives were checked against
+    // piper-phonemize: "Av. Mayor" → two sentences, "Av Mayor" → one; "3. Oktober" → "drei.", "3. oktober" → "dritte".
+
+    private fun es(s: String): String = PiperSentences.joinAbbreviations(s, BookLanguage.ES)
+    private fun de(s: String): String = PiperSentences.joinAbbreviations(s, BookLanguage.DE)
+
+    @Test fun spanishAbbreviationsDoNotEndASentence() {
+        assertEquals("El Sr García y la Sra Núñez vieron al Dr Ruiz.", es("El Sr. García y la Sra. Núñez vieron al Dr. Ruiz."))
+        assertEquals("Vive en la Av Mayor.", es("Vive en la Av. Mayor."))
+        assertEquals("¿El Gral Prim? «S A Pérez»", es("¿El Gral. Prim? «S. A. Pérez»"))
+    }
+
+    @Test fun germanAbbreviationsDoNotEndASentence() {
+        assertEquals("Er kam z B heute, d h Peter bzw Anna.", de("Er kam z. B. heute, d. h. Peter bzw. Anna."))
+        assertEquals("Der sog Meister von St Peter zahlte 5 Mio Euro.", de("Der sog. Meister von St. Peter zahlte 5 Mio. Euro."))
+    }
+
+    @Test fun germanOrdinalsReadAsOrdinalsInsideTheSentence() {
+        assertEquals("Er kam am 3. oktober an.", de("Er kam am 3. Oktober an."))
+        assertEquals("Am 3. und 4. mai, im 19. jahrhundert.", de("Am 3. und 4. Mai, im 19. Jahrhundert."))
+        assertEquals("Die 2. übung.", de("Die 2. Übung."))
+    }
+
+    @Test fun realSentenceEndsKeepTheirDots() {
+        assertEquals("Llegó tarde. Comió bien.", es("Llegó tarde. Comió bien."))
+        assertEquals("Llegó el Sr.", es("Llegó el Sr.")) // nothing follows: the final dot stays
+        assertEquals("Das war 1990. Dann ging er. Anna blieb.", de("Das war 1990. Dann ging er. Anna blieb."))
+        assertEquals("Eran 3. Luego se fue.", es("Eran 3. Luego se fue.")) // Spanish has no dotted ordinal before a word
+    }
+
+    @Test fun englishAndTurkishReachThePhonemizerUnchanged() {
+        for (s in listOf("Dr. Smith met J. R. Jones on 3. October.", "Sn. Kaya, 3. Ahmet'i Av. Can'a sordu.")) {
+            assertEquals(s, PiperSentences.joinAbbreviations(s, BookLanguage.EN))
+            assertEquals(s, PiperSentences.joinAbbreviations(s, BookLanguage.TR))
+        }
+    }
+
+    @Test fun afterTheNormalizerNoAbbreviationDotIsLeftInside() {
+        fun spoken(s: String, l: BookLanguage) = PiperSentences.joinAbbreviations(SpeechNormalizer.normalize(s, l), l)
+        assertEquals(
+            "Er kam zum Beispiel am 3. oktober, das heißt Peter beziehungsweise Anna kam.",
+            spoken("Er kam z. B. am 3. Oktober, d. h. Peter bzw. Anna kam.", BookLanguage.DE),
+        )
+        assertEquals("El Señor García y la Señora Paz.", spoken("El Sr. García y la Sra. Paz.", BookLanguage.ES))
+    }
+
+    @Test fun everyLanguageHasAnEspeakFallbackVoice() {
+        assertEquals(listOf("en-us", "tr", "es", "de"), BookLanguage.entries.map(::defaultEspeakVoice))
     }
 }

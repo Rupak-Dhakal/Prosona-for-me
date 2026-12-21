@@ -1,5 +1,8 @@
 package app.dinle.tts
 
+import app.dinle.core.model.BookLanguage
+import app.dinle.core.text.Abbreviations
+
 /**
  * Turns piper-phonemize's per-clause output into the utterances SherpaPiperEngine synthesizes one at a time.
  *
@@ -15,6 +18,33 @@ package app.dinle.tts
 object PiperSentences {
     private val sentenceEnds: Set<Int> = setOf('.'.code, '?'.code, '!'.code)
     private const val SPACE: Int = ' '.code
+
+    // A whole word (inner dots allowed, "z.B.") and its final dot, with more text after it.
+    private val dottedWord = Regex("(?<![\\p{L}\\p{N}.])(\\p{L}(?:[\\p{L}.]*\\p{L})?)\\.(?=\\s+\\S)")
+
+    // Up to two digits, like the Segmenter's German ordinals: "3. Oktober", "19. Jahrhundert", never "1990. Dann".
+    private val germanOrdinal = Regex("(?<![\\p{L}\\p{N}.,])(\\d{1,2}\\.\\s+)(\\p{Lu})")
+
+    /**
+     * Spanish and German text for espeak, which ends a sentence at the dot of "Av. Mayor", "sog. Meister" or
+     * "3. Oktober" and, unlike "Dr." in English, gives the fragment a real "." phoneme that [prepare] cannot tell from
+     * a sentence end. The Segmenter already ruled that these dots end nothing, so by the same rules:
+     * - an abbreviation or initial inside the text loses its dot; espeak reads the word the same without it;
+     * - the word after a German ordinal starts lowercase, which is how espeak knows an ordinal ("dritte", not "drei.").
+     *   Its pronunciation does not depend on case.
+     * Only the phonemizer sees the result. English and Turkish pass through unchanged.
+     */
+    fun joinAbbreviations(text: String, language: BookLanguage): String {
+        if (language != BookLanguage.ES && language != BookLanguage.DE) return text
+        val nonBreaking = Abbreviations.nonBreaking(language)
+        val joined = dottedWord.replace(text) { m ->
+            val word = m.groupValues[1]
+            val initial = word.length == 1 && word[0].isUpperCase()
+            if (initial || word.lowercase(language.locale) in nonBreaking) word else m.value
+        }
+        if (language != BookLanguage.DE) return joined
+        return germanOrdinal.replace(joined) { m -> m.groupValues[1] + m.groupValues[2].lowercase(language.locale) }
+    }
 
     fun prepare(raw: Array<IntArray>): List<IntArray> {
         val out = ArrayList<IntArray>(raw.size)
