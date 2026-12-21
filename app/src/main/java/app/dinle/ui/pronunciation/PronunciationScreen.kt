@@ -159,12 +159,13 @@ fun PronunciationScreen(container: AppContainer, onBack: () -> Unit) {
             }
 
             if (tab == TAB_GLOBAL) {
-                if (state.globalTr.isEmpty() && state.globalEn.isEmpty()) {
+                if (!state.hasGlobalRules) {
                     EmptyText(stringResource(R.string.pron_empty_global))
                     StarterPackButtons(state.starterPacks, vm::importStarterPack)
                 } else {
-                    LanguageSection(stringResource(R.string.pron_group_tr), state.globalTr, rowsFor)
-                    LanguageSection(stringResource(R.string.pron_group_en), state.globalEn, rowsFor)
+                    state.global.forEach { group ->
+                        LanguageSection(stringResource(globalGroupTitle(group.language)), group.rules, rowsFor)
+                    }
                 }
             } else {
                 if (state.byBook.isEmpty()) {

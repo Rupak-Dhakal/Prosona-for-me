@@ -378,6 +378,8 @@
     <string name="pron_tab_books">Nach Buch</string>
     <string name="pron_group_tr">Türkische Bücher</string>
     <string name="pron_group_en">Englische Bücher</string>
+    <string name="pron_group_es">Spanische Bücher</string>
+    <string name="pron_group_de">Deutsche Bücher</string>
     <string name="pron_add">Regel hinzufügen</string>
     <string name="pron_add_title">Neue Regel</string>
     <string name="pron_edit_title">Regel bearbeiten</string>

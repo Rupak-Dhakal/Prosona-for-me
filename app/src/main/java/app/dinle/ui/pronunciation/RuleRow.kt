@@ -1,5 +1,6 @@
 package app.dinle.ui.pronunciation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,4 +108,16 @@ internal fun globalScopeLabel(language: BookLanguage): Int = when (language) {
     BookLanguage.EN -> R.string.pron_scope_global_en
     BookLanguage.ES -> R.string.pron_scope_global_es
     BookLanguage.DE -> R.string.pron_scope_global_de
+}
+
+/** Turkish first, then the rest as declared: the Global tab's sections and the editor's scopes list alike. */
+internal val globalLanguageOrder: List<BookLanguage> = BookLanguage.entries.sortedBy { it != BookLanguage.TR }
+
+/** The Global tab's section title. */
+@StringRes
+internal fun globalGroupTitle(language: BookLanguage): Int = when (language) {
+    BookLanguage.TR -> R.string.pron_group_tr
+    BookLanguage.EN -> R.string.pron_group_en
+    BookLanguage.ES -> R.string.pron_group_es
+    BookLanguage.DE -> R.string.pron_group_de
 }
