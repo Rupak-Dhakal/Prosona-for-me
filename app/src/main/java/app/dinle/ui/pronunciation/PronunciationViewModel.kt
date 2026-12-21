@@ -23,14 +23,19 @@ data class StarterPackStatus(val pack: StarterPack, val missing: Int) {
     val allAdded: Boolean get() = missing == 0
 }
 
+/** The global rules of one language, for the "Global" tab. */
+data class LanguageRules(val language: BookLanguage, val rules: List<PronunciationRuleEntity>)
+
 data class PronunciationState(
-    val globalTr: List<PronunciationRuleEntity> = emptyList(),
-    val globalEn: List<PronunciationRuleEntity> = emptyList(),
+    /** One group per book language, empty ones included, in [globalLanguageOrder]. */
+    val global: List<LanguageRules> = globalLanguageOrder.map { LanguageRules(it, emptyList()) },
     val byBook: List<BookRules> = emptyList(),
     /** The library, by title: the editor's scope choices. */
     val books: List<Book> = emptyList(),
     val starterPacks: List<StarterPackStatus> = StarterPronunciationPacks.all.map { StarterPackStatus(it, it.rules.size) },
-)
+) {
+    val hasGlobalRules: Boolean get() = global.any { it.rules.isNotEmpty() }
+}
 
 /** The dictionary screen opened from Settings: every rule, global ones by language and book ones by book. */
 class PronunciationViewModel(
@@ -42,8 +47,9 @@ class PronunciationViewModel(
         val sorted = library.sortedBy { it.title.lowercase() }
         val byBookId = rules.filter { it.bookId != null }.groupBy { it.bookId }
         PronunciationState(
-            globalTr = rules.filter { it.bookId == null && it.language == BookLanguage.TR.tag },
-            globalEn = rules.filter { it.bookId == null && it.language == BookLanguage.EN.tag },
+            global = globalLanguageOrder.map { language ->
+                LanguageRules(language, rules.filter { it.bookId == null && it.language == language.tag })
+            },
             // Book rules cascade with their book, so every group has a title.
             byBook = sorted.mapNotNull { book -> byBookId[book.id.value]?.let { BookRules(book, it) } },
             books = sorted,

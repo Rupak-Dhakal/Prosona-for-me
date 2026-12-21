@@ -392,6 +392,8 @@
     <string name="pron_tab_books">By book</string>
     <string name="pron_group_tr">Turkish books</string>
     <string name="pron_group_en">English books</string>
+    <string name="pron_group_es">Spanish books</string>
+    <string name="pron_group_de">German books</string>
     <string name="pron_add">Add rule</string>
     <string name="pron_add_title">New rule</string>
     <string name="pron_edit_title">Edit rule</string>

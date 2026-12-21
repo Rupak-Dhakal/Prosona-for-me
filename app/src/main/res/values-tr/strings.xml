@@ -382,6 +382,8 @@
     <string name="pron_tab_books">Kitaba göre</string>
     <string name="pron_group_tr">Türkçe kitaplar</string>
     <string name="pron_group_en">İngilizce kitaplar</string>
+    <string name="pron_group_es">İspanyolca kitaplar</string>
+    <string name="pron_group_de">Almanca kitaplar</string>
     <string name="pron_add">Kural ekle</string>
     <string name="pron_add_title">Yeni kural</string>
     <string name="pron_edit_title">Kuralı düzenle</string>

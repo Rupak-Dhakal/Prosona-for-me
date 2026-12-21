@@ -386,6 +386,8 @@
     <string name="pron_tab_books">Por libro</string>
     <string name="pron_group_tr">Libros en turco</string>
     <string name="pron_group_en">Libros en inglés</string>
+    <string name="pron_group_es">Libros en español</string>
+    <string name="pron_group_de">Libros en alemán</string>
     <string name="pron_add">Añadir regla</string>
     <string name="pron_add_title">Regla nueva</string>
     <string name="pron_edit_title">Editar regla</string>

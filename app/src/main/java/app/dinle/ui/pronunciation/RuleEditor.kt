@@ -160,7 +160,7 @@ internal fun RuleEditor(
 @Composable
 private fun LibraryScopes(draft: RuleDraftState, books: List<Book>) {
     Column(Modifier.selectableGroup()) {
-        BookLanguage.entries.sortedBy { it != BookLanguage.TR }.forEach { language ->
+        globalLanguageOrder.forEach { language ->
             ScopeRadio(stringResource(globalScopeLabel(language)), draft.scope == RuleScope(null, language)) {
                 draft.scope = RuleScope(null, language)
             }
