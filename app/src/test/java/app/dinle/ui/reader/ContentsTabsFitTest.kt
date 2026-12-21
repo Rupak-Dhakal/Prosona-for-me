@@ -1,5 +1,7 @@
 package app.dinle.ui.reader
 
+import app.dinle.ui.FITTED_LOCALES
+import app.dinle.ui.localeStrings
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,6 +36,18 @@ class ContentsTabsFitTest {
     fun atTheMinimumAutoSizeEveryLabelFitsAtScale1_3() {
         assertTrue(fits(turkish, CONTENTS_TAB_LABEL_MIN_SP))
         assertTrue(fits(english, CONTENTS_TAB_LABEL_MIN_SP))
+    }
+
+    @Test
+    fun spanishAndGermanTabsFitAtEveryFontScale() {
+        for (language in FITTED_LOCALES) {
+            val strings = localeStrings(language)
+            val labels = listOf("contents_tab_chapters", "contents_tab_bookmarks", "contents_tab_quotes")
+                .map { strings.getValue(it) }
+            for (scale in listOf(1.0f, 1.3f, 2.0f)) {
+                assertTrue("$language $scale $labels", fits(labels, CONTENTS_TAB_LABEL_MIN_SP, scale))
+            }
+        }
     }
 
     @Test

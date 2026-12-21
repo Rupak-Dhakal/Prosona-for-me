@@ -1,10 +1,12 @@
 package app.dinle.data
 
-/** The UI language picked in Settings. SYSTEM follows the phone; the app ships only English and Turkish strings. */
+/** The UI language picked in Settings. SYSTEM follows the phone; the app ships English, Turkish, Spanish and German strings. */
 enum class AppLanguage(val tag: String?) {
     SYSTEM(null),
     EN("en"),
     TR("tr"),
+    ES("es"),
+    DE("de"),
     ;
 
     companion object {

@@ -1,0 +1,14 @@
+Prosona ist ein ruhiger Android-Reader für EPUB und PDF, bei dem das Lesen an erster Stelle steht. Wenn Zuhören hilft, stehen optionale neuronale Stimmen direkt auf deinem Gerät bereit: zur Entlastung der Augen, beim Lesen mit Sehschwäche oder Legasthenie oder freihändig unterwegs. Die App arbeitet zu 100 % offline: keine Netzwerkberechtigungen, keine Telemetrie und keine Cloud.
+
+Bring deine eigenen EPUB- und textbasierten PDF-Dateien mit (Prosona enthält keine vorinstallierten Bücher) und lies in deinem Tempo. Mit einem Stimmenpaket liest Prosona auch vor und hebt dabei Satz für Satz synchron hervor.
+
+Bis Version 1.5.3 hieß Prosona Dinle. Sicherungen aus Dinle (.dinle.json, .dinle.zip) lassen sich unverändert in Prosona wiederherstellen.
+
+Die wichtigsten Funktionen:
+- Angenehmes Lesen: Wechsle zwischen Seiten zum Blättern und senkrechtem Scrollen, wähle aus 14 mitgelieferten Schriften oder importiere eigene (.ttf/.otf), regle die Helligkeit im Reader ohne Systemberechtigung und nimm das Design Papier, Sepia, Nacht oder AMOLED-Schwarz.
+- Optionale neuronale Sprachausgabe offline: Supertonic 3 (hohe Qualität) oder Piper VITS (akkuschonender Eco-Modus) laufen über sherpa-onnx direkt auf deinem Gerät. Nach dem Import der Stimmmodelle ist kein Internet nötig.
+- Stimmenbesetzung offline: Theaterstücke und Romane werden analysiert, damit Erzähler und Figuren eigene Stimmen bekommen, ohne die Engine neu zu laden.
+- Bibliothek und Journal: Ordne Bücher in eigene Regale, verfolge deine Lese- und Hörzeit, speichere Lesezeichen und Zitate mit Notizen und exportiere Zitate als .txt oder .md.
+- Aussprachewörterbuch: Lege fest, wie Namen, Abkürzungen und Fremdwörter klingen, für alle Bücher oder nur für eines, inklusive kontextabhängig gelesener römischer Zahlen.
+- Lokale Sicherung: Exportiere und restauriere Bibliothek, Zitate, Statistiken, Stimmenbesetzungen und auf Wunsch die EPUB- und PDF-Dateien als .prosona.json oder .prosona.zip.
+- Datenschutz von Anfang an: keine INTERNET-Berechtigung, keine weitreichenden Speicherrechte, freie Software unter GNU GPL v3.0.
