@@ -56,7 +56,7 @@ private fun InstalledModelEntity.toModel(): InstalledModel? {
         displayName = displayName,
         dirPath = dirPath,
         // The CSV is a snapshot from import time: a Supertonic 3 pack installed before v1.8.0 says "en,tr" although the
-        // same files read Spanish and German. Its languages come from the app instead, so no re-import is needed.
+        // same files read every other book language too. Its languages come from the app instead, so no re-import is needed.
         languages = when (engineKind) {
             EngineKind.QUALITY -> ModelManifest.QUALITY_LANGUAGES
             EngineKind.ECO -> languagesCsv.split(',').mapNotNull { BookLanguage.fromTag(it) }.toSet()

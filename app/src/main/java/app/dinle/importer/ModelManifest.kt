@@ -90,7 +90,10 @@ sealed interface ModelManifest {
         private val QUALITY_FIXED = listOf("tts.json", "unicode_indexer.bin", "voice.bin")
         private const val ESPEAK_DIR = "espeak-ng-data"
 
-        private val LOCALE = piperLocaleRegex(BookLanguage.entries.map { it.tag })
+        /** Every book language but those Piper has no voice for (Croatian): only the main voice reads them. */
+        private val PIPER_LANGUAGES: List<BookLanguage> = BookLanguage.entries.filter { LanguageProfile.of(it).hasPiperVoices }
+
+        private val LOCALE = piperLocaleRegex(PIPER_LANGUAGES.map { it.tag })
 
         /**
          * Finds the language of a Piper voice in its name, for the languages in [tags] only:
@@ -99,9 +102,9 @@ sealed interface ModelManifest {
         internal fun piperLocaleRegex(tags: List<String>): Regex =
             Regex("(?:^|-)(${tags.joinToString("|", transform = Regex::escape)})_[A-Za-z]{2}(?:$|[-.])")
 
-        /** "English (en_*), Türkçe (tr_*)": every book language, for the unknown-language rejection. */
+        /** "English, Türkçe, …": every language with Piper voices, for the unknown-language rejection (a snackbar). */
         fun supportedPiperVoices(): String =
-            BookLanguage.entries.joinToString(", ") { "${LanguageProfile.of(it).endonym} (${it.tag}_*)" }
+            PIPER_LANGUAGES.joinToString(", ") { LanguageProfile.of(it).endonym }
 
         fun detect(dir: File): ManifestResult {
             val root = unwrap(dir)

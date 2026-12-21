@@ -718,7 +718,7 @@ class PlaybackEngineTest {
     }
 
     /** v1.8.0: Supertonic 3 plus the lighter packs an existing user has (EN, TR), none of them for the book. */
-    private fun useSpanishOrGermanBookWithoutAnEcoVoice(bookLanguage: BookLanguage) {
+    private fun useABookWithoutAnEcoVoice(bookLanguage: BookLanguage) {
         language = bookLanguage
         models = listOf(
             InstalledModel("q", EngineKind.QUALITY, "Q", "/q", ModelManifest.QUALITY_LANGUAGES, 1, 44_100, 10, "MIT", 1),
@@ -776,13 +776,26 @@ class PlaybackEngineTest {
 
     @Test
     fun aSpanishBookWithoutAnEcoVoiceReadsOnThroughSevereHeat() = runTest {
-        useSpanishOrGermanBookWithoutAnEcoVoice(BookLanguage.ES)
+        useABookWithoutAnEcoVoice(BookLanguage.ES)
+        heatWithoutAnEcoVoice(ResourceGovernor.Thermal.SEVERE)
+    }
+
+    /** Croatian has no Piper voice at all: the main voice reads on, with no fallback loop, notice or reload. */
+    @Test
+    fun aCroatianBookReadsOnThroughSevereHeat() = runTest {
+        useABookWithoutAnEcoVoice(BookLanguage.HR)
         heatWithoutAnEcoVoice(ResourceGovernor.Thermal.SEVERE)
     }
 
     @Test
+    fun aCroatianBookReadsOnThroughCriticalHeat() = runTest {
+        useABookWithoutAnEcoVoice(BookLanguage.HR)
+        heatWithoutAnEcoVoice(ResourceGovernor.Thermal.CRITICAL)
+    }
+
+    @Test
     fun aGermanBookWithoutAnEcoVoiceReadsOnThroughCriticalHeat() = runTest {
-        useSpanishOrGermanBookWithoutAnEcoVoice(BookLanguage.DE)
+        useABookWithoutAnEcoVoice(BookLanguage.DE)
         heatWithoutAnEcoVoice(ResourceGovernor.Thermal.CRITICAL)
     }
 

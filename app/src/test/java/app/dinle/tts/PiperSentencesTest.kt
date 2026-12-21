@@ -98,6 +98,9 @@ class PiperSentencesTest {
     }
 
     @Test fun everyLanguageHasAnEspeakFallbackVoice() {
-        assertEquals(listOf("en-us", "tr", "es", "de"), BookLanguage.entries.map { LanguageProfile.of(it).espeakVoice })
+        assertEquals(
+            "en-us tr es de fr pt-br id vi sv da fi it nl pl cs hu hr ro",
+            BookLanguage.entries.joinToString(" ") { LanguageProfile.of(it).espeakVoice },
+        )
     }
 }

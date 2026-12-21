@@ -61,7 +61,7 @@ Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/lite
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1. The license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
 
-Prosona bundles a Modified Version of the Literata static fonts (Regular, Italic, SemiBold, SemiBold Italic) from Google Fonts, taken from the npm package @expo-google-fonts/literata 0.4.3. The changes: the fonts are subset to Latin, Turkish and common punctuation, hinting is removed, and the non-breaking hyphen (U+2011) and narrow no-break space (U+202F) are mapped to the font's existing hyphen and thin-space glyphs. Literata has no Reserved Font Name.
+Prosona bundles a Modified Version of the Literata static fonts (Regular, Italic, SemiBold, SemiBold Italic) from Google Fonts, taken from the npm package @expo-google-fonts/literata 0.4.3. The changes: the fonts are subset with scripts/subset_fonts.py to Latin (Turkish, Romanian and Vietnamese included), modern Cyrillic and common punctuation, hinting is removed, and the non-breaking hyphen (U+2011) and narrow no-break space (U+202F) are mapped to the font's existing hyphen and thin-space glyphs. Literata has no Reserved Font Name.
 
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 
@@ -109,7 +109,7 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
 
 The reader offers thirteen more font families. Each bundled one is licensed under the SIL Open Font License, Version 1.1; the full text is copied once, under Literata above, and is also available with a FAQ at: http://scripts.sil.org/OFL
 
-A font with a Reserved Font Name is bundled byte for byte as released upstream, because the license does not allow a Modified Version to use that name. A font without one is bundled as a Modified Version: where the source is a variable font, static Regular (400) and Bold (700) instances are made with fontTools, then every file is subset with scripts/subset_fonts.py to Basic Latin, Latin-1, Latin Extended-A, general punctuation, currency signs, ™ and −, keeping the kern, liga, clig, calt, locl, mark and mkmk layout features and dropping the DSIG table.
+A font with a Reserved Font Name is bundled byte for byte as released upstream, because the license does not allow a Modified Version to use that name. A font without one is bundled as a Modified Version: where the source is a variable font, static Regular (400) and Bold (700) instances are made with fontTools, then every file is subset with scripts/subset_fonts.py to Basic Latin, Latin-1, Latin Extended-A, Romanian Ș ș Ț ț, general punctuation, currency signs, ™ and −, keeping the kern, liga, clig, calt, locl, mark and mkmk layout features and dropping the DSIG table.
 
 ## Merriweather 2.200
 

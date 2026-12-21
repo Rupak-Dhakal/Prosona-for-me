@@ -5,6 +5,10 @@ package app.dinle.core.text
  * exactly, so their segments never move. Spanish adds the inverted marks (`¿`, `¡`); German adds `„…“`, `‚…‘`, `»…«`
  * and `›…‹`, where `“` and `«` close a quote. All but EN and TR also read a dash followed by a lowercase word as
  * narration ("—¿Vienes? —preguntó."), not a new line of dialogue.
+ *
+ * The v1.8.0 Wave-A languages share a few styles instead of one set each: [DEFAULT] (`“…”`, `«…»`), [FRENCH]
+ * (`« … »` with inner spaces), [SAME_MARK] (`”…”`, `»…»`) and [LOW_HIGH] (`„…”`, `„…“`, `»…«`), the last two also with
+ * ordinal dates. `“` and `«` right after a full stop, with no space, can only close, so one low-high set serves all.
  */
 internal class SentenceMarks private constructor(
     val closers: String = CLOSERS,
@@ -13,6 +17,8 @@ internal class SentenceMarks private constructor(
     val narrationDash: Boolean,
     /** A dot after a number of at most this many digits is an ordinal ("1. Dünya", "3. Oktober"); 0: never. */
     val ordinalDigits: Int = 0,
+    /** Marks that also close after a space: French "« Viens ! » Il partit." */
+    val spacedClosers: String = "",
 ) {
     companion object {
         private const val CLOSERS = "\"”’»)]"
@@ -30,5 +36,18 @@ internal class SentenceMarks private constructor(
         val DE: SentenceMarks = SentenceMarks(
             CLOSERS + "“‘«‹", OPENERS + "„‚»›", TOKEN_PREFIX + "„‚»›", narrationDash = true, ordinalDigits = 2,
         )
+
+        val FRENCH: SentenceMarks = SentenceMarks(CLOSERS + "›", OPENERS + "‹", TOKEN_PREFIX + "‹", narrationDash = true, spacedClosers = "»›")
+        val SAME_MARK: SentenceMarks = sameMark(ordinalDigits = 0)
+        val SAME_MARK_ORDINALS: SentenceMarks = sameMark(ordinalDigits = 2)
+        val LOW_HIGH: SentenceMarks = lowHigh(ordinalDigits = 0)
+        val LOW_HIGH_ORDINALS: SentenceMarks = lowHigh(ordinalDigits = 2)
+
+        private fun sameMark(ordinalDigits: Int): SentenceMarks =
+            SentenceMarks(CLOSERS + "›", OPENERS + "”»’›", TOKEN_PREFIX + "”»’›", narrationDash = true, ordinalDigits)
+
+        // ” and ’ also open: Danish ”…”, and the Dutch "’s Avonds" at the start of a sentence.
+        private fun lowHigh(ordinalDigits: Int): SentenceMarks =
+            SentenceMarks(CLOSERS + "“‘«‹", OPENERS + "„‚»›”’", TOKEN_PREFIX + "„‚»›”’", narrationDash = true, ordinalDigits)
     }
 }

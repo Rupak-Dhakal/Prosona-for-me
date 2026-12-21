@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dinle.R
+import app.dinle.core.model.BookLanguage
 import app.dinle.data.PageFlipMode
 import app.dinle.data.Settings
 import app.dinle.fonts.CustomFontRepository
@@ -44,7 +45,13 @@ import kotlin.math.roundToInt
  * picker ([fonts]: bundled plus imported) and page turning; both are settings edits through [vm].
  */
 @Composable
-fun TextThemeSheet(settings: Settings, vm: ReaderViewModel, fonts: CustomFontRepository, onDismiss: () -> Unit) {
+fun TextThemeSheet(
+    settings: Settings,
+    vm: ReaderViewModel,
+    fonts: CustomFontRepository,
+    bookLanguage: BookLanguage?,
+    onDismiss: () -> Unit,
+) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     val customFonts by fonts.fonts.collectAsStateWithLifecycle()
     // The same resolution as the reader, so the row names the face the book is actually drawn in.
@@ -69,6 +76,7 @@ fun TextThemeSheet(settings: Settings, vm: ReaderViewModel, fonts: CustomFontRep
         FontPickerSheet(
             selectedId = current.id,
             fonts = fonts,
+            bookLanguage = bookLanguage,
             onSelect = { id -> vm.updateSettings { it.copy(fontId = id) } },
             onDismiss = { pickerOpen = false },
         )

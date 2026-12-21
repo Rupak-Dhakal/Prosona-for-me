@@ -1,8 +1,11 @@
 package app.dinle.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.dinle.R
 import app.dinle.core.cast.VoiceCastMode
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.Book
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.prosody.ProsodyPreset
@@ -35,6 +38,11 @@ data class VoiceSlot(
     val model: InstalledModel?,
     val voiceId: Int,
 )
+
+/** What an empty slot says: a voice can be added, or (Croatian) no lighter voice exists and the main one reads alone. */
+@StringRes
+internal fun VoiceSlot.missingVoiceRes(): Int =
+    if (kind == EngineKind.ECO && !LanguageProfile.of(language).hasPiperVoices) R.string.settings_no_lighter_voice else R.string.settings_no_voice
 
 /**
  * The languages Settings lists voices for: those with a book in the library or a voice pack of their own. A pack that

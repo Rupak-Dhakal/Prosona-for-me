@@ -159,6 +159,7 @@
     <string name="settings_rhythm">Varsayılan ritim</string>
     <string name="settings_speed">Varsayılan hız</string>
     <string name="settings_no_voice">Bu dil için yüklü ses yok</string>
+    <string name="settings_no_lighter_voice">Bu dil için hafif ses yok; ana ses okur</string>
     <string name="voice_pack_default">Yüklü ses paketi</string>
     <string name="settings_play_once">%1$s · seslerini görmek için bir kez oynatın</string>
     <string name="settings_pick_model">%2$s için %1$s</string>
@@ -548,6 +549,7 @@
     <string name="font_section_monospace">Monospace</string>
     <string name="font_section_decorative">Dekoratif</string>
     <string name="font_preview_sample">Çığ öğüş İı · The quick brown fox</string>
+    <string name="font_system_letters">Bazı harfler (%1$s) telefonun kendi yazı tipiyle gösterilir.</string>
     <string name="font_delete_title">Bu font kaldırılsın mı?</string>
     <string name="font_delete_body">“%1$s” bu telefondan kaldırılacak. Bu fontla okuyorsanız okuyucu Literata\'ya geçer.</string>
     <string name="font_delete_confirm">Kaldır</string>

@@ -26,6 +26,8 @@ class LanguageProfile internal constructor(
     val endonym: String = defaultEndonym(language),
     /** The Supertonic 3 model reads this language. Off until known: the model fails on a language it was not trained on. */
     val readBySupertonic: Boolean = false,
+    /** Piper has a voice for this language. Where it has none, the main voice reads on through heat, in fewer steps. */
+    val hasPiperVoices: Boolean = true,
     /** The espeak-ng voice for a Piper model whose metadata names none. */
     val espeakVoice: String = language.tag,
     /** The Supertonic voices after their ear audit; null while they only have provisional profiles. */

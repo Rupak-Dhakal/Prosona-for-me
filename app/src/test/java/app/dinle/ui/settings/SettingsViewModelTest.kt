@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.dinle.R
 import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
@@ -134,5 +135,13 @@ class SettingsViewModelTest {
         books.value = listOf(book(BookLanguage.ES), book(BookLanguage.TR))
         val kinds = vm.state.first { it.slots.size == 4 }.slots.groupBy({ it.kind }, { it.language })
         assertEquals(EngineKind.entries.associateWith { listOf(BookLanguage.TR, BookLanguage.ES) }, kinds)
+    }
+
+    /** Croatian has no lighter voice to add, so its empty row must not read as something missing. */
+    @Test fun croatianSaysThatNoLighterVoiceExists() {
+        fun empty(kind: EngineKind, language: BookLanguage) = VoiceSlot(kind, language, emptyList(), null, 0).missingVoiceRes()
+        assertEquals(R.string.settings_no_lighter_voice, empty(EngineKind.ECO, BookLanguage.HR))
+        assertEquals(R.string.settings_no_voice, empty(EngineKind.QUALITY, BookLanguage.HR))
+        assertEquals(R.string.settings_no_voice, empty(EngineKind.ECO, BookLanguage.FR))
     }
 }

@@ -2,6 +2,7 @@ package app.dinle.ui.models
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,7 +28,7 @@ fun VoiceTestPanel(state: VoiceTestState, models: List<InstalledModel>, vm: Mode
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Voice test (debug)", style = MaterialTheme.typography.titleSmall)
             OutlinedTextField(state.text, vm::setText, Modifier.fillMaxWidth(), label = { Text("Text") })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BookLanguage.entries.forEach { lang ->
                     FilterChip(state.language == lang, { vm.setLanguage(lang) }, label = { Text(lang.tag.uppercase()) })
                 }

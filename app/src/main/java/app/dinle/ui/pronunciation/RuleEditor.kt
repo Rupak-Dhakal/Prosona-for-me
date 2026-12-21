@@ -1,5 +1,6 @@
 package app.dinle.ui.pronunciation
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -26,14 +27,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dinle.R
@@ -43,11 +48,14 @@ import app.dinle.data.db.PronunciationRuleEntity
 import app.dinle.data.repository.RuleSaveResult
 import app.dinle.tts.PreviewAvailability
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.library.languageName
+import app.dinle.ui.settings.LanguageSheet
+import app.dinle.ui.settings.bookLanguageOptions
 import app.dinle.ui.theme.CardShape
 
 /** Which scopes the editor offers. */
 internal sealed interface ScopePicker {
-    /** From Settings: global Turkish, global English, or any book of the library. */
+    /** From Settings: every book of a language, or any book of the library. */
     data class Library(val books: List<Book>) : ScopePicker
 
     /** From the reader: this book, or the global rules of its language. */
@@ -157,19 +165,65 @@ internal fun RuleEditor(
     }
 }
 
+/**
+ * One global scope, whose language the shared picker changes, then the books: the list stays short however many book
+ * languages there are. The global language is kept while a book is chosen, so going back finds it again.
+ */
 @Composable
 private fun LibraryScopes(draft: RuleDraftState, books: List<Book>) {
+    var pickingLanguage by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.selectableGroup()) {
-        globalLanguageOrder.forEach { language ->
-            ScopeRadio(globalScopeLabel(language), draft.scope == RuleScope(null, language)) {
-                draft.scope = RuleScope(null, language)
-            }
+        ScopeRadio(globalScopeLabel(draft.globalLanguage), draft.scope.bookId == null) {
+            draft.scope = RuleScope(null, draft.globalLanguage)
         }
+        LanguageRow(draft.globalLanguage, onClick = { pickingLanguage = true })
         books.forEach { book ->
             ScopeRadio(book.title, draft.scope.bookId == book.id) { draft.scope = RuleScope(book.id, book.language) }
         }
     }
+    if (pickingLanguage) {
+        LanguageSheet(
+            title = stringResource(R.string.library_book_language),
+            options = bookLanguageOptions,
+            current = draft.globalLanguage,
+            onPick = { language ->
+                pickingLanguage = false
+                draft.scope = RuleScope(null, language)
+            },
+            onDismiss = { pickingLanguage = false },
+        )
+    }
 }
+
+/** Under the global scope's label: its language, and a chevron to the picker. Picking one selects that scope. */
+@Composable
+private fun LanguageRow(language: BookLanguage, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = RADIO_LABEL_START, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.library_book_language),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(languageName(language), style = MaterialTheme.typography.bodyLarge)
+        }
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Where a [ScopeRadio]'s label starts: the 20 dp radio (it takes no touch target of its own) and its 12 dp gap. */
+private val RADIO_LABEL_START: Dp = 32.dp
 
 @Composable
 private fun BookScopes(draft: RuleDraftState, book: Book) {
