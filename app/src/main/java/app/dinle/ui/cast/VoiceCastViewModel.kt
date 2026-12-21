@@ -196,7 +196,8 @@ class VoiceCastViewModel(
         previewJob = viewModelScope.launch {
             _previewing.value = voiceId
             try {
-                speak(PreviewLines.line(language, name), voiceId)
+                // Whether the sample played changes nothing here: a failed preview just ends the busy state.
+                val _ = speak(PreviewLines.line(language, name), voiceId)
             } finally {
                 _previewing.value = null
             }
