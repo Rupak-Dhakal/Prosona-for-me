@@ -76,6 +76,13 @@ Read that skill's `references/regressions.md` before touching `PlaybackEngine`, 
   `app/src/main/AndroidManifest.xml`. Audio libraries must not add network permissions.
 - Foreground service and the `dinle:tts` PARTIAL wake lock (`WakeLockHolder.TAG`) only in PLAYING, BUFFERING or
   PREPARING.
+- **`PlaybackService`** (a Media3 `MediaSessionService` over `TtsPlayer`): Media3 owns the media notification and
+  foreground start/stop; the service only drives `WakeLockHolder` and `AudioFocusController` from the one
+  controller's state. `onDestroy` stops playback, flushes the position, then calls `EngineManager.release()`. A
+  headset Play with the app swiped away resumes the last book through `ResumptionCallback`.
+- **`AudioFocusController`:** speech focus with ducking refused (`setWillPauseWhenDucked(true)`), so a duck pauses.
+  A transient loss resumes on regain only within `AUTO_RESUME_WINDOW_MS` (5 min); a permanent loss or a denied
+  request pauses. The becoming-noisy receiver is registered only while active. No JVM test covers it: NEEDS-DEVICE.
 
 ## 5. Comma breaths
 

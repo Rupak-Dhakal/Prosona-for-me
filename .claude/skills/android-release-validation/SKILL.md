@@ -90,6 +90,11 @@ enforced.
 
 - `./scripts/qa-gate.sh --base origin/main` (invariants, then `:core:test :app:testDebugUnitTest :app:lintDebug`).
 - `./gradlew :app:assembleRelease` and `python3 scripts/verify_release_apk.py <apk>` for build changes.
+- Instrumented tests (`app/src/androidTest`): `./gradlew :app:connectedDebugAndroidTest`. In CI,
+  `.github/workflows/android-integration.yml` runs them on an x86_64 emulator, path-filtered (androidTest, `data`,
+  `backup`, `importer`, `app/schemas`, `core`, `app/build.gradle.kts`, `gradle/`): API 36 on PR and push, API 26 +
+  36 (minSdk + targetSdk) on the Sunday schedule or a `matrix` dispatch. Touching Room, backup or PDF import without
+  a green run there is NEEDS-CI.
 - `python3 scripts/verify-vendored-aars.py` when `app/libs` or `licenses.md` changed.
 - NEEDS-CI: signing, `apksigner` signer count, ELF 16 KB alignment (needs NDK `llvm-readelf`).
 - NEEDS-DEVICE: install the release APK over the previous release (`adb install -r`) and confirm data survives;
