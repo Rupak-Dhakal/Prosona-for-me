@@ -12,9 +12,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,7 +25,9 @@ import app.dinle.domain.quotes.QuoteExportFormat
 import app.dinle.domain.quotes.QuoteExportFormatter
 import app.dinle.domain.quotes.QuoteExportGrouping
 import app.dinle.domain.quotes.QuoteExportLabels
+import app.dinle.ui.common.AdaptiveSegments
 import app.dinle.ui.common.DinleSheet
+import app.dinle.ui.common.SegmentOption
 
 private val FORMATS = listOf(
     QuoteExportFormat.PLAIN_TEXT to R.string.quotes_export_plain,
@@ -52,16 +51,7 @@ fun QuoteExportSheet(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
         )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            FORMATS.forEachIndexed { i, (option, label) ->
-                SegmentedButton(
-                    selected = format == option,
-                    onClick = { onFormat(option) },
-                    shape = SegmentedButtonDefaults.itemShape(i, FORMATS.size),
-                    label = { Text(stringResource(label)) },
-                )
-            }
-        }
+        AdaptiveSegments(FORMATS.map { (option, label) -> SegmentOption(option, stringResource(label)) }, format, onFormat)
         Spacer(Modifier.size(24.dp))
         Button(onClick = onShare, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Icon(painterResource(R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))

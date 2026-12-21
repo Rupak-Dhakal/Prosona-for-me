@@ -8,6 +8,7 @@ import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.Chapter
 import app.dinle.data.AccentPalette
 import app.dinle.ui.FITTED_LOCALES
+import app.dinle.ui.common.segmentedLabelsFit
 import app.dinle.ui.localeStrings
 import app.dinle.ui.theme.Palette
 import app.dinle.ui.theme.colorSchemeFor
@@ -18,9 +19,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The 3-mode reader's layout budgets, by estimate (real glyph widths are NEEDS-DEVICE), with the same deliberately
- * pessimistic numbers as `ContentsTabsFitTest`: 0.6 em per glyph (Roboto Medium averages about 0.5), a 360 dp phone at
- * density 2.75.
+ * The 3-mode reader's layout budgets, by estimate (real glyph widths are NEEDS-DEVICE), with deliberately pessimistic
+ * numbers: 0.6 em per glyph (Roboto Medium averages about 0.5), a 360 dp phone at density 2.75.
  */
 class ReaderModeLayoutTest {
     private val density = 2.75f

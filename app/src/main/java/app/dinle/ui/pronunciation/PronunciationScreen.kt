@@ -17,9 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,8 +43,10 @@ import app.dinle.AppContainer
 import app.dinle.R
 import app.dinle.core.model.BookLanguage
 import app.dinle.data.db.PronunciationRuleEntity
+import app.dinle.ui.common.AdaptiveSegments
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.common.SegmentOption
 import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.screenMargin
 
@@ -147,16 +146,12 @@ fun PronunciationScreen(container: AppContainer, onBack: () -> Unit) {
                 .padding(bottom = 24.dp),
         ) {
             val tabs = listOf(R.string.pron_tab_global, R.string.pron_tab_books)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                tabs.forEachIndexed { i, label ->
-                    SegmentedButton(
-                        selected = tab == i,
-                        onClick = { tab = i },
-                        shape = SegmentedButtonDefaults.itemShape(i, tabs.size),
-                        label = { Text(stringResource(label)) },
-                    )
-                }
-            }
+            AdaptiveSegments(
+                tabs.mapIndexed { i, label -> SegmentOption(i, stringResource(label)) },
+                selected = tab,
+                onSelect = { tab = it },
+                modifier = Modifier.padding(top = 8.dp),
+            )
 
             if (tab == TAB_GLOBAL) {
                 if (!state.hasGlobalRules) {

@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,8 +30,10 @@ import app.dinle.data.Settings
 import app.dinle.fonts.CustomFontRepository
 import app.dinle.fonts.ReaderFont
 import app.dinle.fonts.resolveReaderFont
+import app.dinle.ui.common.AdaptiveSegments
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.common.SegmentOption
 import app.dinle.ui.common.Stepper
 import app.dinle.ui.common.ThemeSwatches
 import java.util.Locale
@@ -111,17 +110,7 @@ private fun CurrentFontRow(font: ReaderFont, onClick: () -> Unit) {
 @Composable
 private fun PageFlipChoice(selected: PageFlipMode, onSelect: (PageFlipMode) -> Unit) {
     SectionTitle(stringResource(R.string.reader_page_flip))
-    val modes = PageFlipMode.entries
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        modes.forEachIndexed { i, mode ->
-            SegmentedButton(
-                selected = mode == selected,
-                onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                label = { Text(stringResource(mode.labelRes())) },
-            )
-        }
-    }
+    AdaptiveSegments(PageFlipMode.entries.map { SegmentOption(it, stringResource(it.labelRes())) }, selected, onSelect)
 }
 
 private fun PageFlipMode.labelRes(): Int = when (this) {

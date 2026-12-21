@@ -21,8 +21,9 @@
 | `noThreeDotEllipsis` | Write `…` (U+2026), never `...`, in both files |
 | `untranslatableKeysStayInEnglishOnly` | `translatable="false"` keys never appear in TR |
 | `percentSignSidesFollowTheLanguage` | EN `37%` (`%1$d%%`), TR `%37` (`%%%1$d`) |
-| `voiceModeLabelsAreShortInTurkish` | TR `cast_mode_default` = `Varsayılan`; voice-mode labels ≤ 10 chars |
-| `a4NarrationAndRhythmLabelsAreShort` | `Sona` / `Persona` in both languages; `Calm` / `Natural` / `Brisk` and `Sakin` / `Doğal` / `Akıcı`; each ≤ 10 chars |
+| `theBookDefaultNarrationKeepsItsTurkishWords` | TR `cast_mode_default` = `Varsayılan` |
+| `segmentWordsFitTheirWidthBudgetInEveryLanguage` | Every word of a segmented label, by real glyph widths, fits a stacked option at 200% on 360 dp |
+| `a4NarrationAndRhythmLabelsAreTheSpecsWords` | `Sona` / `Persona` in both languages; `Calm` / `Natural` / `Brisk` and `Sakin` / `Doğal` / `Akıcı` |
 | `v171EnginesAreTheMainAndTheLighterVoice` | `engine_quality` = Main voice / Ana ses; `engine_eco` = Lighter voice / Hafif ses (TR ≤ 10); no `Quality`, `Eco`, `Standard`, `Power Saver`, `Kalite`, `Eko`, `Standart`, `Güç Tasarrufu` as words anywhere |
 | `v171ModelNamesAppearOnlyInManageVoicePacks` | `Supertonic`, `Piper`, `onnx`, `sherpa`, `vits` only in `voices_*` and `reject_*` keys |
 | `v171SafetyNetNoticesNameNoEngineAndOfferNoOverride` | `autoeco_hot` / `autoeco_runway` word for word; `autoeco_*`, `listening_notice_*`, `listening_lowered_help`, `narration_fallback_*`, `cd_engine*`, `settings_voices_help` name no engine, mode or "thermal" |
@@ -41,11 +42,11 @@ Long descriptive text goes in subtitle or help strings (`cast_mode_single_sub`, 
 
 | Check | Pass condition |
 |---|---|
-| `ListenBar` height | Identical while playing, paused, buffering, with the sleep timer on, and in error; two status rows from font scale 1.5 |
+| `ListenBar` height | Identical while playing, paused, buffering, with the sleep timer on, and in error; two status rows from font scale 1.3 |
 | `ListenBar` voice pill at 2.0 | Full "Lighter voice · auto" / "Hafif ses · oto" label on its own row, never truncated |
 | `ThemeSwatches` at 2.0, TR | "Otomatik" and "Siyah" on one line each; the row scrolls instead of clipping |
 | Settings at 2.0, TR | Four groups; voice rows read "Ana ses · Türkçe" with a friendly pack name, never a raw model id; Default speed and pause sliders keep their labels on one line |
-| `VoiceModeSegments` at 2.0 (Voice cast, three segments) | All segments the same height; no stepped top border |
+| `AdaptiveSegments` at 2.0 (Voice cast, three segments) | Stacked full-width rows; no word breaks; TalkBack still reads radio button and selected |
 | Sona / Persona with subtitles at 2.0, TR | "Persona / Karakter sesleri" wraps inside its border, checked or not, in Settings and the Listening sheet |
 | `RhythmSegments` at 2.0 | Three labels fit; help line below, not inside |
 | Pause and speed sliders, TalkBack | Announce "1.25×" / "1.0×" while adjusting; the sentence restarts once, on release |
@@ -81,7 +82,8 @@ Then `./gradlew :app:lintDebug :app:assembleDebug`. Relevant classes:
 - `SegmentLabelFitTest`: a wrapped segment label stays inside its border beside the check mark.
 - `SettingsRepositoryTest`: `SonaDefaultMigration` idempotency, prosody preset fallback, safety-net normalization.
 - `PreferencesBackupProsodyTest`: additive backup fields.
-- `ContentsTabsFitTest`, `PagerOverlayLayoutTest`: layout fit.
+- `AdaptiveSegmentsFitTest`, `ListenBarFitTest`, `PagerOverlayLayoutTest`: layout fit.
+- `LanguageChoicesTest`: the language picker's pinning, order and search.
 
 ## 5. Lessons from v1.7.0 (Polish Package 1, `fc45566`)
 
@@ -94,4 +96,4 @@ Then `./gradlew :app:lintDebug :app:assembleDebug`. Relevant classes:
 - Split-page turns ignored the Rhythm preset. The fix is `prosodyPreset` in both `ReaderPager` effect keys.
 - v1.7.1 (PR #35 device check): "Persona / Karakter sesleri" spilled past its segment at 200% TR. Material 3
   1.5.0 measures a segment label at the full width but draws it after the 26 dp check-mark slot. The fix is
-  `Modifier.fitBesideSegmentIcon()` on any label that can wrap.
+  `fitBesideSegmentIcon()`, now inside `AdaptiveSegments`.

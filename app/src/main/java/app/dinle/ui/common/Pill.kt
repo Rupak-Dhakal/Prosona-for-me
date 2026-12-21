@@ -26,10 +26,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.dinle.ui.theme.TABULAR_NUMS
 
-/** A 32dp status pill with a 48dp touch target: the dock's engine, speed and sleep. */
+internal const val PILL_ICON_DP: Float = 18f
+internal const val PILL_ICON_GAP_DP: Float = 6f
+internal const val PILL_ICON_SIDE_DP: Float = 10f
+internal const val PILL_LABEL_SIDE_DP: Float = 12f
+
+/**
+ * A 32dp status pill with a 48dp touch target: the dock's engine, speed and sleep. A null [label] shows the [icon]
+ * alone; [description] always says the state in full.
+ */
 @Composable
 fun Pill(
-    label: String,
+    label: String?,
     description: String,
     onClickLabel: String,
     containerColor: Color,
@@ -49,17 +57,22 @@ fun Pill(
             .semantics { contentDescription = description },
     ) {
         Row(
-            Modifier.height(32.dp).padding(start = if (icon != null) 10.dp else 12.dp, end = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.height(32.dp).padding(
+                start = (if (icon != null) PILL_ICON_SIDE_DP else PILL_LABEL_SIDE_DP).dp,
+                end = (if (label != null) PILL_LABEL_SIDE_DP else PILL_ICON_SIDE_DP).dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(PILL_ICON_GAP_DP.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMS),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(PILL_ICON_DP.dp))
+            if (label != null) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMS),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

@@ -72,9 +72,7 @@
     <string name="cd_engine_lowered">Ses: ana ses, dinleme akıcı kalsın diye şimdilik hafifletildi</string>
     <string name="cd_engine_auto">Ses: şimdilik daha hafif bir ses. Ana sesiniz kendiliğinden geri gelir.</string>
     <string name="cd_speed">Hız %1$s</string>
-    <string name="dock_sleep">Uyku</string>
-    <string name="dock_sleep_at">Uyku %1$s</string>
-    <string name="dock_sleep_chapter_end">Uyku: bölüm sonu</string>
+    <string name="dock_sleep_chapter_end">Bölüm</string>
     <string name="cd_sleep_off">Uyku zamanlayıcısı kapalı</string>
     <string name="cd_sleep_on">Uyku zamanlayıcısı: %1$s</string>
     <string name="error_no_model">Bu kitabın dili için yüklü ses yok.</string>
@@ -134,6 +132,8 @@
     <string name="settings_general">Veri &amp; Dil</string>
     <string name="settings_language">Dil</string>
     <string name="settings_language_system">Sistem varsayılanı</string>
+    <string name="settings_language_search">Dil ara</string>
+    <string name="settings_language_none">Eşleşen dil yok</string>
     <string name="settings_reader_theme">Okuma teması</string>
     <string name="settings_section_appearance">Görünüm &amp; Okuma</string>
     <string name="settings_app_theme">Uygulama teması</string>

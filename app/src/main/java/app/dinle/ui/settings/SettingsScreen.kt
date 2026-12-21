@@ -57,10 +57,8 @@ import app.dinle.AppContainer
 import app.dinle.BuildConfig
 import app.dinle.R
 import app.dinle.core.tts.EngineKind
-import app.dinle.data.AppLanguage
 import app.dinle.ui.backup.BackupScreen
 import app.dinle.ui.cast.VoiceModeSegments
-import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.ThemeSwatches
@@ -356,29 +354,6 @@ fun SettingsScreen(
     }
 }
 
-/**
- * A sheet, not a segmented button: "Sistem varsayılanı" must not clip at 200% font scale (N6). Each option is named
- * in its own language except "System default", which is in the current UI language.
- */
-@Composable
-private fun LanguageSheet(current: AppLanguage, onPick: (AppLanguage) -> Unit, onDismiss: () -> Unit) {
-    DinleSheet(title = stringResource(R.string.settings_language), onDismiss = onDismiss) {
-        Column(Modifier.padding(top = 8.dp).selectableGroup()) {
-            AppLanguage.entries.forEach { language ->
-                RadioRow(stringResource(appLanguageName(language)), language == current) { onPick(language) }
-            }
-        }
-    }
-}
-
-private fun appLanguageName(language: AppLanguage): Int = when (language) {
-    AppLanguage.SYSTEM -> R.string.settings_language_system
-    AppLanguage.EN -> R.string.language_en
-    AppLanguage.TR -> R.string.language_tr
-    AppLanguage.ES -> R.string.language_es
-    AppLanguage.DE -> R.string.language_de
-}
-
 @Composable
 private fun engineName(kind: EngineKind): String =
     stringResource(if (kind == EngineKind.QUALITY) R.string.engine_quality else R.string.engine_eco)
@@ -473,7 +448,7 @@ private fun LinkRow(title: String, detail: String, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RadioRow(label: String, selected: Boolean, supporting: String? = null, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -482,7 +457,12 @@ internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (supporting != null) {
+                Text(supporting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

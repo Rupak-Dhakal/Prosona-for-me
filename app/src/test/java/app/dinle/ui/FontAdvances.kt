@@ -1,0 +1,52 @@
+package app.dinle.ui
+
+import java.io.File
+import java.nio.ByteBuffer
+
+/**
+ * Real glyph widths for the fit budgets, read from a bundled font's `cmap` (format 4) and `hmtx` tables, with no
+ * Android or AWT needed. [BOLD] is Noto Sans Bold: a little wider than the Roboto Medium the UI labels are drawn in,
+ * so a label that fits by it fits on the phone.
+ */
+internal class FontAdvances private constructor(file: File) {
+    private val data: ByteBuffer = ByteBuffer.wrap(file.readBytes())
+    private val tables: Map<String, Int> = (0 until u16(4)).associate { i ->
+        val at = 12 + 16 * i
+        String(ByteArray(4) { data.get(at + it) }, Charsets.US_ASCII) to data.getInt(at + 8)
+    }
+    private val unitsPerEm: Int = u16(tables.getValue("head") + 18)
+    private val hMetrics: Int = u16(tables.getValue("hhea") + 34)
+    private val format4: Int = tables.getValue("cmap").let { cmap ->
+        (0 until u16(cmap + 2)).map { cmap + data.getInt(cmap + 4 + 8 * it + 4) }.first { u16(it) == 4 }
+    }
+
+    private fun u16(at: Int): Int = data.getShort(at).toInt() and 0xFFFF
+
+    private fun glyph(c: Char): Int {
+        val segX2 = u16(format4 + 6)
+        val ends = format4 + 14
+        val starts = ends + segX2 + 2
+        for (s in 0 until segX2 step 2) {
+            if (c.code > u16(ends + s)) continue
+            val start = u16(starts + s)
+            if (c.code < start) return 0
+            val delta = u16(starts + segX2 + s)
+            val rangeAt = starts + 2 * segX2 + s
+            val range = u16(rangeAt)
+            if (range == 0) return (c.code + delta) and 0xFFFF
+            val id = u16(rangeAt + range + 2 * (c.code - start))
+            return if (id == 0) 0 else (id + delta) and 0xFFFF
+        }
+        return 0
+    }
+
+    /** The width of [text] in sp at [sizeSp]. A character the font lacks counts as a full em. */
+    fun widthSp(text: String, sizeSp: Float): Float = text.sumOf { c ->
+        val g = glyph(c)
+        if (g == 0) 1.0 else u16(tables.getValue("hmtx") + 4 * minOf(g, hMetrics - 1)).toDouble() / unitsPerEm
+    }.toFloat() * sizeSp
+
+    companion object {
+        val BOLD: FontAdvances by lazy { FontAdvances(File("src/main/res/font/noto_sans_bold.ttf")) }
+    }
+}

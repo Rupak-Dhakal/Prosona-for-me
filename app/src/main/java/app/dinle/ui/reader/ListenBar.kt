@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,8 +57,14 @@ private val PROGRESS_HEIGHT = 2.dp
 private val STATUS_ROW_HEIGHT = 48.dp
 private val CONTROLS_ROW_HEIGHT = 88.dp
 
+internal const val DOCK_SIDE_PADDING_DP: Float = 12f
+internal const val DOCK_PILL_GAP_DP: Float = 8f
+
 // From this font scale on (Android 14 offers up to 2.0) the status area takes two rows; at 1.0 it stays one.
-private const val LARGE_FONT_SCALE = 1.5f
+internal const val LARGE_FONT_SCALE: Float = 1.3f
+
+/** The dock's status rows, from the font scale alone and never from content, so its height is stable (I2). */
+internal fun dockStatusRows(fontScale: Float): Int = if (fontScale >= LARGE_FONT_SCALE) 2 else 1
 
 /**
  * The dock (spec §10.3): chapter progress, a status row (engine, speed, sleep; or an error with a way out) and the
@@ -109,11 +114,10 @@ fun ListenBar(
             }
             // Two status rows from font scale alone, never from content: the height still cannot change with playback
             // or error state (I2), and a 200% engine label no longer collapses to "+ St…" beside speed and sleep.
-            val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
-            val statusRows = if (largeText) 2 else 1
+            val statusRows = dockStatusRows(LocalDensity.current.fontScale)
             if (errorName != null) {
                 Row(
-                    Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT * statusRows).padding(horizontal = 12.dp),
+                    Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT * statusRows).padding(horizontal = DOCK_SIDE_PADDING_DP.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -121,37 +125,41 @@ fun ListenBar(
                 }
             } else {
                 val pill = enginePill(engine, listen.degraded, downgradeReason)
-                StatusPills(listen, pill, speed, onOpenListening, largeText)
+                StatusPills(listen, pill, speed, onOpenListening, twoRows = statusRows == 2)
             }
             Controls(listen, onPlayPause, onSkip)
         }
     }
 }
 
-/** One 48dp row at normal sizes; from [LARGE_FONT_SCALE] the engine pill has its own row above speed and sleep. */
+/**
+ * One 48dp row at normal sizes; from [LARGE_FONT_SCALE] the engine pill has its own row above speed and sleep. In one
+ * row speed and sleep take their own width and the engine pill gets all that is left, so its name is cut last.
+ */
 @Composable
 private fun StatusPills(
     listen: ListenState,
     pill: EnginePill,
     speed: Float,
     onOpenListening: () -> Unit,
-    largeText: Boolean,
+    twoRows: Boolean,
 ) {
     val openLabel = stringResource(R.string.listening_title)
-    val rowModifier = Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT).padding(horizontal = 12.dp)
-    val arrangement = Arrangement.spacedBy(8.dp)
-    if (largeText) {
+    val rowModifier = Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT).padding(horizontal = DOCK_SIDE_PADDING_DP.dp)
+    val arrangement = Arrangement.spacedBy(DOCK_PILL_GAP_DP.dp)
+    if (twoRows) {
         Column(Modifier.fillMaxWidth()) {
             Row(rowModifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
                 EnginePillFor(pill, openLabel, onOpenListening, Modifier.weight(1f, fill = false))
             }
-            Row(rowModifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
+            Row(rowModifier, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SpeedAndSleepPills(listen, speed, openLabel, onOpenListening)
             }
         }
     } else {
         Row(rowModifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
-            EnginePillFor(pill, openLabel, onOpenListening, Modifier.weight(1f, fill = false))
+            // The box takes the slack, not a spacer beside the pill: a weighted spacer would keep a share for itself.
+            Box(Modifier.weight(1f)) { EnginePillFor(pill, openLabel, onOpenListening, Modifier) }
             SpeedAndSleepPills(listen, speed, openLabel, onOpenListening)
         }
     }
@@ -185,8 +193,9 @@ private fun EnginePillFor(pill: EnginePill, openLabel: String, onOpenListening: 
     )
 }
 
+/** Both at their natural width. Sleep is a bare moon while off; set, it adds when: a clock time or the chapter's end. */
 @Composable
-internal fun RowScope.SpeedAndSleepPills(
+internal fun SpeedAndSleepPills(
     listen: ListenState,
     speed: Float,
     openLabel: String,
@@ -204,18 +213,15 @@ internal fun RowScope.SpeedAndSleepPills(
         icon = R.drawable.ic_tune,
         onClick = onOpenListening,
     )
-    Spacer(Modifier.weight(1f))
     val sleepSet = listen.sleepAtMillis != null || listen.sleepTimer == SleepTimer.EndOfChapter
-    val sleepLabel = sleepLabel(listen)
     Pill(
-        label = sleepLabel,
-        description = if (sleepSet) stringResource(R.string.cd_sleep_on, sleepLabel) else stringResource(R.string.cd_sleep_off),
+        label = sleepLabel(listen),
+        description = sleepDescription(listen),
         onClickLabel = openLabel,
         containerColor = if (sleepSet) colors.primaryContainer else colors.surfaceContainerHigh,
         contentColor = if (sleepSet) colors.onPrimaryContainer else colors.onSurface,
         icon = R.drawable.ic_bedtime,
         onClick = onOpenListening,
-        modifier = Modifier.weight(1f, fill = false),
     )
 }
 
@@ -310,12 +316,20 @@ private fun Transport(listen: ListenState, onPlayPause: () -> Unit, onSkip: (Int
     }
 }
 
+/** The dock's words for a set sleep timer; null (the moon alone) while it is off. */
 @Composable
-private fun sleepLabel(listen: ListenState): String {
-    val context = LocalContext.current
-    return when {
-        listen.sleepAtMillis != null -> stringResource(R.string.dock_sleep_at, DateFormat.getTimeFormat(context).format(Date(listen.sleepAtMillis)))
-        listen.sleepTimer == SleepTimer.EndOfChapter -> stringResource(R.string.dock_sleep_chapter_end)
-        else -> stringResource(R.string.dock_sleep)
-    }
+private fun sleepLabel(listen: ListenState): String? = when {
+    listen.sleepAtMillis != null -> clockTime(listen.sleepAtMillis)
+    listen.sleepTimer == SleepTimer.EndOfChapter -> stringResource(R.string.dock_sleep_chapter_end)
+    else -> null
 }
+
+@Composable
+private fun sleepDescription(listen: ListenState): String = when {
+    listen.sleepAtMillis != null -> stringResource(R.string.cd_sleep_on, clockTime(listen.sleepAtMillis))
+    listen.sleepTimer == SleepTimer.EndOfChapter -> stringResource(R.string.cd_sleep_on, stringResource(R.string.sleep_end_of_chapter))
+    else -> stringResource(R.string.cd_sleep_off)
+}
+
+@Composable
+private fun clockTime(millis: Long): String = DateFormat.getTimeFormat(LocalContext.current).format(Date(millis))

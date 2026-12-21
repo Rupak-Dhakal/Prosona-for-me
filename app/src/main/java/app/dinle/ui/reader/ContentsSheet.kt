@@ -3,7 +3,6 @@ package app.dinle.ui.reader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,14 +12,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -41,13 +35,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.dinle.R
 import app.dinle.core.epub.TocNavigation
 import app.dinle.core.epub.TocNode
 import app.dinle.core.model.Book
 import app.dinle.data.db.BookmarkEntity
+import app.dinle.ui.common.AdaptiveSegments
 import app.dinle.ui.common.DinleSheet
+import app.dinle.ui.common.SegmentOption
 import app.dinle.ui.theme.TABULAR_NUMS
 import kotlin.math.max
 
@@ -56,13 +51,10 @@ private const val TAB_BOOKMARKS = 1
 private const val TAB_QUOTES = 2
 
 /**
- * §13.5 narrow-screen budget for the tab labels, shared with `ContentsTabsFitTest`. Material's default segmented
+ * §13.5 narrow-screen budget for the tab labels, shared with `AdaptiveSegmentsFitTest`. Material's default segmented
  * button padding is 24 dp a side, which leaves a 360 dp phone about 54 dp per Turkish label; 8 dp a side leaves 86.
  */
 internal const val CONTENTS_TAB_PADDING_DP: Float = 8f
-
-/** The smallest size a tab label auto-shrinks to before it would have to clip. */
-internal const val CONTENTS_TAB_LABEL_MIN_SP: Float = 10f
 
 /**
  * Spec §10.6: every chapter, the current one marked, the one being read aloud with a wave. v1.2 added the book's
@@ -89,19 +81,15 @@ fun ContentsSheet(
     DinleSheet(title = stringResource(R.string.reader_contents), onDismiss = onDismiss, scrollable = false) {
         var tab by rememberSaveable { mutableIntStateOf(TAB_CHAPTERS) }
         val tabs = listOf(R.string.contents_tab_chapters, R.string.contents_tab_bookmarks, R.string.contents_tab_quotes)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
-            tabs.forEachIndexed { i, label ->
-                SegmentedButton(
-                    selected = tab == i,
-                    onClick = { tab = i },
-                    shape = SegmentedButtonDefaults.itemShape(i, tabs.size),
-                    contentPadding = PaddingValues(horizontal = CONTENTS_TAB_PADDING_DP.dp, vertical = 8.dp),
-                    // No check mark: three labels share a 360 dp row, and the selected fill already says which.
-                    icon = {},
-                    label = { TabLabel(stringResource(label)) },
-                )
-            }
-        }
+        AdaptiveSegments(
+            tabs.mapIndexed { i, label -> SegmentOption(i, stringResource(label)) },
+            selected = tab,
+            onSelect = { tab = it },
+            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+            horizontalPadding = CONTENTS_TAB_PADDING_DP.dp,
+            // No check mark in the row: three labels share it, and the selected fill already says which.
+            showCheck = false,
+        )
         val entries = remember(bookmarks) { contentsEntries(bookmarks) }
         when (tab) {
             TAB_BOOKMARKS -> SavedList(
@@ -121,25 +109,6 @@ fun ContentsSheet(
             else -> ChapterTree(book, current, currentOffset, listen, contents, audible, onOpenEntry)
         }
     }
-}
-
-/**
- * One line, shrinking in steps down to [CONTENTS_TAB_LABEL_MIN_SP] rather than ellipsizing (§13.5: "Yer İmleri" at
- * 1.3× on 360 dp). The upper bound is the button's own label style, so a label that fits never grows.
- */
-@Composable
-private fun TabLabel(text: String) {
-    val largest = LocalTextStyle.current.fontSize.takeIf { it.isSp } ?: MaterialTheme.typography.labelLarge.fontSize
-    Text(
-        text,
-        maxLines = 1,
-        softWrap = false,
-        autoSize = TextAutoSize.StepBased(
-            minFontSize = CONTENTS_TAB_LABEL_MIN_SP.sp,
-            maxFontSize = largest,
-            stepSize = 0.5.sp,
-        ),
-    )
 }
 
 /**

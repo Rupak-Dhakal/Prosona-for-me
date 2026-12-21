@@ -71,9 +71,7 @@
     <string name="cd_engine_lowered">Voz: la voz principal, aligerada por ahora para que la reproducción sea fluida</string>
     <string name="cd_engine_auto">Voz: una voz ligera por ahora. Tu voz principal volverá sola.</string>
     <string name="cd_speed">Velocidad %1$s</string>
-    <string name="dock_sleep">Dormir</string>
-    <string name="dock_sleep_at">Dormir %1$s</string>
-    <string name="dock_sleep_chapter_end">Fin de capítulo</string>
+    <string name="dock_sleep_chapter_end">Capítulo</string>
     <string name="cd_sleep_off">Temporizador de sueño apagado</string>
     <string name="cd_sleep_on">Temporizador de sueño: %1$s</string>
     <string name="error_no_model">No hay ninguna voz instalada para el idioma de este libro.</string>
@@ -133,6 +131,8 @@
     <string name="settings_general">Datos e idioma</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_system">Idioma del sistema</string>
+    <string name="settings_language_search">Buscar idiomas</string>
+    <string name="settings_language_none">Ningún idioma coincide</string>
     <string name="settings_reader_theme">Tema de lectura</string>
     <string name="settings_section_appearance">Apariencia y lectura</string>
     <string name="settings_app_theme">Tema de la app</string>
