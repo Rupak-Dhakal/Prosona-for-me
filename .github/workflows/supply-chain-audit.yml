@@ -16,17 +16,10 @@ on:
       - 'core/build.gradle.kts'
       - 'scripts/verify-vendored-aars.*'
       - '.github/workflows/supply-chain-audit.yml'
+  # No paths filter: dependency review compares a PR with its base commit's snapshot, so every commit on main needs
+  # one, also after a merge that changes no dependency file.
   push:
     branches: [main]
-    paths:
-      - 'app/libs/**'
-      - 'app/src/main/assets/licenses.md'
-      - 'gradle/**'
-      - '*.gradle.kts'
-      - 'app/build.gradle.kts'
-      - 'core/build.gradle.kts'
-      - 'scripts/verify-vendored-aars.*'
-      - '.github/workflows/supply-chain-audit.yml'
   schedule:
     # Mondays 05:00 UTC: new advisories land against unchanged dependencies, so scan weekly even without a push.
     # Kept off Sunday's Android Integration run.
@@ -37,7 +30,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: supply-chain-audit-${{ github.workflow }}-${{ github.ref }}
+  # One group per pushed commit: a shared group drops the queued run when a newer push arrives, leaving that commit
+  # without a snapshot.
+  group: supply-chain-audit-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
