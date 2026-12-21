@@ -1,5 +1,6 @@
 package app.dinle.tts
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.text.SpeechNormalizer
 import org.junit.Assert.assertArrayEquals
@@ -97,6 +98,6 @@ class PiperSentencesTest {
     }
 
     @Test fun everyLanguageHasAnEspeakFallbackVoice() {
-        assertEquals(listOf("en-us", "tr", "es", "de"), BookLanguage.entries.map(::defaultEspeakVoice))
+        assertEquals(listOf("en-us", "tr", "es", "de"), BookLanguage.entries.map { LanguageProfile.of(it).espeakVoice })
     }
 }

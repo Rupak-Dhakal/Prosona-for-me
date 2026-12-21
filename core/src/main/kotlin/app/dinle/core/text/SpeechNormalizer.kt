@@ -1,5 +1,6 @@
 package app.dinle.core.text
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 
 /**
@@ -16,8 +17,8 @@ object SpeechNormalizer {
     private val doubleComma = Regex(",\\s*,")
     private val whitespaceRun = Regex("\\s+")
 
-    // ES and DE only, so EN and TR speakText stay byte-identical: the inverted marks carry no sound, and the single
-    // guillemets join the other single quotes.
+    // Not for EN and TR, whose speakText stays byte-identical (LanguageProfile.foldsExtraMarks): the inverted marks
+    // carry no sound, and the single guillemets join the other single quotes.
     private val invertedMarks = Regex("[¿¡]")
     private val singleGuillemets = Regex("[‹›]")
 
@@ -27,10 +28,11 @@ object SpeechNormalizer {
         BookLanguage.entries.associateWith { language -> compile(language) }
 
     fun normalize(text: String, language: BookLanguage): String {
+        val profile = LanguageProfile.of(language)
         var s = text.replace(doubleQuotes, "\"")
             .replace(singleQuotes, "'")
             .replace(noteMarker, "")
-        if (language == BookLanguage.ES || language == BookLanguage.DE) {
+        if (profile.foldsExtraMarks) {
             s = s.replace(invertedMarks, "").replace(singleGuillemets, "'")
         }
         // v1.4.1 §2.4: before abbreviations ("Vol." keeps its dot) and Turkish numbers ("IV. Murat" → "4. Murat" →
@@ -43,9 +45,8 @@ object SpeechNormalizer {
                 if (e.keepsPeriod && m.range.last == s.lastIndex) "${e.spoken}." else e.spoken
             }
         }
-        if (language == BookLanguage.TR) s = TurkishNumbers.normalize(s)
-        if (language == BookLanguage.ES) s = SpanishOrdinals.normalize(s)
-        s = s.replace(dash, ", ")
+        s = profile.spellNumbers(s)
+            .replace(dash, ", ")
             .replace(leadingCommas, "")
             .replace(doubleComma, ",")
             .replace("…", "...")

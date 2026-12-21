@@ -108,6 +108,7 @@ fun SettingsScreen(
                 SettingsViewModel(
                     container.settingsRepository,
                     container.modelRepository,
+                    container.bookRepository.observeBooks(),
                     container.playbackEngine::voiceChanged,
                     container.appLocaleController,
                     container.playbackEngine::castChanged,
@@ -268,7 +269,7 @@ fun SettingsScreen(
             SettingsGroup(
                 listOf(
                     {
-                        LinkRow(stringResource(R.string.settings_language), stringResource(appLanguageName(state.appLanguage))) {
+                        LinkRow(stringResource(R.string.settings_language), appLanguageName(state.appLanguage)) {
                             pickingLanguage = true
                         }
                     },
@@ -299,7 +300,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { picking = null },
             confirmButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.action_close)) } },
-            title = { Text(stringResource(R.string.settings_pick_model, engineName(slot.kind), stringResource(languageName(slot.language)))) },
+            title = { Text(stringResource(R.string.settings_pick_model, engineName(slot.kind), languageName(slot.language))) },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             text = {
                 // Friendly names only: raw pack ids stay in Manage voice packs (v1.7.1).
@@ -317,7 +318,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { pickingVoice = null },
             confirmButton = { TextButton(onClick = { pickingVoice = null }) { Text(stringResource(R.string.action_close)) } },
-            title = { Text(stringResource(R.string.settings_pick_speaker, engineName(slot.kind), stringResource(languageName(slot.language)))) },
+            title = { Text(stringResource(R.string.settings_pick_speaker, engineName(slot.kind), languageName(slot.language))) },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             text = {
                 LazyColumn(Modifier.selectableGroup()) {
@@ -343,6 +344,8 @@ fun SettingsScreen(
 
     if (pickingLanguage) {
         LanguageSheet(
+            title = stringResource(R.string.settings_language),
+            options = appLanguageOptions(stringResource(R.string.settings_language_system)),
             current = state.appLanguage,
             onPick = { language ->
                 pickingLanguage = false
@@ -381,7 +384,7 @@ private fun VoiceSlotRow(slot: VoiceSlot, packLabel: String?, onPickModel: () ->
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                stringResource(R.string.settings_voice_slot, engineName(slot.kind), stringResource(languageName(slot.language))),
+                stringResource(R.string.settings_voice_slot, engineName(slot.kind), languageName(slot.language)),
                 style = MaterialTheme.typography.bodyLarge,
             )
             // [packLabel] is the friendly pack name (VoicePackNames), never the raw id Manage voice packs shows.

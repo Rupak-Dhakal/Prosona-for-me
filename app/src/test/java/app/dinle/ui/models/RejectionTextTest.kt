@@ -29,6 +29,10 @@ class RejectionTextTest {
     @Test fun argumentsAreTheFileNamesOrTheId() {
         assertArrayEquals(arrayOf<Any>("a.onnx, b.onnx"), rejectionArgs(Rejection.MultipleOnnx(listOf("a.onnx", "b.onnx"))))
         assertArrayEquals(arrayOf<Any>("piper-tr"), rejectionArgs(Rejection.AlreadyInstalled("piper-tr")))
+        assertArrayEquals(
+            arrayOf<Any>("English (en_*), Türkçe (tr_*), Español (es_*), Deutsch (de_*)"),
+            rejectionArgs(Rejection.UnknownLanguage),
+        )
         assertEquals(0, rejectionArgs(Rejection.CannotMove).size)
     }
 }

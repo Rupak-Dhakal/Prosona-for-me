@@ -62,6 +62,26 @@ class ModelManifestTest {
         assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
     }
 
+    @Test fun everyBookLanguageHasAPiperLocale() {
+        BookLanguage.entries.forEach { language ->
+            val name = "vits-piper-${language.tag}_${language.tag.uppercase()}-voice-medium"
+            val found = (ModelManifest.detect(piper(name, "model.onnx")) as ManifestResult.Valid).manifest.languages
+            assertEquals(setOf(language), found)
+        }
+    }
+
+    @Test fun thePiperLocaleFollowsTheLanguageList() {
+        val today = ModelManifest.piperLocaleRegex(listOf("en", "tr", "es", "de"))
+        val later = ModelManifest.piperLocaleRegex(listOf("en", "pt", "pl"))
+        fun Regex.language(name: String) = find(name)?.groupValues?.get(1)
+        assertEquals("en", today.language("en_US-lessac-medium.onnx"))
+        assertEquals(null, today.language("pt_BR-faber-medium.onnx"))
+        assertEquals("pt", later.language("pt_BR-faber-medium.onnx"))
+        assertEquals("pl", later.language("vits-piper-pl_PL-gosia-medium"))
+        assertEquals(null, later.language("tr_TR-fettah-medium.onnx"))
+        assertEquals(null, later.language("fr_FR-code_pl_xx"))
+    }
+
     @Test fun singleWrapperDirectoryIsDescended() {
         val outer = tmp.newFolder(".staging-1")
         supertonic(File(outer, "sherpa-onnx-supertonic-3-tts-int8-2026-05-11").apply { mkdirs() })

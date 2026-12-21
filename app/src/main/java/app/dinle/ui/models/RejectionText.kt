@@ -2,6 +2,7 @@ package app.dinle.ui.models
 
 import androidx.annotation.StringRes
 import app.dinle.R
+import app.dinle.importer.ModelManifest
 import app.dinle.importer.Rejection
 
 /** D11: each import rejection as a string resource; [rejectionArgs] gives its format arguments. */
@@ -19,13 +20,13 @@ fun rejectionText(r: Rejection): Int = when (r) {
     Rejection.CannotMove -> R.string.reject_cannot_move
 }
 
-/** File names are data, shown as is; the separator is the same in both languages. */
+/** File names and native language names are data, shown as is; the separator is the same in every language. */
 fun rejectionArgs(r: Rejection): Array<Any> = when (r) {
     is Rejection.MissingFiles -> arrayOf(r.names.joinToString(", "))
     is Rejection.EmptyFiles -> arrayOf(r.names.joinToString(", "))
     is Rejection.MultipleOnnx -> arrayOf(r.names.joinToString(", "))
     is Rejection.AlreadyInstalled -> arrayOf(r.id)
-    Rejection.UnknownLanguage, Rejection.Unrecognized, Rejection.CannotOpen, Rejection.NotAnArchive,
-    Rejection.Unreadable, Rejection.CannotMove,
+    Rejection.UnknownLanguage -> arrayOf(ModelManifest.supportedPiperVoices())
+    Rejection.Unrecognized, Rejection.CannotOpen, Rejection.NotAnArchive, Rejection.Unreadable, Rejection.CannotMove,
     -> emptyArray()
 }

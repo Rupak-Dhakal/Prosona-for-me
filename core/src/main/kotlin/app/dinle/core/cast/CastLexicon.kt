@@ -1,5 +1,6 @@
 package app.dinle.core.cast
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 
 /**
@@ -12,7 +13,7 @@ internal object CastLexicon {
 
     // ---- given names (common modern ones plus the classic and Shakespearean names books use) ----
 
-    private val englishFemale: Set<String> by lazy {
+    val englishFemale: Set<String> by lazy {
         words(
             "abigail ada adela adelaide agatha agnes alice alicia amanda amelia amy anastasia andrea angela anita ann anna",
             "anne annie antonia arabella ariel audrey barbara beatrice becky bella bertha beth betsy betty bianca blanche",
@@ -31,7 +32,7 @@ internal object CastLexicon {
         )
     }
 
-    private val englishMale: Set<String> by lazy {
+    val englishMale: Set<String> by lazy {
         words(
             "aaron abraham adam adrian albert alexander alfred algernon allan ambrose andrew angelo anthony antonio",
             "archibald arthur augustus banquo barnaby bartholomew basil ben benedick benjamin benvolio bernard bernardo",
@@ -51,7 +52,7 @@ internal object CastLexicon {
         )
     }
 
-    private val turkishFemale: Set<String> by lazy {
+    val turkishFemale: Set<String> by lazy {
         words(
             "ayla aylin ayşe aysel aysun ayten bahar banu berna betül burcu canan cemile ceren cennet derya deniz dilek",
             "döndü dudu ebru elif emel emine esra eda feride fatma fatoş figen filiz fikriye gamze gonca gül gülay güler",
@@ -64,7 +65,7 @@ internal object CastLexicon {
         )
     }
 
-    private val turkishMale: Set<String> by lazy {
+    val turkishMale: Set<String> by lazy {
         words(
             "abdullah adem ahmet ali arif aslan bayram bekir burak cafer can celal cemal cengiz cevdet cevat davut",
             "doğan ekrem emin emre enver erdem erol ertuğrul eşref faruk ferhat fikret fuat gökhan güven halil haluk",
@@ -77,7 +78,7 @@ internal object CastLexicon {
         )
     }
 
-    private val spanishFemale: Set<String> by lazy {
+    val spanishFemale: Set<String> by lazy {
         words(
             "adela adriana alba alejandra alicia amalia amparo ana andrea ángela angustias antonia aurora beatriz blanca",
             "carmen carolina catalina cecilia clara concepción consuelo cristina dolores elena elisa elvira emilia",
@@ -87,7 +88,7 @@ internal object CastLexicon {
         )
     }
 
-    private val spanishMale: Set<String> by lazy {
+    val spanishMale: Set<String> by lazy {
         words(
             "adolfo agustín alberto alejandro alfonso álvaro andrés ángel antonio arturo baltasar bernardo carlos",
             "cristóbal daniel diego eduardo emilio enrique ernesto esteban felipe fernando francisco gabriel gonzalo",
@@ -97,7 +98,7 @@ internal object CastLexicon {
         )
     }
 
-    private val germanFemale: Set<String> by lazy {
+    val germanFemale: Set<String> by lazy {
         words(
             "agathe agnes anke anna annette anneliese barbara berta birgit brigitte charlotte christa clara dora",
             "doris effi elfriede elisabeth elke elsa else emma erika frieda gabriele gertrud greta gretchen hanna hannah",
@@ -107,7 +108,7 @@ internal object CastLexicon {
         )
     }
 
-    private val germanMale: Set<String> by lazy {
+    val germanMale: Set<String> by lazy {
         words(
             "albrecht alfred andreas anton arnold august bernhard bruno christian christoph dieter dietrich eberhard",
             "egon emil erich ernst felix franz friedrich fritz georg gerhard gottfried günter gustav hans hansi heinrich",
@@ -117,26 +118,15 @@ internal object CastLexicon {
         )
     }
 
-    private fun nameLists(language: BookLanguage): Pair<Set<String>, Set<String>> = when (language) {
-        BookLanguage.EN -> englishFemale to englishMale
-        BookLanguage.TR -> turkishFemale to turkishMale
-        BookLanguage.ES -> spanishFemale to spanishMale
-        BookLanguage.DE -> germanFemale to germanMale
-    }
-
     /**
-     * The given-name gender, or null. The other language's list is the fallback (Ophelia in a Turkish play); Spanish
-     * and German books fall back to the English list, then the Turkish one.
+     * The given-name gender, or null: the language's own lists first, then those of its [LanguageProfile.nameFallbacks]
+     * (Ophelia in a Turkish play).
      */
     fun givenNameGender(token: String, language: BookLanguage): VoiceGender? {
-        val fallbacks = when (language) {
-            BookLanguage.EN -> listOf(BookLanguage.TR)
-            BookLanguage.TR -> listOf(BookLanguage.EN)
-            BookLanguage.ES, BookLanguage.DE -> listOf(BookLanguage.EN, BookLanguage.TR)
-        }
-        for (lists in (listOf(language) + fallbacks).map(::nameLists)) {
-            if (token in lists.first) return VoiceGender.FEMALE
-            if (token in lists.second) return VoiceGender.MALE
+        for (each in listOf(language) + LanguageProfile.of(language).nameFallbacks) {
+            val profile = LanguageProfile.of(each)
+            if (token in profile.femaleNames()) return VoiceGender.FEMALE
+            if (token in profile.maleNames()) return VoiceGender.MALE
         }
         return null
     }
@@ -228,12 +218,7 @@ internal object CastLexicon {
         )
     }
 
-    fun speechVerbs(language: BookLanguage): Set<String> = when (language) {
-        BookLanguage.EN -> englishSpeechVerbs
-        BookLanguage.TR -> turkishSpeechVerbs
-        BookLanguage.ES -> spanishSpeechVerbs
-        BookLanguage.DE -> germanSpeechVerbs
-    }
+    fun speechVerbs(language: BookLanguage): Set<String> = LanguageProfile.of(language).speechVerbs()
 
     /** Capitalised words that are never a speaker's name. */
     val notNames: Set<String> by lazy {

@@ -4,9 +4,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Spanish and German in the fixed slots of a 360 dp phone at font scales 1.0, 1.3 and 2.0, by the estimate the other
- * fit tests use (0.6 em per glyph, which overstates Roboto Medium by about 20 %). Real widths are NEEDS-DEVICE.
- * The Listen | Sync | Read bar, the segmented choices and the one-row dock are pinned in their own tests.
+ * Every translation but Turkish (found by its folder) in the fixed slots of a 360 dp phone at font scales 1.0, 1.3
+ * and 2.0, by the estimate the other fit tests use (0.6 em per glyph, which overstates Roboto Medium by about 20 %).
+ * Real widths are NEEDS-DEVICE. The Listen | Sync | Read bar, the segmented choices and the one-row dock are pinned
+ * in their own tests.
  */
 class LocaleFitBudgetTest {
     private val scales = listOf(1.0f, 1.3f, 2.0f)

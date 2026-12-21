@@ -5,8 +5,12 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.dinle.core.model.Book
+import app.dinle.core.model.BookId
+import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.GovernorMode
+import app.dinle.data.InstalledModel
 import app.dinle.data.ModelRepository
 import app.dinle.data.SettingsRepository
 import app.dinle.data.db.InstalledModelEntity
@@ -18,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -76,7 +81,7 @@ class SettingsViewModelTest {
 
     @Test fun theDefaultSpeedIsSavedAndReachesPlaybackOnce() = withRepository { repository, _ ->
         val heard = mutableListOf<Float>()
-        val vm = SettingsViewModel(repository, ModelRepository(NoModels), onSpeedChanged = { heard += it })
+        val vm = SettingsViewModel(repository, ModelRepository(NoModels), flowOf(listOf(book(BookLanguage.EN))), onSpeedChanged = { heard += it })
         vm.setSpeed(1.3f)
         assertEquals(1.3f, repository.settings.first { it.speed == 1.3f }.speed)
         while (heard.isEmpty()) delay(10)
@@ -89,11 +94,45 @@ class SettingsViewModelTest {
             it[stringPreferencesKey("engine")] = "ECO"
             it[stringPreferencesKey("governor_mode")] = "ADAPTIVE"
         }
-        val vm = SettingsViewModel(repository, ModelRepository(NoModels))
+        val vm = SettingsViewModel(repository, ModelRepository(NoModels), flowOf(listOf(book(BookLanguage.EN))))
         val shown = vm.state.first { it.settings.speed > 0f && it.slots.isNotEmpty() }.settings
         assertEquals(EngineKind.QUALITY, shown.engine)
         assertEquals(GovernorMode.PREFER_QUALITY, shown.governorMode)
         assertTrue(shown.autoEco)
         assertEquals("ECO", store.data.first()[stringPreferencesKey("engine")])
+    }
+
+    private fun book(language: BookLanguage) = Book(
+        BookId("book-${language.tag}"), "Title", author = null, language, chapters = emptyList(), coverPath = null, textVersion = 2,
+    )
+
+    private fun pack(kind: EngineKind, vararg languages: BookLanguage) = InstalledModel(
+        id = "$kind-${languages.joinToString("-") { it.tag }}", kind = kind, displayName = "", dirPath = "", languages = languages.toSet(),
+        sizeBytes = 1, sampleRate = 1, voiceCount = 1, licenseName = "", installedAt = 1,
+    )
+
+    @Test fun voiceRowsAreForLanguagesWithABookOrTheirOwnPack() {
+        val german = pack(EngineKind.ECO, BookLanguage.DE)
+        assertEquals(emptyList<BookLanguage>(), voiceLanguages(emptyList(), emptySet()))
+        assertEquals(listOf(BookLanguage.DE), voiceLanguages(listOf(german), emptySet()))
+        assertEquals(listOf(BookLanguage.TR, BookLanguage.DE), voiceLanguages(listOf(german), setOf(BookLanguage.TR)))
+    }
+
+    /** Supertonic reads every language with one pack; it must not put a row there for each of them. */
+    @Test fun aMultilingualPackAloneAddsNoRows() {
+        val main = pack(EngineKind.QUALITY, *BookLanguage.entries.toTypedArray())
+        assertEquals(emptyList<BookLanguage>(), voiceLanguages(listOf(main), emptySet()))
+        assertEquals(listOf(BookLanguage.EN), voiceLanguages(listOf(main), setOf(BookLanguage.EN)))
+    }
+
+    @Test fun eachListedLanguageKeepsBothEngineRows() = withRepository { repository, _ ->
+        val books = MutableStateFlow(listOf(book(BookLanguage.ES)))
+        val vm = SettingsViewModel(repository, ModelRepository(NoModels), books)
+        fun rows(state: SettingsUiState) = state.slots.map { it.kind to it.language }
+        val both = EngineKind.entries.map { it to BookLanguage.ES }
+        assertEquals(both, rows(vm.state.first { it.slots.isNotEmpty() }))
+        books.value = listOf(book(BookLanguage.ES), book(BookLanguage.TR))
+        val kinds = vm.state.first { it.slots.size == 4 }.slots.groupBy({ it.kind }, { it.language })
+        assertEquals(EngineKind.entries.associateWith { listOf(BookLanguage.TR, BookLanguage.ES) }, kinds)
     }
 }

@@ -1,12 +1,17 @@
 package app.dinle.data
 
-/** The UI language picked in Settings. SYSTEM follows the phone; the app ships English, Turkish, Spanish and German strings. */
-enum class AppLanguage(val tag: String?) {
-    SYSTEM(null),
-    EN("en"),
-    TR("tr"),
-    ES("es"),
-    DE("de"),
+/**
+ * The UI language picked in Settings: one entry per shipped `values-*` translation, plus SYSTEM, which follows the phone.
+ * Independent of the languages the app can *read* (`BookLanguage`): neither list implies the other.
+ *
+ * [endonym] is the language's own name, never translated; null for SYSTEM, which has a translated label instead.
+ */
+enum class AppLanguage(val tag: String?, val endonym: String?) {
+    SYSTEM(null, null),
+    EN("en", "English"),
+    TR("tr", "Türkçe"),
+    ES("es", "Español"),
+    DE("de", "Deutsch"),
     ;
 
     companion object {

@@ -1,6 +1,8 @@
 package app.dinle.core.prosody
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
+import java.util.Locale
 
 /**
  * v1.7.1: where a long sentence takes a breath at a comma. Pure, stateless and engine-independent.
@@ -44,12 +46,13 @@ object CommaBreathPlanner {
         if (first < 0) return whole
         val last = displayText.indexOfLast { !it.isWhitespace() } + 1
         if (words(displayText, first, last) < 2 * MIN_WORDS) return whole
-        val marks = QuoteMarks.of(language)
+        val profile = LanguageProfile.of(language)
+        val vocabulary = profile.breathWords ?: return whole
+        val marks = profile.breathQuotes
         val commas = clauseCommas(displayText, marks.closingQuotes)
         if (commas.isEmpty()) return whole
 
         val regions = Regions(displayText, marks.pairs)
-        val vocabulary = Words.of(language)
         val cuts = ArrayList<Clause>(MAX_SPLITS + 1)
         var clauseStart = first
         for ((k, c) in commas.withIndex()) {
@@ -64,7 +67,7 @@ object CommaBreathPlanner {
                 val localLeft = fits(displayText, maxOf(region.first, clauseStart), leftEnd)
                 if (!localLeft || !fits(displayText, rightStart, minOf(region.last + 1, last))) continue
             }
-            if (inShortList(displayText, commas, k, last, vocabulary)) continue
+            if (inShortList(displayText, commas, k, last, vocabulary, language.locale)) continue
             cuts += Clause(clauseStart, leftEnd)
             clauseStart = rightStart
         }
@@ -93,13 +96,14 @@ object CommaBreathPlanner {
      * A list comma: the item before it sits between two commas and is short, the item after it does and is short, or
      * the text after it opens with a one- or two-word item and a list conjunction ("pears and", "kitap veya").
      */
-    private fun inShortList(text: String, commas: List<Int>, k: Int, last: Int, vocabulary: Words): Boolean {
+    private fun inShortList(text: String, commas: List<Int>, k: Int, last: Int, vocabulary: Words, locale: Locale): Boolean {
         val c = commas[k]
         val previous = commas.getOrNull(k - 1)
         val next = commas.getOrNull(k + 1)
         if (previous != null && words(text, previous + 1, c) < MIN_WORDS) return true
         if (next != null && words(text, c + 1, next) < MIN_WORDS) return true
-        val after = tokens(text, c + 1, next ?: last).take(LIST_ITEM_MAX_WORDS + 1).map { vocabulary.key(it) }
+        val after = tokens(text, c + 1, next ?: last).take(LIST_ITEM_MAX_WORDS + 1)
+            .map { token -> token.trim { !it.isLetter() }.lowercase(locale) }
         if (after.isEmpty() || after.first() in vocabulary.openers) return false
         return after.indexOfFirst { it in vocabulary.conjunctions } in 1..LIST_ITEM_MAX_WORDS
     }
@@ -153,63 +157,45 @@ object CommaBreathPlanner {
     private const val CLOSING_QUOTES = "\"”’'»›"
 
     /**
-     * The quote marks a language closes with, and its quote and bracket pairs. EN, TR and ES share the v1.7.1 sets;
-     * German also closes with `“ ‘ « ‹` and pairs `„…“` and `»…«` (and the Swiss `«…»`).
+     * The quote marks a language closes with, and its quote and bracket pairs. All languages but German share the
+     * v1.7.1 sets; German also closes with `“ ‘ « ‹` and pairs `„…“` and `»…«` (and the Swiss `«…»`).
      */
-    private class QuoteMarks(val closingQuotes: String, val pairs: Map<Char, Char>) {
+    internal class QuoteMarks(val closingQuotes: String, val pairs: Map<Char, Char>) {
         companion object {
-            private val BASE = QuoteMarks(CLOSING_QUOTES, Regions.PAIRS)
-            private val DE = QuoteMarks(
+            val BASE: QuoteMarks = QuoteMarks(CLOSING_QUOTES, Regions.PAIRS)
+            val DE: QuoteMarks = QuoteMarks(
                 CLOSING_QUOTES + "“‘«‹",
                 mapOf('(' to ')', '[' to ']', '„' to '“', '»' to '«', '«' to '»', '“' to '”', '"' to '"'),
             )
-
-            fun of(language: BookLanguage): QuoteMarks = when (language) {
-                BookLanguage.EN, BookLanguage.TR, BookLanguage.ES -> BASE
-                BookLanguage.DE -> DE
-            }
         }
     }
 
-    /** List conjunctions and clause openers per language; compared lowercase in the book's locale (Turkish I). */
-    private class Words(val language: BookLanguage, val conjunctions: Set<String>, val openers: Set<String>) {
-        fun key(token: String): String = token.trim { !it.isLetter() }.lowercase(language.locale)
-
+    /** List conjunctions and clause openers per language, lowercase; tokens are compared in the book's locale (Turkish I). */
+    internal class Words(val conjunctions: Set<String>, val openers: Set<String>) {
         companion object {
-            private val EN = Words(
-                BookLanguage.EN,
+            val EN: Words = Words(
                 conjunctions = setOf("and", "or", "nor"),
                 openers = setOf(
                     "but", "yet", "so", "because", "while", "when", "although", "though", "until", "since", "if",
                     "unless", "whereas",
                 ),
             )
-            private val TR = Words(
-                BookLanguage.TR,
+            val TR: Words = Words(
                 conjunctions = setOf("ve", "veya", "ya", "yahut"),
                 openers = setOf("ama", "fakat", "ancak", "lakin", "çünkü", "oysa", "halbuki", "eğer"),
             )
 
-            private val ES = Words(
-                BookLanguage.ES,
+            val ES: Words = Words(
                 conjunctions = setOf("y", "e", "o", "u", "ni"),
                 openers = setOf("pero", "sino", "porque", "aunque", "mientras", "cuando", "si", "pues"),
             )
-            private val DE = Words(
-                BookLanguage.DE,
+            val DE: Words = Words(
                 conjunctions = setOf("und", "oder", "sowie"),
                 openers = setOf(
                     "aber", "doch", "sondern", "denn", "weil", "obwohl", "wenn", "als", "dass", "während", "bis", "seit",
                     "falls", "ob",
                 ),
             )
-
-            fun of(language: BookLanguage): Words = when (language) {
-                BookLanguage.EN -> EN
-                BookLanguage.TR -> TR
-                BookLanguage.ES -> ES
-                BookLanguage.DE -> DE
-            }
         }
     }
 

@@ -1,5 +1,6 @@
 package app.dinle.core.text
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 
 /**
@@ -8,17 +9,17 @@ import app.dinle.core.model.BookLanguage
  * [expansions]: written form → spoken form, matched as whole tokens by [SpeechNormalizer].
  */
 object Abbreviations {
-    private val enNonBreaking: Set<String> = setOf(
+    internal val enNonBreaking: Set<String> = setOf(
         "mr", "mrs", "ms", "dr", "prof", "jr", "sr", "st", "vs", "e.g", "i.e", "a.m", "p.m", "fig", "vol", "no", "mt",
     )
 
-    private val trNonBreaking: Set<String> = setOf(
+    internal val trNonBreaking: Set<String> = setOf(
         "dr", "prof", "doç", "av", "sn", "bkz", "vb", "vs", "örn", "m.ö", "m.s", "hz", "cad", "sok", "mah",
         "yrd", "op", "s", "sf", "no", "bl",
     )
 
     // Insertion order matters: longer keys that contain shorter ones come first.
-    private val trExpansions: Map<String, String> = linkedMapOf(
+    internal val trExpansions: Map<String, String> = linkedMapOf(
         "M.Ö." to "milattan önce",
         "M.S." to "milattan sonra",
         "Prof." to "Profesör",
@@ -36,7 +37,7 @@ object Abbreviations {
         "Mah." to "Mahallesi",
     )
 
-    private val enExpansions: Map<String, String> = linkedMapOf(
+    internal val enExpansions: Map<String, String> = linkedMapOf(
         "Mrs." to "Missus",
         "Mr." to "Mister",
         "Ms." to "Miz",
@@ -51,20 +52,20 @@ object Abbreviations {
 
     // "etc", "usw" and the Spanish word "no" are left out on purpose: they end sentences far more often than not.
     // Single lowercase letters cover the spaced forms ("p. ej.", "z. B.", "d. h.", "a. C."): each dot is its own token.
-    private val esNonBreaking: Set<String> = setOf(
+    internal val esNonBreaking: Set<String> = setOf(
         "sr", "sra", "srta", "sres", "sras", "dr", "dra", "prof", "lic", "ing", "ud", "uds", "vd", "vds", "dña",
         "pág", "págs", "núm", "art", "cap", "vol", "fig", "aprox", "av", "avda", "gral", "sto", "sta", "cía", "tel",
         "p", "ej", "ee", "uu", "a", "c", "d",
     )
 
-    private val deNonBreaking: Set<String> = setOf(
+    internal val deNonBreaking: Set<String> = setOf(
         "z", "b", "d", "h", "u", "a", "v", "n", "chr", "z.b", "d.h", "u.a", "bzw", "vgl", "ca", "nr", "dr", "prof",
         "hr", "fr", "str", "bd", "jh", "evtl", "ggf", "inkl", "sog", "geb", "gest", "abs", "bspw", "st", "mio", "mrd",
     )
 
     // Spoken forms only for abbreviations with one reading. "a. C." / "d. C." stay unexpanded: their capitalised
     // forms ("D. C.") are initials far more often.
-    private val esExpansions: Map<String, String> = linkedMapOf(
+    internal val esExpansions: Map<String, String> = linkedMapOf(
         "Srta." to "Señorita",
         "Sra." to "Señora",
         "Sr." to "Señor",
@@ -83,7 +84,7 @@ object Abbreviations {
         "etc." to "etcétera",
     )
 
-    private val deExpansions: Map<String, String> = linkedMapOf(
+    internal val deExpansions: Map<String, String> = linkedMapOf(
         "z. B." to "zum Beispiel",
         "z.B." to "zum Beispiel",
         "d. h." to "das heißt",
@@ -107,17 +108,7 @@ object Abbreviations {
         "Fr." to "Frau",
     )
 
-    fun nonBreaking(language: BookLanguage): Set<String> = when (language) {
-        BookLanguage.EN -> enNonBreaking
-        BookLanguage.TR -> trNonBreaking
-        BookLanguage.ES -> esNonBreaking
-        BookLanguage.DE -> deNonBreaking
-    }
+    fun nonBreaking(language: BookLanguage): Set<String> = LanguageProfile.of(language).nonBreaking
 
-    fun expansions(language: BookLanguage): Map<String, String> = when (language) {
-        BookLanguage.EN -> enExpansions
-        BookLanguage.TR -> trExpansions
-        BookLanguage.ES -> esExpansions
-        BookLanguage.DE -> deExpansions
-    }
+    fun expansions(language: BookLanguage): Map<String, String> = LanguageProfile.of(language).expansions
 }

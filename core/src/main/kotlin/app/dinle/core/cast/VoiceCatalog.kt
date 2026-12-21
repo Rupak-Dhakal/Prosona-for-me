@@ -1,5 +1,6 @@
 package app.dinle.core.cast
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.cast.VoiceAgeTone.ADULT
 import app.dinle.core.cast.VoiceAgeTone.MATURE
@@ -30,7 +31,7 @@ object VoiceCatalog {
     /** Below this an auto-assigned voice would be noticed as worse than the narrator's. */
     const val AUTO_CAST_MIN_SCORE: Float = 3.0f
 
-    private val english: List<VoiceProfile> = listOf(
+    internal val english: List<VoiceProfile> = listOf(
         VoiceProfile(0, FEMALE, YOUNG, 3.0f, narratorEligible = false, autoCastEligible = true),
         VoiceProfile(1, FEMALE, ADULT, 4.0f, narratorEligible = true, autoCastEligible = true),
         VoiceProfile(2, FEMALE, MATURE, 3.0f, narratorEligible = false, autoCastEligible = true),
@@ -44,7 +45,7 @@ object VoiceCatalog {
     )
 
     // Turkish voice 5 has a constant scraping noise behind it: it must never be chosen automatically.
-    private val turkish: List<VoiceProfile> = listOf(
+    internal val turkish: List<VoiceProfile> = listOf(
         VoiceProfile(0, FEMALE, ADULT, 1.5f, narratorEligible = false, autoCastEligible = false),
         VoiceProfile(1, FEMALE, YOUNG, 4.0f, narratorEligible = true, autoCastEligible = true),
         VoiceProfile(2, FEMALE, ADULT, 2.0f, narratorEligible = false, autoCastEligible = false),
@@ -58,25 +59,18 @@ object VoiceCatalog {
     )
 
     /**
-     * Provisional Spanish and German profiles, until their ear audit: the speakers' genders are the same in every
-     * language heard so far (0–4 female, 5–9 male), but age, quality and narrator fit are unknown. Score 0 and
-     * auto-cast off, so Persona assigns no ES or DE voice on its own; every voice stays selectable by hand.
+     * The profiles of a language without an ear audit yet (Spanish and German today): the speakers' genders are the same
+     * in every language heard so far (0–4 female, 5–9 male), but age, quality and narrator fit are unknown. Score 0 and
+     * auto-cast off, so Persona assigns none of these voices on its own; every voice stays selectable by hand.
      */
     private val provisional: List<VoiceProfile> = (0 until VOICE_COUNT).map { id ->
         VoiceProfile(id, if (id < 5) FEMALE else MALE, ADULT, 0f, narratorEligible = false, autoCastEligible = false)
     }
 
-    fun profiles(language: BookLanguage): List<VoiceProfile> = when (language) {
-        BookLanguage.EN -> english
-        BookLanguage.TR -> turkish
-        BookLanguage.ES, BookLanguage.DE -> provisional
-    }
+    fun profiles(language: BookLanguage): List<VoiceProfile> = LanguageProfile.of(language).auditedVoices ?: provisional
 
     /** False while [language] has only [provisional] profiles: no voice can be called unfit for it yet. */
-    fun isAudited(language: BookLanguage): Boolean = when (language) {
-        BookLanguage.EN, BookLanguage.TR -> true
-        BookLanguage.ES, BookLanguage.DE -> false
-    }
+    fun isAudited(language: BookLanguage): Boolean = LanguageProfile.of(language).auditedVoices != null
 
     /** The profile of voice [id] (clamped to 0..9, as the engine clamps a speaker id). */
     fun profile(language: BookLanguage, id: Int): VoiceProfile = profiles(language)[id.coerceIn(0, VOICE_COUNT - 1)]

@@ -49,6 +49,7 @@ import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.SegmentOption
 import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.screenMargin
+import app.dinle.ui.library.languageName
 
 private const val TAB_GLOBAL: Int = 0
 private const val TAB_BOOKS: Int = 1
@@ -159,7 +160,7 @@ fun PronunciationScreen(container: AppContainer, onBack: () -> Unit) {
                     StarterPackButtons(state.starterPacks, vm::importStarterPack)
                 } else {
                     state.global.forEach { group ->
-                        LanguageSection(stringResource(globalGroupTitle(group.language)), group.rules, rowsFor)
+                        LanguageSection(languageName(group.language), group.rules, rowsFor)
                     }
                 }
             } else {
@@ -223,7 +224,7 @@ private fun LanguageSection(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 8.dp),
     )
-    if (rules.isNotEmpty()) SettingsGroup(rowsFor(rules))
+    SettingsGroup(rowsFor(rules))
 }
 
 @Composable

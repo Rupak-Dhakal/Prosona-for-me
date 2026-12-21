@@ -13,10 +13,6 @@
     <string name="action_back_to_library">Back to library</string>
     <string name="cd_settings">Settings</string>
     <string name="cd_voices">Voices</string>
-    <string name="language_en" translatable="false">English</string>
-    <string name="language_tr" translatable="false">Türkçe</string>
-    <string name="language_es" translatable="false">Español</string>
-    <string name="language_de" translatable="false">Deutsch</string>
     <string name="percent_value">%1$d%%</string>
     <string name="chapter_of">Chapter %1$d of %2$d</string>
     <string name="chapter_number">Chapter %1$d</string>
@@ -211,7 +207,7 @@
     <string name="reject_missing_files">Missing model files: %1$s</string>
     <string name="reject_empty_files">Empty model files: %1$s</string>
     <string name="reject_multiple_onnx">A Piper voice must contain exactly one .onnx file. Found: %1$s</string>
-    <string name="reject_unknown_language">Only English (en_*), Turkish (tr_*), Spanish (es_*) and German (de_*) Piper voices are supported.</string>
+    <string name="reject_unknown_language">Only these Piper voices are supported: %1$s.</string>
     <string name="reject_unrecognized">This is not a Supertonic 3 or Piper (sherpa-onnx) voice.</string>
     <string name="reject_cannot_open">The file could not be opened.</string>
     <string name="reject_not_archive">Not a .tar.bz2 or .zip archive.</string>
@@ -390,20 +386,13 @@
     <string name="pron_title">Pronunciation dictionary</string>
     <string name="pron_tab_global">Global</string>
     <string name="pron_tab_books">By book</string>
-    <string name="pron_group_tr">Turkish books</string>
-    <string name="pron_group_en">English books</string>
-    <string name="pron_group_es">Spanish books</string>
-    <string name="pron_group_de">German books</string>
     <string name="pron_add">Add rule</string>
     <string name="pron_add_title">New rule</string>
     <string name="pron_edit_title">Edit rule</string>
     <string name="pron_book_sheet_title">Pronunciation for this book</string>
     <string name="pron_scope">Applies to</string>
     <string name="pron_scope_this_book">This book</string>
-    <string name="pron_scope_global_tr">All Turkish books</string>
-    <string name="pron_scope_global_en">All English books</string>
-    <string name="pron_scope_global_es">All Spanish books</string>
-    <string name="pron_scope_global_de">All German books</string>
+    <string name="pron_scope_global">All books: %1$s</string>
     <string name="pron_source_label">Written as</string>
     <string name="pron_source_help">A word or phrase, as the book prints it</string>
     <string name="pron_replacement_label">Spoken as</string>
@@ -443,10 +432,7 @@
     <!-- v1.4.1 §3.4: starter pronunciation packs -->
     <string name="pron_more">More options</string>
     <string name="pron_pack_action">Add starter pack</string>
-    <string name="pron_pack_tr">Turkish starter pack</string>
-    <string name="pron_pack_en">English starter pack</string>
-    <string name="pron_pack_es">Spanish starter pack</string>
-    <string name="pron_pack_de">German starter pack</string>
+    <string name="pron_pack_name">Starter pack: %1$s</string>
     <string name="pron_pack_button" translatable="false">%1$s (%2$d)</string>
     <string name="pron_pack_intro">Common abbreviations, read out in full. Rules you already have are kept as they are.</string>
     <string name="pron_pack_all_added">All added</string>

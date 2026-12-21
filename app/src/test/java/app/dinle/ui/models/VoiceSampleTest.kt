@@ -1,5 +1,6 @@
 package app.dinle.ui.models
 
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.text.SpeechNormalizer
 import app.dinle.core.text.TextCleaner
@@ -9,6 +10,8 @@ import org.junit.Test
 
 /** v1.8.0: the Voice Test samples that ModelsViewModel offers for the ES/DE ear audit. */
 class VoiceSampleTest {
+    private fun voiceSample(language: BookLanguage): String = LanguageProfile.of(language).voiceTestLine
+
     // As ModelsViewModel.speak prepares it.
     private fun spoken(language: BookLanguage): String =
         SpeechNormalizer.normalize(TextCleaner.clean(voiceSample(language)), language)
@@ -18,8 +21,8 @@ class VoiceSampleTest {
     }
 
     @Test fun theSamplesCoverWhatTheAuditListensFor() {
-        listOf("¿", "¡", "ñ", "Sr.", "1.º").forEach { assertTrue(it, it in SAMPLE_ES) }
-        listOf("ä", "ö", "ü", "ß", "z. B.", "3. Oktober").forEach { assertTrue(it, it in SAMPLE_DE) }
+        listOf("¿", "¡", "ñ", "Sr.", "1.º").forEach { assertTrue(it, it in voiceSample(BookLanguage.ES)) }
+        listOf("ä", "ö", "ü", "ß", "z. B.", "3. Oktober").forEach { assertTrue(it, it in voiceSample(BookLanguage.DE)) }
     }
 
     @Test fun theEngineInputIsTheSpokenForm() {
@@ -33,6 +36,6 @@ class VoiceSampleTest {
     @Test fun switchingLanguageKeepsTheVoiceUnderAudit() {
         val before = VoiceTestState(modelId = "q", voiceId = 7, voiceCount = 10, numSteps = 4)
         val after = before.withLanguage(BookLanguage.DE)
-        assertEquals(before.copy(language = BookLanguage.DE, text = SAMPLE_DE), after)
+        assertEquals(before.copy(language = BookLanguage.DE, text = voiceSample(BookLanguage.DE)), after)
     }
 }

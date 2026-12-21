@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -65,6 +66,18 @@ class PronunciationGlobalRulesTest {
         stateFor(BookLanguage.entries.mapIndexed { i, language -> rule(i + 1L, language) }) { state ->
             assertEquals(listOf(BookLanguage.TR, BookLanguage.EN, BookLanguage.ES, BookLanguage.DE), state.global.map { it.language })
             state.global.forEach { group -> assertEquals(listOf(group.language.tag), group.rules.map { it.language }) }
+        }
+    }
+
+    /** With many book languages the tab would be mostly empty headings: a language appears with its first rule. */
+    @Test
+    fun aLanguageWithoutRulesHasNoSection() {
+        stateFor(emptyList()) { state ->
+            assertEquals(emptyList<LanguageRules>(), state.global)
+            assertFalse(state.hasGlobalRules)
+        }
+        stateFor(listOf(rule(1, BookLanguage.DE), rule(2, BookLanguage.TR))) { state ->
+            assertEquals(listOf(BookLanguage.TR, BookLanguage.DE), state.global.map { it.language })
         }
     }
 

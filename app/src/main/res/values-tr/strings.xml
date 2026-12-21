@@ -204,7 +204,7 @@
     <string name="reject_missing_files">Eksik model dosyaları: %1$s</string>
     <string name="reject_empty_files">Boş model dosyaları: %1$s</string>
     <string name="reject_multiple_onnx">Bir Piper sesi tam olarak bir .onnx dosyası içermelidir. Bulunanlar: %1$s</string>
-    <string name="reject_unknown_language">Yalnızca İngilizce (en_*), Türkçe (tr_*), İspanyolca (es_*) ve Almanca (de_*) Piper sesleri desteklenir.</string>
+    <string name="reject_unknown_language">Yalnızca şu Piper sesleri desteklenir: %1$s.</string>
     <string name="reject_unrecognized">Bu bir Supertonic 3 veya Piper (sherpa-onnx) sesi değil.</string>
     <string name="reject_cannot_open">Dosya açılamadı.</string>
     <string name="reject_not_archive">.tar.bz2 veya .zip arşivi değil.</string>
@@ -380,20 +380,13 @@
     <string name="pron_title">Telaffuz sözlüğü</string>
     <string name="pron_tab_global">Genel</string>
     <string name="pron_tab_books">Kitaba göre</string>
-    <string name="pron_group_tr">Türkçe kitaplar</string>
-    <string name="pron_group_en">İngilizce kitaplar</string>
-    <string name="pron_group_es">İspanyolca kitaplar</string>
-    <string name="pron_group_de">Almanca kitaplar</string>
     <string name="pron_add">Kural ekle</string>
     <string name="pron_add_title">Yeni kural</string>
     <string name="pron_edit_title">Kuralı düzenle</string>
     <string name="pron_book_sheet_title">Bu kitabın telaffuzu</string>
     <string name="pron_scope">Kapsam</string>
     <string name="pron_scope_this_book">Bu kitap</string>
-    <string name="pron_scope_global_tr">Tüm Türkçe kitaplar</string>
-    <string name="pron_scope_global_en">Tüm İngilizce kitaplar</string>
-    <string name="pron_scope_global_es">Tüm İspanyolca kitaplar</string>
-    <string name="pron_scope_global_de">Tüm Almanca kitaplar</string>
+    <string name="pron_scope_global">Tüm kitaplar: %1$s</string>
     <string name="pron_source_label">Yazılışı</string>
     <string name="pron_source_help">Kitapta yazıldığı gibi bir sözcük ya da ifade</string>
     <string name="pron_replacement_label">Okunuşu</string>
@@ -432,10 +425,7 @@
     <!-- v1.4.1 §3.4: başlangıç telaffuz paketleri -->
     <string name="pron_more">Diğer seçenekler</string>
     <string name="pron_pack_action">Başlangıç paketi ekle</string>
-    <string name="pron_pack_tr">Türkçe başlangıç paketi</string>
-    <string name="pron_pack_en">İngilizce başlangıç paketi</string>
-    <string name="pron_pack_es">İspanyolca başlangıç paketi</string>
-    <string name="pron_pack_de">Almanca başlangıç paketi</string>
+    <string name="pron_pack_name">Başlangıç paketi: %1$s</string>
     <string name="pron_pack_intro">Sık kullanılan kısaltmalar açık hâliyle okunur. Var olan kurallarınız olduğu gibi korunur.</string>
     <string name="pron_pack_all_added">Tümü ekli</string>
     <string name="pron_pack_all_present">Bu paketteki tüm kurallar zaten ekli</string>

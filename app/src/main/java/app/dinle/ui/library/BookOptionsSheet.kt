@@ -17,6 +17,10 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,6 +34,8 @@ import app.dinle.data.repository.Shelf
 import app.dinle.domain.library.ShelfStatus
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.settings.LanguageSheet
+import app.dinle.ui.settings.bookLanguageOptions
 
 private val STATUS_OPTIONS = listOf(
     ShelfStatus.UNREAD to R.string.status_unread,
@@ -53,6 +59,7 @@ fun BookOptionsSheet(
     onLanguage: (BookLanguage) -> Unit,
     onRemove: () -> Unit,
 ) {
+    var pickingLanguage by rememberSaveable { mutableStateOf(false) }
     DinleSheet(title = item.book.title, onDismiss = onDismiss) {
         ActionRow(
             // v1.3: a pending book has nothing to open; this row offers to link its EPUB instead.
@@ -89,11 +96,12 @@ fun BookOptionsSheet(
         }
 
         SectionTitle(stringResource(R.string.library_book_language))
-        Column(Modifier.selectableGroup()) {
-            BookLanguage.entries.forEach { language ->
-                RadioRow(stringResource(languageName(language)), selected = item.book.language == language, onClick = { onLanguage(language) })
-            }
-        }
+        ActionRow(
+            label = languageName(item.book.language),
+            color = MaterialTheme.colorScheme.onSurface,
+            trailingIcon = R.drawable.ic_chevron_right,
+            onClick = { pickingLanguage = true },
+        )
 
         ActionRow(
             label = stringResource(R.string.library_remove_book),
@@ -101,6 +109,20 @@ fun BookOptionsSheet(
             leadingIcon = R.drawable.ic_delete,
             onClick = onRemove,
             modifier = Modifier.padding(top = 16.dp),
+        )
+    }
+
+    // Over the options, which stay open after a choice like every other row of theirs.
+    if (pickingLanguage) {
+        LanguageSheet(
+            title = stringResource(R.string.library_book_language),
+            options = bookLanguageOptions,
+            current = item.book.language,
+            onPick = { language ->
+                pickingLanguage = false
+                onLanguage(language)
+            },
+            onDismiss = { pickingLanguage = false },
         )
     }
 }
