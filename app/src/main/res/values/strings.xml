@@ -643,4 +643,11 @@
         <item quantity="one">%1$d line</item>
         <item quantity="other">%1$d lines</item>
     </plurals>
+    <!-- Reader modes: Listen (audiobook stage), Sync (text follows the voice), Read (text alone). -->
+    <string name="reader_mode_listen">Listen</string>
+    <string name="reader_mode_sync">Sync</string>
+    <string name="reader_mode_read">Read</string>
+    <string name="cd_reader_modes">Reader mode</string>
+    <string name="cd_speaker_pill">Now speaking: %1$s</string>
+    <string name="listen_quote_sentence">Quote this sentence</string>
 </resources>

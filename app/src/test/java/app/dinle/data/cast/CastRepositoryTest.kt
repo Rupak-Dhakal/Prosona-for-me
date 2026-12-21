@@ -67,6 +67,19 @@ class CastRepositoryTest {
     }
 
     @Test
+    fun theSpeakerPillSeesWhichCharacterSpeaksInEachSentence() = runTest {
+        repo.writeAnalysis(book, analysis, 1)
+        val hamlet = idOf("Hamlet")
+        val speakers = repo.sentenceSpeakers(book)
+        assertEquals(
+            listOf(SentenceSpeaker(0, 7, hamlet, isCue = true), SentenceSpeaker(8, 30, hamlet, isCue = false)),
+            speakers[SegmentRef(0, 0)],
+        )
+        assertEquals(listOf(SentenceSpeaker(40, 60, idOf("Ophelia"), false)), speakers[SegmentRef(0, 3)])
+        assertTrue(repo.sentenceSpeakers(BookId("never-analysed")).isEmpty())
+    }
+
+    @Test
     fun aPickedVoiceLocksAndSurvivesReanalysis() = runTest {
         repo.writeAnalysis(book, analysis, 1)
         val hamlet = idOf("Hamlet")

@@ -460,6 +460,29 @@ class PlaybackEngineTest {
     }
 
     @Test
+    fun aReaderModeRoundTripPausesAndPlaysFromTheHeardSentenceWithoutAReloadOrARingFlush() = runTest {
+        // Listen/Sync → Read sends pause(); Read → Sync/Listen and then Play sends play(from) at the sentence heard.
+        val engine = engine(6)
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        sink.hearNext() // hearing s1
+        runCurrent()
+        val profiles = host.acquired.distinct()
+        engine.pause()
+        runCurrent()
+        advanceTimeBy(60_000)
+        host.synthesized.clear()
+
+        engine.play(FakeBook.id, SegmentRef(0, 1))
+        runCurrent()
+        assertEquals(SegmentRef(0, 1), sink.queue.first().ref)
+        assertTrue("s1 comes from the ring, not a new synthesis", host.synthesized.none { it.first == "c0s1." })
+        assertEquals("the same model, never reloaded", profiles, host.acquired.distinct())
+        assertEquals(0, host.releases)
+    }
+
+    @Test
     fun resumingBeforeTheIdleTimeoutKeepsTheEngine() = runTest {
         val engine = engine(4)
         engine.play(FakeBook.id, SegmentRef(0, 0))

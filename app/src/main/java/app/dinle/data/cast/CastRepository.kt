@@ -65,6 +65,12 @@ data class PlaybackCast(
 )
 
 /**
+ * One character line inside a sentence, by display offsets [start, end): what the reader's speaker pill reads. Unlike
+ * [VoicedRange] it keeps the character, since two characters may share a voice.
+ */
+data class SentenceSpeaker(val start: Int, val end: Int, val characterId: Long, val isCue: Boolean)
+
+/**
  * v1.5.0 spec §3: the voice cast store. Analyses are written whole (CastDao.replaceAnalysis), reconciled with the
  * user's locks so a re-analysis never loses a choice. Every write bumps [generation], so playback knows to re-read.
  */
@@ -217,6 +223,13 @@ class CastRepository(private val dao: CastDao, private val clock: () -> Long = S
         dao.resetCast(bookId.value)
         writes.incrementAndGet()
     }
+
+    /** Who speaks where, per sentence, for the reader's speaker pill. Read-only; empty for a book never analysed. */
+    suspend fun sentenceSpeakers(bookId: BookId): Map<SegmentRef, List<SentenceSpeaker>> =
+        dao.spans(bookId.value).groupBy(
+            { SegmentRef(it.chapterIndex, it.sentenceIndex) },
+            { SentenceSpeaker(it.spanStart, it.spanEnd, it.characterId, it.isSpeakerCue) },
+        )
 
     suspend fun playbackCast(bookId: BookId): PlaybackCast? {
         val row = dao.bookCast(bookId.value) ?: return null
