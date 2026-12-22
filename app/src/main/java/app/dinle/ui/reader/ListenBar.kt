@@ -2,19 +2,27 @@ package app.dinle.ui.reader
 
 import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -25,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -33,14 +42,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.core.tts.EngineKind
@@ -50,7 +65,10 @@ import app.dinle.core.tts.SleepTimer
 import app.dinle.playback.DowngradeReason
 import app.dinle.ui.common.MediaDirection
 import app.dinle.ui.common.Pill
+import app.dinle.ui.common.pillTextStyle
+import app.dinle.ui.common.pillWidth
 import app.dinle.ui.common.progressSpan
+import app.dinle.ui.common.readInLayoutDirection
 import app.dinle.ui.theme.LocalPalette
 import java.util.Date
 import java.util.Locale
@@ -123,13 +141,13 @@ fun ListenBar(
             // or error state (I2), and a 200% engine label no longer collapses to "+ St…" beside speed and sleep.
             val statusRows = dockStatusRows(LocalDensity.current.fontScale)
             if (errorName != null) {
-                Row(
-                    Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT * statusRows).padding(horizontal = DOCK_SIDE_PADDING_DP.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ErrorRow(listen.status == PlaybackStatus.ERROR, playbackErrorOf(errorName), onOpenModels)
-                }
+                ErrorRow(
+                    listen.status == PlaybackStatus.ERROR,
+                    playbackErrorOf(errorName),
+                    onOpenModels,
+                    maxLines = statusRows + 1,
+                    modifier = Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT * statusRows).padding(horizontal = DOCK_SIDE_PADDING_DP.dp),
+                )
             } else {
                 val pill = enginePill(engine, listen.degraded, downgradeReason)
                 StatusPills(listen, pill, speed, onOpenListening, twoRows = statusRows == 2)
@@ -141,7 +159,8 @@ fun ListenBar(
 
 /**
  * One 48dp row at normal sizes; from [LARGE_FONT_SCALE] the engine pill has its own row above speed and sleep. In one
- * row speed and sleep take their own width and the engine pill gets all that is left, so its name is cut last.
+ * row speed and sleep take their own width and the engine pill gets all that is left; when its name needs more, the
+ * speed pill gives up its icon first ("1.2×" says enough), so the name is cut last.
  */
 @Composable
 private fun StatusPills(
@@ -164,26 +183,43 @@ private fun StatusPills(
             }
         }
     } else {
-        Row(rowModifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
-            // The box takes the slack, not a spacer beside the pill: a weighted spacer would keep a share for itself.
-            Box(Modifier.weight(1f)) { EnginePillFor(pill, openLabel, onOpenListening, Modifier) }
-            SpeedAndSleepPills(listen, speed, openLabel, onOpenListening)
+        val labels = listOf(stringResource(pill.label()), dockSpeedLabel(speed), sleepLabel(listen))
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val style = pillTextStyle()
+        BoxWithConstraints(rowModifier) {
+            val allIcons = remember(labels, maxWidth, measurer, density, style) {
+                val pills = labels.map { label ->
+                    pillWidth(label?.let { with(density) { measurer.measure(it, style, maxLines = 1).size.width.toDp() } }, icon = true)
+                }
+                // 1 dp for the rounding of three pills and two gaps to whole pixels.
+                pills.fold(1.dp + DOCK_PILL_GAP_DP.dp * (pills.size - 1)) { sum, pill -> sum + pill } <= maxWidth
+            }
+            Row(Modifier.fillMaxSize(), horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
+                // The box takes the slack, not a spacer beside the pill: a weighted spacer would keep a share for itself.
+                Box(Modifier.weight(1f)) { EnginePillFor(pill, openLabel, onOpenListening, Modifier) }
+                SpeedAndSleepPills(listen, speed, openLabel, onOpenListening, speedIcon = allIcons)
+            }
         }
     }
 }
+
+@StringRes
+private fun EnginePill.label(): Int = when (this) {
+    EnginePill.MAIN -> R.string.engine_quality
+    EnginePill.MAIN_LOWERED -> R.string.engine_quality_lowered
+    EnginePill.LIGHTER -> R.string.engine_eco
+    EnginePill.LIGHTER_AUTO -> R.string.engine_eco_auto
+}
+
+// Locale.ROOT: a machine-formatted number, never "1,2×" (CLAUDE.md code style).
+private fun dockSpeedLabel(speed: Float): String = String.format(Locale.ROOT, "%.1f×", speed)
 
 @Composable
 private fun EnginePillFor(pill: EnginePill, openLabel: String, onOpenListening: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val lighter = pill == EnginePill.LIGHTER || pill == EnginePill.LIGHTER_AUTO
-    val engineLabel = stringResource(
-        when (pill) {
-            EnginePill.MAIN -> R.string.engine_quality
-            EnginePill.MAIN_LOWERED -> R.string.engine_quality_lowered
-            EnginePill.LIGHTER -> R.string.engine_eco
-            EnginePill.LIGHTER_AUTO -> R.string.engine_eco_auto
-        },
-    )
+    val engineLabel = stringResource(pill.label())
     Pill(
         label = engineLabel,
         description = when (pill) {
@@ -207,17 +243,17 @@ internal fun SpeedAndSleepPills(
     speed: Float,
     openLabel: String,
     onOpenListening: () -> Unit,
+    speedIcon: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
-    // Locale.ROOT: a machine-formatted number, never "1,2×" (CLAUDE.md code style).
-    val speedLabel = String.format(Locale.ROOT, "%.1f×", speed)
+    val speedLabel = dockSpeedLabel(speed)
     Pill(
         label = speedLabel,
         description = stringResource(R.string.cd_speed, speedLabel),
         onClickLabel = openLabel,
         containerColor = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
-        icon = R.drawable.ic_tune,
+        icon = if (speedIcon) R.drawable.ic_tune else null,
         onClick = onOpenListening,
         figures = true,
     )
@@ -233,27 +269,91 @@ internal fun SpeedAndSleepPills(
     )
 }
 
-/** Same height as the pills' row: an error never moves the reader's text. */
+/**
+ * The message whole, whatever the language and the font scale, in a row whose height the caller fixes: an error never
+ * moves the reader's text. What is beside the message makes room for it in this order: the icon goes, then "Get voices"
+ * becomes a chevron and the whole row the button.
+ */
 @Composable
-internal fun RowScope.ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenModels: () -> Unit) {
-    Icon(
-        painterResource(R.drawable.ic_info),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.error,
-        modifier = Modifier.size(18.dp),
-    )
-    val message = stringResource(playbackErrorMessage(error))
-    Text(
-        if (stopped) message else stringResource(R.string.engine_switch_failed, message),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
-    if (error == PlaybackError.NO_MODEL) {
-        TextButton(onClick = onOpenModels) { Text(stringResource(R.string.action_get_voices)) }
+internal fun ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenModels: () -> Unit, maxLines: Int, modifier: Modifier = Modifier) {
+    val reason = stringResource(playbackErrorMessage(error))
+    val message = if (stopped) reason else stringResource(R.string.engine_switch_failed, reason)
+    val getVoices = stringResource(R.string.action_get_voices)
+    val style = MaterialTheme.typography.labelMedium
+    val buttonStyle = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        val form = remember(message, getVoices, error, maxLines, constraints, measurer, density, direction, style, buttonStyle) {
+            val padding = ButtonDefaults.TextButtonContentPadding
+            val button = with(density) { measurer.measure(getVoices, buttonStyle, maxLines = 1).size.width.toDp() } +
+                padding.calculateStartPadding(direction) + padding.calculateEndPadding(direction)
+            val forms = if (error == PlaybackError.NO_MODEL) ErrorForm.entries else ErrorForm.entries - ErrorForm.ROW_BUTTON
+            forms.firstOrNull { form ->
+                val action = when {
+                    error != PlaybackError.NO_MODEL -> 0.dp
+                    form == ErrorForm.ROW_BUTTON -> ERROR_CHEVRON + ERROR_GAP
+                    else -> maxOf(button, ButtonDefaults.MinWidth) + ERROR_GAP
+                }
+                val room = maxWidth - action - if (form == ErrorForm.ICON) ERROR_ICON + ERROR_GAP else 0.dp
+                room > 0.dp && measurer.fits(message, style, constraints.copy(minWidth = 0, minHeight = 0, maxWidth = with(density) { room.roundToPx() }), maxLines)
+            } ?: forms.last()
+        }
+        val rowButton = form == ErrorForm.ROW_BUTTON
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (rowButton) {
+                        Modifier.fillMaxHeight().heightIn(min = 48.dp).clickable(onClickLabel = getVoices, role = Role.Button, onClick = onOpenModels)
+                    } else {
+                        Modifier
+                    },
+                ),
+            horizontalArrangement = Arrangement.spacedBy(ERROR_GAP),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (form == ErrorForm.ICON) {
+                Icon(
+                    painterResource(R.drawable.ic_info),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(ERROR_ICON),
+                )
+            }
+            Text(
+                message,
+                style = style,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (rowButton) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(ERROR_CHEVRON),
+                )
+            } else if (error == PlaybackError.NO_MODEL) {
+                TextButton(onClick = onOpenModels) { Text(getVoices) }
+            }
+        }
     }
+}
+
+/** What stands beside an error's message, the roomiest for the message last. */
+private enum class ErrorForm { ICON, NO_ICON, ROW_BUTTON }
+
+private val ERROR_ICON = 18.dp
+private val ERROR_CHEVRON = 24.dp
+private val ERROR_GAP = 8.dp
+
+private fun TextMeasurer.fits(text: String, style: TextStyle, room: Constraints, maxLines: Int): Boolean {
+    val result = measure(text, style, maxLines = maxLines, constraints = room)
+    return !result.didOverflowHeight && !result.didOverflowWidth && !result.multiParagraph.didExceedMaxLines
 }
 
 /** The dock's and the Listen stage's transport: previous, play, next from left to right in every UI ([MediaDirection]). */
@@ -263,7 +363,7 @@ internal fun Controls(listen: ListenState, onPlayPause: () -> Unit, onSkip: (Int
     val haptic: () -> Unit = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
     MediaDirection {
         Row(
-            Modifier.fillMaxWidth().height(CONTROLS_ROW_HEIGHT).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().height(CONTROLS_ROW_HEIGHT).padding(horizontal = 8.dp).readInLayoutDirection(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -63,8 +63,10 @@ import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.ThemeSwatches
 import app.dinle.ui.common.VoicePackNames
+import app.dinle.ui.common.WholeWordText
 import app.dinle.ui.common.forFigures
 import app.dinle.ui.common.label
+import app.dinle.ui.common.readInLayoutDirection
 import app.dinle.ui.common.rememberFollowingSliderState
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.library.languageName
@@ -300,6 +302,7 @@ fun SettingsScreen(
     slot(picking)?.let { slot ->
         AlertDialog(
             onDismissRequest = { picking = null },
+            modifier = Modifier.readInLayoutDirection(),
             confirmButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.action_close)) } },
             title = { Text(stringResource(R.string.settings_pick_model, engineName(slot.kind), languageName(slot.language))) },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -318,6 +321,7 @@ fun SettingsScreen(
     slot(pickingVoice)?.let { slot ->
         AlertDialog(
             onDismissRequest = { pickingVoice = null },
+            modifier = Modifier.readInLayoutDirection(),
             confirmButton = { TextButton(onClick = { pickingVoice = null }) { Text(stringResource(R.string.action_close)) } },
             title = { Text(stringResource(R.string.settings_pick_speaker, engineName(slot.kind), languageName(slot.language))) },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -364,11 +368,10 @@ private fun engineName(kind: EngineKind): String =
 
 @Composable
 internal fun SettingsSupporting(text: String) {
-    Text(
+    WholeWordText(
         text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 2.dp),
+        MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+        Modifier.padding(top = 2.dp),
     )
 }
 
@@ -444,7 +447,7 @@ private fun LinkRow(title: String, detail: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            WholeWordText(title, MaterialTheme.typography.bodyLarge)
             SettingsSupporting(detail)
         }
         Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -478,6 +481,7 @@ internal fun RadioRow(label: String, selected: Boolean, supporting: String? = nu
 private fun BatteryHelpDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.readInLayoutDirection(),
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
         title = { Text(stringResource(R.string.settings_battery_dialog_title)) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

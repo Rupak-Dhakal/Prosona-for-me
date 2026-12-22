@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -178,15 +179,14 @@ private fun ColumnScope.StageDetails(
     StageProgress(chapterProgress, Modifier.fillMaxWidth().widthIn(max = 480.dp))
     val errorName = if (listen.status == PlaybackStatus.ERROR) listen.error ?: "" else listen.error
     // One row at any font scale: the pills hold one line, so the transport below never moves.
-    Row(
-        Modifier.fillMaxWidth().widthIn(max = 480.dp).heightIn(min = 56.dp),
-        // Speed at one end, sleep at the other; the error's icon and text sit together.
-        horizontalArrangement = if (errorName != null) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (errorName != null) {
-            ErrorRow(listen.status == PlaybackStatus.ERROR, playbackErrorOf(errorName), onOpenModels)
-        } else {
+    val row = Modifier.fillMaxWidth().widthIn(max = 480.dp).heightIn(min = 56.dp)
+    if (errorName != null) {
+        // The stage scrolls, so its message may take a line more than the dock's.
+        val maxLines = dockStatusRows(LocalDensity.current.fontScale) + 2
+        ErrorRow(listen.status == PlaybackStatus.ERROR, playbackErrorOf(errorName), onOpenModels, maxLines, row)
+    } else {
+        // Speed at one end, sleep at the other.
+        Row(row, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             SpeedAndSleepPills(listen, speed, stringResource(R.string.listening_title), onOpenListening)
         }
     }

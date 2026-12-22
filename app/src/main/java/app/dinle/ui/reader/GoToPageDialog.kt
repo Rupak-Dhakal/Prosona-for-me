@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import app.dinle.R
+import app.dinle.ui.common.readInLayoutDirection
 import app.dinle.ui.reader.paging.parseGoToPage
 
 /** Longer than any page count, short enough that a stuck key cannot fill the field. */
@@ -46,6 +47,7 @@ fun GoToPageDialog(currentPage: Int, pageCount: Int, onGo: (Int) -> Unit, onDism
     val keyboard = LocalSoftwareKeyboardController.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.readInLayoutDirection(),
         title = { Text(stringResource(R.string.reader_go_to_page)) },
         text = {
             OutlinedTextField(

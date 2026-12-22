@@ -52,9 +52,10 @@ import app.dinle.fonts.FontImportResult
 import app.dinle.fonts.FontRejection
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.common.readInLayoutDirection
 import app.dinle.ui.library.languageName
-import kotlinx.coroutines.launch
 import java.io.IOException
+import kotlinx.coroutines.launch
 
 /**
  * v1.4 spec §4.3: the import action, then My fonts (when any) and the five bundled sections. Each name is drawn in
@@ -240,6 +241,7 @@ private fun FontRow(
 private fun DeleteFontDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.readInLayoutDirection(),
         title = { Text(stringResource(R.string.font_delete_title)) },
         text = { Text(stringResource(R.string.font_delete_body, name)) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

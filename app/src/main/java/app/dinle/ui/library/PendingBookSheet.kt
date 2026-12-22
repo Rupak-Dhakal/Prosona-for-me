@@ -45,6 +45,7 @@ import app.dinle.core.model.BookId
 import app.dinle.ui.common.BOOK_LINK_TYPES
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.forBookText
+import app.dinle.ui.common.readInLayoutDirection
 import app.dinle.ui.theme.TABULAR_NUMS
 import java.text.NumberFormat
 
@@ -171,6 +172,7 @@ fun PendingBookSheet(container: AppContainer, bookId: BookId, onDismiss: () -> U
 fun PendingDeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.readInLayoutDirection(),
         title = { Text(stringResource(R.string.pending_delete_title)) },
         text = { Text(stringResource(R.string.pending_delete_body)) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
