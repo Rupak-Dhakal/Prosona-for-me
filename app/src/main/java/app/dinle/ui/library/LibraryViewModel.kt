@@ -234,7 +234,7 @@ class LibraryViewModel(
 
     fun setLanguage(id: BookId, language: BookLanguage) {
         viewModelScope.launch {
-            // To or from Hindi the text itself changes: a session on the old text ends first, so its place is saved and moves.
+            // To or from Hindi or Arabic the text itself changes: a session on the old text ends first, so its place is saved and moves.
             if (books.book(id)?.let { EpubImporter.changesText(it.language, language) } == true) playback.endSessionFor(id)
             importer.setLanguage(id, language)
         }

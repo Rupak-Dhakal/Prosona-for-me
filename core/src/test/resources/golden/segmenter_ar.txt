@@ -1,0 +1,42 @@
+# Segmenter golden cases for Arabic, in the format of segmenter_wave_a.txt: "> <lang> | <input>".
+
+# Full stop, Arabic question mark and exclamation mark: no letter has a case, so any of them may start a sentence.
+> ar | حلّ المساء أخيرًا. عاد سامر إلى البيت. هل كان متعبًا؟ لا، كان سعيدًا! أعدّ لنفسه الشاي.
+حلّ المساء أخيرًا.
+عاد سامر إلى البيت.
+هل كان متعبًا؟
+لا، كان سعيدًا!
+أعدّ لنفسه الشاي.
+
+# «…» and “…” stay with their sentence, and the verb of saying after them is a sentence of its own; a dash opens a line.
+> ar | «متى ستعود إلى البيت؟» سألت أمي بلطف. «سأعود غدًا صباحًا.» قال لها بهدوء. “حسنًا يا بنيّ!” ابتسمت الأم. — هيا بنا، تأخرنا.
+«متى ستعود إلى البيت؟»
+سألت أمي بلطف.
+«سأعود غدًا صباحًا.»
+قال لها بهدوء.
+“حسنًا يا بنيّ!”
+ابتسمت الأم.
+— هيا بنا، تأخرنا.
+
+# The dot of a title, an initial, an abbreviation or a list number ends nothing; dots that trail off do not either.
+> ar | التقى د. سمير وأ.د. منى في القاهرة. انظر ص. 45 من الكتاب. توقّف قليلًا… ثم تابع السير. كانت تفكر... لكنها لم تتكلم. 1. المقدمة تبدأ هنا.
+التقى د. سمير وأ.د. منى في القاهرة.
+انظر ص. 45 من الكتاب.
+توقّف قليلًا… ثم تابع السير.
+كانت تفكر... لكنها لم تتكلم.
+1. المقدمة تبدأ هنا.
+
+# Years: "م." after a number may end a sentence. Digits of either kind and Latin words start one; 3.5 is one number.
+> ar | انتهت الحرب عام 1945 م. بدأ عهد جديد بعدها. ١٥ مايو كان يومًا طويلًا. بلغ الطول 3.5 أمتار. NASA أعلنت ذلك.
+انتهت الحرب عام 1945 م.
+بدأ عهد جديد بعدها.
+١٥ مايو كان يومًا طويلًا.
+بلغ الطول 3.5 أمتار.
+NASA أعلنت ذلك.
+
+# A verse in ornate brackets, and vocalized text.
+> ar | قَالَ الشَّيْخُ بِهُدُوءٍ. ﴿إِنَّ مَعَ الْعُسْرِ يُسْرًا﴾ ثُمَّ سَكَتَ. هَلْ فَهِمْتَ يَا بُنَيَّ؟ نَعَمْ يَا أَبِي.
+قَالَ الشَّيْخُ بِهُدُوءٍ.
+﴿إِنَّ مَعَ الْعُسْرِ يُسْرًا﴾ ثُمَّ سَكَتَ.
+هَلْ فَهِمْتَ يَا بُنَيَّ؟
+نَعَمْ يَا أَبِي.

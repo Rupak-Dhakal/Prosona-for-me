@@ -12,17 +12,17 @@ import app.dinle.core.model.MIN_SEGMENT_CHARS
 object Segmenter {
     private const val TERMINATORS = ".!?…"
     private const val DASHES = "—–"
-    private const val CLAUSE_MARKS = ";:,"
 
     fun split(text: String, language: BookLanguage): List<Span> {
         if (text.isBlank()) return emptyList()
-        val shaped = sentences(text, language).flatMap { splitLong(text, it) }
+        val clauseMarks = LanguageProfile.of(language).sentenceMarks.clauseMarks
+        val shaped = sentences(text, language).flatMap { splitLong(text, it, clauseMarks) }
         return mergeShort(shaped)
     }
 
     private fun sentences(text: String, language: BookLanguage): List<Span> {
         val marks = LanguageProfile.of(language).sentenceMarks
-        val terminators = TERMINATORS + marks.dandas
+        val terminators = TERMINATORS + marks.dandas + marks.moreTerminators
         val out = mutableListOf<Span>()
         val n = text.length
         var start = skipSpaces(text, 0)
@@ -102,10 +102,19 @@ object Segmenter {
         val token = tokenBefore(text, runStart, marks.tokenPrefix)
         if (token.isEmpty()) return false
         if (token.lowercase(language.locale) in Abbreviations.nonBreaking(language)) return true
+        if (token.length == 1 && token[0] in marks.units && followsNumber(text, runStart)) return false
         if (token.length == 1 && (token[0].isUpperCase() || (marks.caseless && isCaseless(token[0])))) return true // initials: J. R. R.
-        if (marks.caseless && '.' in token && token.any(::isCaseless)) return true // "आई.ए.एस. अफ़सर"
+        // "आई.ए.एस. अफ़सर", "أ.د. سمير"
+        if (marks.caseless && '.' in token && token.any(::isCaseless) && token.split('.').all { it.length <= marks.dottedPartMax }) return true
         // "1. Dünya Savaşı", "3. Oktober": an ordinal. Block-final digits never reach here (no following text).
         return token.length <= marks.ordinalDigits && token.all { it.isDigit() }
+    }
+
+    /** "1990 م.": the one-letter token that ends at [end] has a number before it. */
+    private fun followsNumber(text: String, end: Int): Boolean {
+        var i = end - 2
+        while (i >= 0 && text[i].isWhitespace()) i--
+        return i >= 0 && text[i].isDigit()
     }
 
     private fun tokenBefore(text: String, end: Int, prefix: String): String {
@@ -114,12 +123,12 @@ object Segmenter {
         return text.substring(s, end).trimStart { it in prefix }
     }
 
-    private fun splitLong(text: String, span: Span): List<Span> {
+    private fun splitLong(text: String, span: Span, clauseMarks: String): List<Span> {
         val out = mutableListOf<Span>()
         var s = span.start
         val e = span.end
         while (e - s > MAX_SEGMENT_CHARS) {
-            val cut = cutPoint(text, s, s + MAX_SEGMENT_CHARS)
+            val cut = cutPoint(text, s, s + MAX_SEGMENT_CHARS, clauseMarks)
             out += trim(text, s, cut)
             s = skipSpaces(text, cut)
         }
@@ -128,11 +137,11 @@ object Segmenter {
     }
 
     /** Best cut for a piece starting at [s] that must end by [limit]: clause mark, else space, else hard. */
-    private fun cutPoint(text: String, s: Int, limit: Int): Int {
+    private fun cutPoint(text: String, s: Int, limit: Int, clauseMarks: String): Int {
         for (p in limit - 1 downTo s + 1) {
             val c = text[p]
             // ";:," stay with the left piece; a following space avoids cutting "1,000".
-            if (c in CLAUSE_MARKS && (p + 1 >= text.length || text[p + 1].isWhitespace())) return p + 1
+            if (c in clauseMarks && (p + 1 >= text.length || text[p + 1].isWhitespace())) return p + 1
             // A dash opens the right piece, as it introduces the next clause.
             if (c in DASHES && text.substring(s, p).isNotBlank()) return p
         }

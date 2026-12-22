@@ -110,9 +110,16 @@ class PiperSentencesTest {
         assertEquals("वह आई.ए.एस अफ़सर बनी. सब हँसे.", hi("वह आई.ए.एस. अफ़सर बनी. सब हँसे."))
     }
 
+    /** Only a run of one- and two-letter parts is an abbreviation: Arabic text often lacks the space after a full stop. */
+    @Test fun arabicAbbreviationsAreJoinedForEspeak() {
+        fun ar(s: String) = PiperSentences.joinAbbreviations(s, BookLanguage.AR)
+        assertEquals("وصل أ.م.د خالد إلى القاعة. جلس الجميع.", ar("وصل أ.م.د. خالد إلى القاعة. جلس الجميع."))
+        assertEquals("نام الولد.ثم صحا. ضحك.", ar("نام الولد.ثم صحا. ضحك."))
+    }
+
     @Test fun everyLanguageHasAnEspeakFallbackVoice() {
         assertEquals(
-            "en-us tr es de fr pt-br id vi sv da fi it nl pl cs hu hr ro uk ru hi",
+            "en-us tr es de fr pt-br id vi sv da fi it nl pl cs hu hr ro uk ru hi ar",
             BookLanguage.entries.joinToString(" ") { LanguageProfile.of(it).espeakVoice },
         )
     }

@@ -243,4 +243,35 @@ class EpubImporterRemapTest {
         assertEquals(marks, bookmarkDao.rows.value)
         assertEquals(asEnglish, text().text)
     }
+
+    /** v1.8.0: an Arabic book keeps its joiners (as in the Hijri year's "ه") too, and gives them up again. */
+    @Test
+    fun `a book corrected to Arabic and back moves its marks both ways`() = runTest {
+        setUp()
+        val first = "وقع ذلك سنة 1445 ه\u200D في أول الصيف."
+        val last = "وهذه جملة أخيرة في الصفحة؟"
+        val bytes = PdfImportFixtures.epubBytes("$first $last")
+        val book = BookId(BackupFormat.bookIdFor(Sha256.hex(bytes)))
+        importer.importFrom { bytes.inputStream() }
+        val file = File(dao.books.getValue(book.value).filePath)
+        suspend fun text() = books.book(book)!!.let { BookIndexer.chapterText(file, it.chapters[0], it.language) }
+        val asEnglish = text().text
+        bookmarkDao.insert(
+            mark(BookmarkKind.QUOTE, 0, 0, last, note = null).copy(bookId = book.value, charOffset = asEnglish.indexOf(last)),
+        )
+
+        importer.setLanguage(book, BookLanguage.AR)
+        val arabic = text()
+        assertEquals("$first $last", arabic.text)
+        val quote = bookmarkDao.rows.value.single()
+        assertEquals(arabic.startOf(last), quote.sentenceIndex to quote.charOffset)
+        assertEquals(asEnglish.indexOf(last) + 1, quote.charOffset)
+
+        importer.setLanguage(book, BookLanguage.TR)
+        // Without capitals Turkish reads both as one sentence, and a mark sits on a sentence's start. Its text is kept, though.
+        assertEquals(asEnglish, text().text)
+        assertEquals(0, bookmarkDao.rows.value.single().charOffset)
+        importer.setLanguage(book, BookLanguage.AR)
+        assertEquals(quote, bookmarkDao.rows.value.single())
+    }
 }

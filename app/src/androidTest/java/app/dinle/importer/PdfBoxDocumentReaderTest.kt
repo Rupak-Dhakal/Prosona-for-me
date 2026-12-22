@@ -2,6 +2,7 @@ package app.dinle.importer
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.dinle.core.model.BookLanguage
 import app.dinle.core.pdf.PdfChapterBuilder
 import app.dinle.core.pdf.PdfRejectedException
 import app.dinle.core.pdf.PdfRejection
@@ -11,12 +12,14 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,6 +123,36 @@ class PdfBoxDocumentReaderTest {
         assertEquals(612f, layout.width, 0.5f)
         // The plain text the stripper writes is unchanged by the layout it records.
         assertTrue(page.text, page.text.contains("A Bold Title") && page.text.contains("lighthouse keeper"))
+    }
+
+    /**
+     * v1.8.0: Arabic is painted from the right, each line's first letter last here, as a word processor leaves it. Drawn
+     * in the phone's own Naskh, since no bundled font has the letters.
+     */
+    @Test
+    fun arabicPagesAreReadInReadingOrder() {
+        val naskh = File("/system/fonts/NotoNaskhArabic-Regular.ttf")
+        assumeTrue(naskh.exists())
+        val lines = listOf("كان الحارس يصعد السلم كل مساء في الساعة", "نفسها ثم يشعل المصباح قبل أن تغيب الشمس")
+        val file = File(dir, "arabic.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage()
+            doc.addPage(page)
+            val font = PDType0Font.load(doc, naskh)
+            PDPageContentStream(doc, page).use { content ->
+                lines.forEachIndexed { i, line ->
+                    content.beginText()
+                    content.setFont(font, 14f)
+                    content.newLineAtOffset(540f - font.getStringWidth(line) / 1000f * 14f, 720f - 20f * i)
+                    content.showText(line.reversed())
+                    content.endText()
+                }
+            }
+            doc.save(file)
+        }
+        val book = PdfChapterBuilder.build(reader.read(file), null)
+        assertEquals(BookLanguage.AR, book.indexed.language)
+        assertEquals(lines.joinToString(" "), book.blocks.flatten().joinToString(" ") { it.text })
     }
 
     @Test

@@ -37,12 +37,12 @@ fun scrubberFraction(page: Int, pageCount: Int): Float {
 
 /**
  * The "Go to page" field's value as a 0-based page, or null while "Go" must stay disabled. The user types 1-based
- * page numbers. Only ASCII digits pass (after trimming): `Char.isDigit` would also accept Arabic-Indic and other
- * Unicode digits, and a sign or an exponent is never a page number. Overflow is null, not a wrapped value.
+ * page numbers. Only the digits of a keyboard the app speaks pass (after trimming), ASCII and since v1.8.0 Arabic-Indic:
+ * `Char.isDigit` would also accept every other Unicode digit, and a sign or an exponent is never a page number. Overflow is null, not a wrapped value.
  */
 fun parseGoToPage(text: String, pageCount: Int): Int? {
     val trimmed = text.trim()
-    if (trimmed.isEmpty() || !trimmed.all { it in '0'..'9' }) return null
+    if (trimmed.isEmpty() || !trimmed.all { it in '0'..'9' || it in '٠'..'٩' }) return null
     val page = trimmed.toIntOrNull() ?: return null
     return if (page in 1..pageCount) page - 1 else null
 }

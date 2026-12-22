@@ -30,6 +30,7 @@ enum class AppLanguage(val tag: String?, val endonym: String?) {
     UK("uk", "Українська"),
     RU("ru", "Русский"),
     HI("hi", "हिन्दी"),
+    AR("ar", "العربية"),
     ;
 
     companion object {

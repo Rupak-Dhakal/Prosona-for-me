@@ -34,7 +34,8 @@ enum class BookLanguage(val tag: String) {
     RO("ro"),
     UK("uk"),
     RU("ru"),
-    HI("hi");
+    HI("hi"),
+    AR("ar");
 
     /** Use for every case conversion / lookup on book text. Never rely on Locale.getDefault(). */
     val locale: Locale get() = Locale.forLanguageTag(tag)
@@ -45,7 +46,7 @@ enum class BookLanguage(val tag: String) {
             "eng" to EN, "tur" to TR, "spa" to ES, "ger" to DE, "deu" to DE, "fre" to FR, "fra" to FR, "por" to PT,
             "ind" to ID, "vie" to VI, "swe" to SV, "dan" to DA, "fin" to FI, "ita" to IT, "dut" to NL, "nld" to NL,
             "pol" to PL, "cze" to CS, "ces" to CS, "hun" to HU, "hrv" to HR, "rum" to RO, "ron" to RO,
-            "ukr" to UK, "rus" to RU, "hin" to HI,
+            "ukr" to UK, "rus" to RU, "hin" to HI, "ara" to AR,
         )
 
         fun fromTag(tag: String?): BookLanguage? {

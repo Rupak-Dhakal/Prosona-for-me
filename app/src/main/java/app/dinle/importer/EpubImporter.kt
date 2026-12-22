@@ -484,7 +484,8 @@ class EpubImporter(
     companion object {
         /** Whether a book reads as other display text in [to] than in [from], and so has to be indexed again. */
         fun changesText(from: BookLanguage, to: BookLanguage): Boolean =
-            LanguageProfile.of(from).devanagari != LanguageProfile.of(to).devanagari
+            LanguageProfile.of(from).devanagari != LanguageProfile.of(to).devanagari ||
+                LanguageProfile.of(from).arabicScript != LanguageProfile.of(to).arabicScript
 
         private const val TAG = "EpubImporter"
         private const val THUMB_PX = 400

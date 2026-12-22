@@ -55,6 +55,7 @@ class PageJumpTest {
         assertEquals(0, parseGoToPage("1", 158))
         assertEquals(157, parseGoToPage("158", 158))
         assertEquals(6, parseGoToPage("007", 158))
+        assertEquals(11, parseGoToPage("١٢", 158)) // an Arabic keyboard's 12
     }
 
     @Test
@@ -73,7 +74,7 @@ class PageJumpTest {
         assertNull(parseGoToPage("1e2", 158))
         assertNull(parseGoToPage("1 2", 158))
         assertNull(parseGoToPage("12.0", 158))
-        assertNull(parseGoToPage("١٢", 158)) // Arabic-Indic 12
+        assertNull(parseGoToPage("१२", 158)) // Devanagari 12
         assertNull(parseGoToPage("１２", 158)) // full-width 12
     }
 

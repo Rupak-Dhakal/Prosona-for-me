@@ -68,7 +68,7 @@ class ModelManifestTest {
             "sv_SE-nst-medium", "da_DK-talesyntese-medium", "fi_FI-harri-medium", "it_IT-paola-medium", "nl_BE-nathalie-medium",
             "pl_PL-gosia-medium", "cs_CZ-jirka-medium", "hu_HU-anna-medium", "ro_RO-mihai-medium",
             "uk_UA-ukrainian_tts-medium", "uk_UA-lada-x_low", "ru_RU-irina-medium", "ru_RU-denis-medium",
-            "hi_IN-pratham-medium", "hi_IN-priyamvada-medium",
+            "hi_IN-pratham-medium", "hi_IN-priyamvada-medium", "ar_JO-kareem-medium", "ar_JO-kareem-low",
         ).forEach { voice ->
             val found = (ModelManifest.detect(piper("vits-piper-$voice", "$voice.onnx")) as ManifestResult.Valid).manifest.languages
             assertEquals(setOf(BookLanguage.fromTag(voice)), found)

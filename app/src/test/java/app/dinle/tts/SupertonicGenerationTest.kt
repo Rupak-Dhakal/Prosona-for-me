@@ -4,6 +4,7 @@ import app.dinle.core.model.BookLanguage
 import app.dinle.core.prosody.CommaBreathPlanner
 import app.dinle.core.tts.SynthesisParams
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Spec v3 §5.1: Supertonic gets the planner's tempo as is; the hidden 1.05 baseline is gone. */
@@ -100,6 +101,20 @@ class SupertonicGenerationTest {
         assertEquals("क्या? हाँ! 3.5 रुपये, ठीक है.", hi("क्या? हाँ! 3.5 रुपये, ठीक है."))
         assertEquals("राम। गया॥", SupertonicGeneration.sanitizeForSupertonic("राम। गया॥", BookLanguage.EN))
         assertEquals("hi", SupertonicGeneration.config(SynthesisParams(BookLanguage.HI), voiceCount = 10).extra?.get("lang"))
+    }
+
+    /** v1.8.0: digits and "؛" come out garbled, so words and "،" are given instead. Harakat and "؟" stay as they are. */
+    @Test
+    fun arabicReachesTheModelInWordsItCanRead() {
+        fun ar(text: String) = SupertonicGeneration.sanitizeForSupertonic(text, BookLanguage.AR)
+        assertEquals("جاء المساء، ثم نام الجميع.", ar("جاء المساء؛ ثم نام الجميع."))
+        assertEquals("مَنْ أَنْتَ؟ قال، لا أحد!", ar("مَنْ أَنْتَ؟ قال، لا أحد!"))
+        for (text in listOf("قرأ 25 صفحة.", "قرأ ٢٥ صفحة.")) {
+            assertTrue(ar(text), ar(text).none { it.isDigit() })
+            assertEquals(ar("قرأ 25 صفحة."), ar(text))
+        }
+        assertEquals("25؛", SupertonicGeneration.sanitizeForSupertonic("25؛", BookLanguage.HI))
+        assertEquals("ar", SupertonicGeneration.config(SynthesisParams(BookLanguage.AR), voiceCount = 10).extra?.get("lang"))
     }
 
     @Test

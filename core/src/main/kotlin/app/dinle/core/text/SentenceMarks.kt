@@ -23,11 +23,20 @@ internal class SentenceMarks private constructor(
     val dandas: String = "",
     /** The script has no capitals, so any letter may start a sentence, but not after dots that only trail off. */
     val caseless: Boolean = false,
+    /** Marks that end a sentence as `?` does, on top of `. ! ? …`. */
+    val moreTerminators: String = "",
+    /** Marks a sentence too long for one segment may be cut after. */
+    val clauseMarks: String = CLAUSE_MARKS,
+    /** In a caseless script "ई.पू." is an abbreviation if no part of it is longer than this; a longer one lacks its space. */
+    val dottedPartMax: Int = Int.MAX_VALUE,
+    /** One-letter units that follow a number and may end a sentence, unlike an initial: "عام 1990 م." */
+    val units: String = "",
 ) {
     companion object {
         private const val CLOSERS = "\"”’»)]"
         private const val OPENERS = "\"“«‘"
         private const val TOKEN_PREFIX = "\"“«‘'([{"
+        private const val CLAUSE_MARKS = ";:,"
 
         /** A language whose own marks are not known yet. */
         val DEFAULT: SentenceMarks = SentenceMarks(narrationDash = true)
@@ -50,6 +59,21 @@ internal class SentenceMarks private constructor(
         // Hindi quotes with “…” and ‘…’, and often with the typewriter ones. Two digits: "1. परिचय" is a list number.
         val HINDI: SentenceMarks = SentenceMarks(
             CLOSERS + "'", OPENERS + "'([", narrationDash = true, ordinalDigits = 2, dandas = "।॥", caseless = true,
+        )
+
+        // «…» first, then “…” either way round and the ornate ﴿…﴾ of a verse. Direction marks may stand between a full
+        // stop and the space after it, or before a sentence's first letter. "م." after a number is "AD", or metres.
+        val ARABIC: SentenceMarks = SentenceMarks(
+            CLOSERS + "'“›\uFD3E" + ArabicText.DIRECTION_MARKS,
+            OPENERS + "'”‹([\uFD3F" + ArabicText.DIRECTION_MARKS,
+            TOKEN_PREFIX + "”‹\uFD3F" + ArabicText.DIRECTION_MARKS,
+            narrationDash = true,
+            ordinalDigits = 2,
+            caseless = true,
+            moreTerminators = "؟",
+            clauseMarks = "$CLAUSE_MARKS،؛",
+            dottedPartMax = 2,
+            units = "م",
         )
 
         private fun sameMark(ordinalDigits: Int): SentenceMarks =

@@ -26,6 +26,7 @@ class FontCoverageTest {
         BookLanguage.RO to "ăâîșț", BookLanguage.UK to "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
         BookLanguage.RU to "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
         BookLanguage.HI to "अआइईउऊऋएऐओऔकखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहािीुूृेैोौंःँ़्।",
+        BookLanguage.AR to "ءآأؤإئابةتثجحخدذرزسشصضطظعغفقكلمنهوىي،؛؟\u064B\u064C\u064D\u064E\u064F\u0650\u0651\u0652",
     )
 
     private fun lettersOf(language: BookLanguage): String =
@@ -60,11 +61,13 @@ class FontCoverageTest {
         }
     }
 
-    /** v1.8.0: no Devanagari is bundled, so a Hindi book says "uses the phone's font" on all but the phone's own. */
+    /** v1.8.0: no Devanagari or Arabic is bundled, so such a book says "uses the phone's font" on all but the phone's own. */
     @Test
-    fun everyBundledFontLeavesDevanagariToThePhone() {
+    fun everyBundledFontLeavesDevanagariAndArabicToThePhone() {
         val (phone, bundled) = FontCatalog.builtIns.partition { it.id == "builtin:roboto" }
-        assertEquals(13, bundled.count { BookLanguage.HI in it.systemLettersFor })
+        for (language in listOf(BookLanguage.HI, BookLanguage.AR)) {
+            assertEquals(13, bundled.count { language in it.systemLettersFor })
+        }
         assertEquals(emptySet<BookLanguage>(), phone.single().systemLettersFor)
     }
 

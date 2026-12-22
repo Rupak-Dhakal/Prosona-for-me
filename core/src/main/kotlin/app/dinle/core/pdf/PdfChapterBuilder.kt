@@ -38,6 +38,10 @@ object PdfChapterBuilder {
     private const val TURKISH_PER_MILLE = 5
     private val turkishOnly = setOf('ı', 'İ', 'ğ', 'Ğ', 'ş', 'Ş')
 
+    /** Persian and Urdu write these on every page; an Arabic book only in a borrowed name. Not `ی` and `ک`: some fonts say so. */
+    private const val PERSIAN_URDU = "پچژگٹڈڑے"
+    private const val FOREIGN_PER_CENT = 1
+
     private val producerTitle = Regex(
         "^(?:untitled.*|microsoft (?:word|powerpoint|excel) - .*|.*\\.(?:docx?|pdf|indd|odt|rtf|tex|txt|pages|qxd))$",
         RegexOption.IGNORE_CASE,
@@ -50,7 +54,7 @@ object PdfChapterBuilder {
      * [PdfRejection.SCANNED_OR_EMPTY] when there is no text to read.
      */
     fun build(input: PdfDocumentInput, fallbackTitle: String?, languageOverride: BookLanguage? = null): PdfBook {
-        val stated = languageOverride ?: BookLanguage.fromTag(input.languageTag)
+        val stated = languageOverride ?: arabicByScript(input) ?: BookLanguage.fromTag(input.languageTag)
         val pages = PdfTextCleaner.cleanPages(input.pages, stated)
         if (PdfTextCleaner.isScannedOrEmpty(pages)) throw PdfRejectedException(PdfRejection.SCANNED_OR_EMPTY)
         val language = stated ?: guessLanguage(pages)
@@ -150,6 +154,25 @@ object PdfChapterBuilder {
     }
 
     private fun cleanFileName(name: String): String = TextCleaner.clean(name.replace(fileExtension, "").replace('_', ' '))
+
+    /**
+     * v1.8.0: Arabic when most letters of the file are Arabic's. Asked before the pages are read, because it decides the
+     * order they are read in, and even of a file that says "en-US": Word writes its own language there. A Persian or
+     * Urdu book, by its tag or by the letters Arabic does not have, stays unknown.
+     */
+    internal fun arabicByScript(input: PdfDocumentInput): BookLanguage? {
+        if (!input.languageTag.isNullOrBlank() && BookLanguage.fromTag(input.languageTag) == null) return null
+        var letters = 0L
+        var arabic = 0L
+        var foreign = 0L
+        for (page in input.pages) for (c in page.text) {
+            if (!c.isLetter()) continue
+            letters++
+            if (RtlPdfText.isRtlLetter(c) && c >= '\u0600') arabic++
+            if (c in PERSIAN_URDU) foreign++
+        }
+        return BookLanguage.AR.takeIf { arabic * 2 > letters && foreign * 100 < arabic * FOREIGN_PER_CENT }
+    }
 
     internal fun guessLanguage(pages: List<PdfCleanPage>): BookLanguage? {
         var letters = 0L

@@ -41,8 +41,13 @@ object PiperSentences {
         val nonBreaking = Abbreviations.nonBreaking(language)
         val joined = dottedWord.replace(text) { m ->
             val word = m.groupValues[1]
-            // Devanagari has no capitals: there any single letter is an initial, and so is a dotted run ("आई.ए.एस.").
-            val initial = if (profile.devanagari) word.length == 1 || '.' in word else word.length == 1 && word[0].isUpperCase()
+            // Without capitals any single letter is an initial, and so is a dotted run ("आई.ए.एस."); in Arabic only one of
+            // short parts ("أ.م.د."), as in the Segmenter.
+            val initial = when {
+                !profile.caseless -> word.length == 1 && word[0].isUpperCase()
+                profile.arabicScript -> word.split('.').let { parts -> parts.all { it.length <= 2 } && (parts.size > 1 || word.length == 1) }
+                else -> word.length == 1 || '.' in word
+            }
             if (initial || word.lowercase(language.locale) in nonBreaking) word else m.value
         }
         if (!profile.lowercasesAfterOrdinalForEspeak) return joined
