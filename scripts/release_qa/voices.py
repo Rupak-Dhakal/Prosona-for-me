@@ -13,8 +13,9 @@ import sherpa_onnx
 from . import models
 from .speech import Clip
 
-# WeSpeaker ResNet34, same sentence, different voices. Two takes of one voice score above this.
-MAX_SIMILARITY = 0.90
+# Measured in English, Arabic and Hindi: one voice against itself on two sentences scores 0.70 to 0.86 (0.78 to 0.84 on
+# average), and higher still on one sentence; the closest two different voices score 0.64.
+MAX_SIMILARITY = 0.75
 
 
 class VoicePrint:
