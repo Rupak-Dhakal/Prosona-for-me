@@ -1,0 +1,14 @@
+Prosona je mirna aplikacija za čitanje EPUB i PDF knjiga na Androidu, u kojoj je čitanje na prvom mjestu, uz neobavezne neuronske glasove na uređaju za trenutke kad slušanje pomaže: za odmor očiju, za čitanje uz slabovidnost ili disleksiju ili za slušanje bez ruku, u pokretu. Radi 100% bez interneta: bez mrežnih dozvola, bez telemetrije i bez ovisnosti o oblaku.
+
+Dodaj vlastite EPUB i tekstualne PDF datoteke (Prosona ne dolazi s unaprijed učitanim knjigama) i čitaj svojim tempom. Ako dodaš glasovni paket, Prosona može čitati naglas i pritom sinkronizirano isticati svaku rečenicu.
+
+Prosona se do verzije 1.5.3 zvala Dinle. Sigurnosne kopije izrađene u aplikaciji Dinle (.dinle.json, .dinle.zip) vraćaju se u Prosonu takve kakve jesu.
+
+Glavne značajke:
+- Ugodno čitanje: biraj između vodoravnih stranica i okomitog pomicanja, između 14 ugrađenih fontova ili uvezi vlastite .ttf/.otf fontove, prilagodi svjetlinu u čitaču bez sistemskih dozvola i odaberi temu Papir, Sepija, Noć ili AMOLED crnu.
+- Neobavezna neuronska sinteza govora bez interneta: Supertonic 3 (visoke kvalitete) radi lokalno na tvom uređaju putem sherpa-onnx i čita hrvatski. Lakši Piper VITS glasovi, koji štede bateriju, postoje za neke druge jezike; za hrvatski nisu dostupni. Nakon uvoza glasovnih modela internet nije potreban.
+- Glasovna podjela bez interneta: analizira drame i prozu kako bi pripovjedaču i likovima dodijelila različite glasove, bez ponovnog učitavanja glasovnog modela. Automatska dodjela glasova zasad nije dostupna za hrvatski.
+- Knjige i Dnevnik: složi knjige na vlastite police, prati vrijeme čitanja i slušanja, spremaj oznake i citate s bilješkama te izvezi citate u .txt ili .md.
+- Rječnik izgovora: ispravi kako se izgovaraju imena, kratice i strane riječi, za sve knjige ili samo za jednu.
+- Lokalna sigurnosna kopija i vraćanje: izvezi i vrati knjige, citate, statistiku, glasovne podjele i po želji EPUB i PDF datoteke kao .prosona.json ili .prosona.zip.
+- Privatnost u samoj izradi: nema dozvole INTERNET, nema širokih dozvola za pohranu, a licencija je otvorenog koda GNU GPL v3.0.

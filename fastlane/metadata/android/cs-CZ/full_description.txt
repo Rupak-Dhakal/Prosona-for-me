@@ -1,0 +1,14 @@
+Prosona je klidná čtečka EPUB a PDF pro Android, kde je čtení na prvním místě. Když ti pomůže poslech, nabízí volitelné neuronové hlasy přímo v zařízení: pro odpočinek očí, pro čtení se slabozrakostí nebo dyslexií, nebo pro poslech na cestách bez použití rukou. Funguje 100% offline: žádná síťová oprávnění, žádná telemetrie a žádná závislost na cloudu.
+
+Přines si vlastní soubory EPUB a textové PDF (Prosona neobsahuje žádné předem nahrané knihy) a čti svým tempem. Když přidáš hlasový balíček, Prosona umí číst nahlas a přitom synchronně zvýrazňovat větu po větě.
+
+Do verze 1.5.3 se Prosona jmenovala Dinle. Zálohy vytvořené v Dinle (.dinle.json, .dinle.zip) se v aplikaci Prosona obnoví tak, jak jsou.
+
+Hlavní funkce:
+- Pohodlné čtení: přepínej mezi vodorovnými Stránkami a svislým Rolováním, vybírej ze 14 přibalených písem nebo importuj vlastní .ttf/.otf, upravuj jas přímo ve čtečce bez oprávnění k nastavení systému a zvol motiv Papír, Sépie, Noc nebo černý AMOLED.
+- Volitelná neuronová řeč offline: Supertonic 3 (vysoká kvalita) nebo Piper VITS (úsporný režim šetrný k baterii) běží přímo v tvém zařízení přes sherpa-onnx. Po importu hlasových modelů není potřeba internet.
+- Vícehlasé obsazení offline: automaticky analyzuje divadelní hry i prózu a přidělí vypravěči a postavám různé hlasy bez opětovného načítání enginu. Automatické přidělování hlasů zatím není dostupné pro knihy v češtině.
+- Knihovna a Deník: třiď knihy do vlastních poliček, sleduj čas čtení a poslechu, ukládej záložky u vět a citáty s poznámkami a exportuj citáty do .txt nebo .md.
+- Slovník výslovnosti: uprav, jak se vyslovují jména, zkratky a cizí výrazy, pro všechny knihy nebo pro jednu.
+- Místní zálohování a obnovení: exportuj a obnov celou knihovnu, citáty, statistiky, obsazení hlasů a volitelně i soubory EPUB a PDF jako .prosona.json nebo .prosona.zip.
+- Soukromí už v návrhu: žádné oprávnění INTERNET, žádná široká oprávnění k úložišti a otevřená licence GNU GPL v3.0.
