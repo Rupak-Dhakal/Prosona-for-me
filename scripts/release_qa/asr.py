@@ -70,9 +70,13 @@ def _distance(a: list[str] | str, b: list[str] | str) -> int:
     return row[-1]
 
 
+# "To be continued": what Whisper adds to Russian that ends in silence, learnt from subtitles.
+_INVENTED = re.compile(r"\s*Продолжение следует\W*$")
+
+
 def score(heard: str, probe: Probe) -> tuple[float, float, list[str]]:
     """(CER, WER, numbers that were not heard)."""
-    want, got = canonical(probe.text, probe), canonical(heard, probe)
+    want, got = canonical(probe.text, probe), canonical(_INVENTED.sub("", heard), probe)
     # Whisper sometimes writes a clip out twice. Speech that really repeats is twice as long, which the rate check catches.
     words = got.split()
     half = len(words) // 2
