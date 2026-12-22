@@ -109,8 +109,12 @@ class Supertonic(_Engine):
     def _call(self, text: str, chunk: dict, voice: int) -> np.ndarray:
         config = sherpa_onnx.GenerationConfig()
         config.sid, config.speed, config.num_steps = voice, chunk["speed"], chunk["numSteps"]
-        config.extra["lang"] = self.lang
-        config.extra["seed"] = str(chunk["seed"])
+        # Assigned whole: `extra` reads back as a copy, so `config.extra["lang"] = ...` changes nothing, and Supertonic
+        # then speaks every language as English with a random seed.
+        extra = {"lang": self.lang, "seed": str(chunk["seed"])}
+        config.extra = extra
+        if dict(config.extra) != extra:
+            raise RuntimeError(f"sherpa-onnx dropped {extra}: it holds {dict(config.extra)}")
         return np.asarray(self._tts.generate(text, config).samples, np.float32)
 
     def speak(self, lang: str, probe: str, chunks: list[dict], voice: int = 0) -> Clip:
