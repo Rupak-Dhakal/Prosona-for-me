@@ -13,6 +13,7 @@ import app.dinle.core.text.TextCleaner
 import app.dinle.core.tts.SynthesisParams
 import app.dinle.data.Settings
 import app.dinle.playback.CommaBreathStitcher
+import app.dinle.tts.PiperLetters
 import app.dinle.tts.PiperSentences
 import app.dinle.tts.SupertonicGeneration
 import kotlinx.coroutines.runBlocking
@@ -78,6 +79,9 @@ class SpeakTextExportTest {
             "{\"display\":${display.json()},\"speakText\":${segment.speakText.json()}," +
                 "\"supertonic\":${calls.map { SupertonicGeneration.sanitizeForSupertonic(it, language) }.json()}," +
                 "\"piper\":${calls.map { PiperSentences.joinAbbreviations(it, language) }.json()}," +
+                "\"piperLetters\":${calls.joinToString(",", "[", "]") { call ->
+                    PiperLetters.sentences(call, language).map { String(it, 0, it.size) }.json()
+                }}," +
                 "\"speed\":${plan.ttsSpeed},\"numSteps\":${generation.numSteps},\"seed\":${generation.extra!!.getValue("seed")}," +
                 "\"gapMs\":${plan.trailingPauseMs},\"commaPauseMs\":${plan.commaPauseMs}}"
         }

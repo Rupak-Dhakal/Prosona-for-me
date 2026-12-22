@@ -5,6 +5,7 @@ The strings, tempo, steps, seed and pauses all come from the app (SpeakTextExpor
 
 from __future__ import annotations
 
+import json
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -129,6 +130,9 @@ class Piper(_Engine):
         self.voices = max(1, self._tts.num_speakers)
         self._voice = self._tts.lang or espeak_voice
         self._phonemize = phonemizer
+        # ModelManifest.Eco.readsLetters: this voice gets the app's PiperLetters instead of espeak's phonemes.
+        config = json.loads(next(d.glob("*.onnx.json")).read_text(encoding="utf-8"))
+        self._letters = config.get("phoneme_type") == "text"
 
     @staticmethod
     def _sentences(raw: list[list[int]]) -> list[list[int]]:
@@ -148,7 +152,11 @@ class Piper(_Engine):
 
     def _call(self, text: str, chunk: dict, voice: int) -> np.ndarray:
         parts = []
-        for sentence in self._sentences(self._phonemize(text, self._voice)):
+        if self._letters:
+            sentences = [[ord(c) for c in s] for s in chunk["piperLetters"][chunk["piper"].index(text)]]
+        else:
+            sentences = self._sentences(self._phonemize(text, self._voice))
+        for sentence in sentences:
             config = sherpa_onnx.GenerationConfig()
             config.sid, config.speed = voice, chunk["speed"]
             config.phoneme_codepoints = [sentence]

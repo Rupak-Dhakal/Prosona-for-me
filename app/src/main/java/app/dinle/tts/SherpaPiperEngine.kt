@@ -15,12 +15,13 @@ import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 
 /**
  * ECO engine (Piper/VITS, one language, 22.05 kHz). sherpa-onnx ≥ 2.0 ignores `dataDir`, so text is phonemized
- * by [phonemizer] and passed as phoneme codepoints; the API list is at the top of SherpaSupertonicEngine.kt.
+ * by [phonemizer] and passed as phoneme codepoints; a voice trained on letters gets [PiperLetters] instead. The
+ * API list is at the top of SherpaSupertonicEngine.kt.
  * "tts-synth" thread only.
  */
 class SherpaPiperEngine(
     override val profile: EngineProfile,
-    manifest: ModelManifest.Eco,
+    private val manifest: ModelManifest.Eco,
     private val phonemizer: EspeakPhonemizer,
 ) : TtsEngine {
     private val tts: OfflineTts
@@ -29,7 +30,7 @@ class SherpaPiperEngine(
 
     init {
         require(profile.kind == EngineKind.ECO) { "not an ECO profile: $profile" }
-        phonemizer.ensureInitialized(manifest.espeakData)
+        if (!manifest.readsLetters) phonemizer.ensureInitialized(manifest.espeakData)
         tts = OfflineTts(
             config = OfflineTtsConfig(
                 model = OfflineTtsModelConfig(
@@ -51,7 +52,11 @@ class SherpaPiperEngine(
     override fun synthesize(text: String, params: SynthesisParams, isCancelled: () -> Boolean): ShortArray? {
         check(!closed) { "engine closed" }
         require(params.language == language) { "this voice speaks ${language.tag}, not ${params.language.tag}" }
-        val sentences = PiperSentences.prepare(phonemizer.phonemize(PiperSentences.joinAbbreviations(text, language), espeakVoice))
+        val sentences = if (manifest.readsLetters) {
+            PiperLetters.sentences(text, language)
+        } else {
+            PiperSentences.prepare(phonemizer.phonemize(PiperSentences.joinAbbreviations(text, language), espeakVoice))
+        }
         if (sentences.isEmpty()) return ShortArray(0)
         val sid = params.voiceId.coerceIn(0, voiceCount - 1)
         // One sherpa call per sentence (see PiperSentences): every sentence is spoken, cancel checked between them.
@@ -61,7 +66,7 @@ class SherpaPiperEngine(
                 sid = sid,
                 phonemeCodepoints = arrayOf(sentence),
             )
-            // Text is already phonemized; sherpa wants "" when phonemeCodepoints is set.
+            // Text is already phonemes or letters; sherpa wants "" when phonemeCodepoints is set.
             tts.generateWithConfigAndCallback("", config, SherpaProgressCallback(isCancelled)).samples
         } ?: return null
         return Pcm.toTrimmedPcm16(samples, sampleRate)

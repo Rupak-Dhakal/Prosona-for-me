@@ -13,7 +13,7 @@
 package app.dinle.tts
 
 import app.dinle.core.model.BookLanguage
-import app.dinle.core.text.ArabicNumbers
+import app.dinle.core.text.NumberSpeller
 import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.EngineProfile
 import app.dinle.core.tts.SynthesisParams
@@ -103,14 +103,15 @@ internal object SupertonicGeneration {
      */
     fun sanitizeForSupertonic(text: String, language: BookLanguage): String = when (language) {
         BookLanguage.TR -> foldCircumflexes(text)
-        BookLanguage.HI -> dandasToFullStops(text)
-        BookLanguage.AR -> ArabicNumbers.spell(text).replace('؛', '،')
-        else -> text
+        BookLanguage.HI -> NumberSpeller.spell(dandasToFullStops(text), language)
+        BookLanguage.AR -> NumberSpeller.spell(text, language).replace('؛', '،')
+        else -> NumberSpeller.spell(text, language)
     }
 
-    // v1.8.0, Arabic, measured with sherpa-onnx 2.0.3: digits of either kind come out garbled, their words do not; "؛" is
-    // not in the model's alphabet and spoils the word before it, while "،" and "؟" pause as "," and "?" do. Harakat are
-    // read. Piper needs neither: espeak-ng reads digits and "؛" itself.
+    // v1.8.0, measured with sherpa-onnx 2.0.3: digits come out garbled in every language but English, their words do not.
+    // Turkish has them spelled in speakText already. In Arabic "؛" is not in the model's alphabet and spoils the word
+    // before it, while "،" and "؟" pause as "," and "?" do. Harakat are read. Piper needs none of this: espeak-ng reads
+    // digits and "؛" itself.
 
     /**
      * v1.8.0: with sherpa-onnx 2.0.3 the model reads straight through a "॥", and gives a "।" a longer gap than any other
