@@ -1,0 +1,14 @@
+Prosona este un cititor de EPUB și PDF pentru Android, liniștit și gândit în primul rând pentru lectură, cu voci neurale opționale pe dispozitiv pentru momentele în care ascultarea ajută: ca să-ți odihnești ochii, ca să citești cu vedere slabă sau dislexie ori ca să asculți fără mâini, din mers. Funcționează 100% offline: fără permisiuni de rețea, fără telemetrie și fără dependență de cloud.
+
+Adaugă propriile fișiere EPUB și PDF cu text (Prosona nu include cărți preîncărcate) și citește în ritmul tău. Dacă adaugi un pachet de voce, Prosona poate citi cu voce tare, evidențiind sincronizat fiecare propoziție.
+
+Prosona s-a numit Dinle până la versiunea 1.5.3. Backupurile făcute cu Dinle (.dinle.json, .dinle.zip) se restaurează în Prosona așa cum sunt.
+
+Funcții principale:
+- Lectură confortabilă: alege între pagini orizontale și derulare verticală, între 14 fonturi incluse sau importă propriile fonturi .ttf/.otf, reglează luminozitatea din cititor fără permisiuni de sistem și alege tema Hârtie, Sepia, Noapte sau Negru AMOLED.
+- Voce neurală offline, opțională: rulează Supertonic 3 (calitate înaltă) sau Piper VITS (mai ușoară pentru baterie) local, pe dispozitivul tău, prin sherpa-onnx. Nu ai nevoie de internet după ce imporți modelele de voce.
+- Distribuție pe mai multe voci, offline: analizează automat piesele de teatru și proza ca să atribuie voci distincte naratorului și personajelor, fără reîncărcarea motorului.
+- Bibliotecă și Jurnal: organizează cărțile pe rafturi, urmărește timpul de citit și de ascultat, salvează marcaje și citate cu note și exportă citatele în .txt sau .md.
+- Dicționar de pronunție: corectează cum se spun numele, abrevierile și cuvintele străine, pentru toate cărțile sau pentru una singură, plus citirea contextuală a numerelor romane.
+- Backup și restaurare locale: exportă și restaurează biblioteca, citatele, statisticile, distribuțiile de voci și, opțional, fișierele EPUB și PDF ca .prosona.json sau .prosona.zip.
+- Confidențialitate din construcție: nicio permisiune INTERNET, nicio permisiune largă de stocare și licență open-source GNU GPL v3.0.

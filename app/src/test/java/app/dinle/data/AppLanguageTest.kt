@@ -11,6 +11,10 @@ class AppLanguageTest {
         assertEquals("tr", AppLanguage.TR.tag)
         assertEquals("es", AppLanguage.ES.tag)
         assertEquals("de", AppLanguage.DE.tag)
+        assertEquals("fr", AppLanguage.FR.tag)
+        assertEquals("it", AppLanguage.IT.tag)
+        assertEquals("pt", AppLanguage.PT.tag)
+        assertEquals("ro", AppLanguage.RO.tag)
     }
 
     @Test fun readsTheFirstLanguageOfAList() {
@@ -21,12 +25,17 @@ class AppLanguageTest {
         assertEquals(AppLanguage.EN, AppLanguage.fromLanguageTags("en_GB,tr"))
         assertEquals(AppLanguage.ES, AppLanguage.fromLanguageTags("es-419,en"))
         assertEquals(AppLanguage.DE, AppLanguage.fromLanguageTags("DE-AT"))
+        assertEquals(AppLanguage.FR, AppLanguage.fromLanguageTags("fr-CA,en"))
+        assertEquals(AppLanguage.IT, AppLanguage.fromLanguageTags("it-CH"))
+        assertEquals(AppLanguage.PT, AppLanguage.fromLanguageTags("pt-BR"))
+        assertEquals(AppLanguage.PT, AppLanguage.fromLanguageTags("pt-PT,en"))
+        assertEquals(AppLanguage.RO, AppLanguage.fromLanguageTags("ro-MD"))
     }
 
     @Test fun emptyOrUnsupportedIsSystem() {
         assertEquals(AppLanguage.SYSTEM, AppLanguage.fromLanguageTags(null))
         assertEquals(AppLanguage.SYSTEM, AppLanguage.fromLanguageTags(""))
-        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromLanguageTags("fr-FR"))
+        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromLanguageTags("ja-JP"))
     }
 
     @Test fun everyLanguageRoundTripsThroughItsTag() {

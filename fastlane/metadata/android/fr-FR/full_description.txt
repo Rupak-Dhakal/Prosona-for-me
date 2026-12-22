@@ -1,0 +1,14 @@
+Prosona est une application Android calme, pensée d’abord pour la lecture d’EPUB et de PDF, avec des voix neuronales en option sur ton appareil pour les moments où écouter aide : pour reposer les yeux, pour lire avec une basse vision ou une dyslexie, ou pour écouter les mains libres en déplacement. Elle fonctionne 100 % hors ligne : aucune permission réseau, aucune télémétrie et aucune dépendance au cloud.
+
+Apporte tes propres fichiers EPUB et PDF contenant du texte (Prosona ne fournit aucun livre préchargé) et lis à ton rythme. Si tu ajoutes un paquet de voix, Prosona peut lire à voix haute en surlignant chaque phrase au fil de la lecture.
+
+Prosona s’appelait Dinle jusqu’à la version 1.5.3. Les sauvegardes faites avec Dinle (.dinle.json, .dinle.zip) se restaurent telles quelles dans Prosona.
+
+Fonctions principales :
+- Lecture confortable : choisis entre des pages horizontales et un défilement vertical, parmi 14 polices incluses ou importe les tiennes (.ttf/.otf), règle la luminosité dans le lecteur sans permission sur les réglages système, et choisis un thème Papier, Sépia, Nuit ou Noir AMOLED.
+- Synthèse vocale neuronale en option, hors ligne : fais tourner Supertonic 3 (haute qualité) ou Piper VITS (plus léger, qui ménage la batterie) sur ton appareil avec sherpa-onnx. Aucune connexion à internet n’est nécessaire une fois les modèles de voix importés.
+- Distribution à plusieurs voix, hors ligne : analyse les pièces de théâtre et les récits en prose pour attribuer des voix distinctes au narrateur et aux personnages, sans recharger le moteur.
+- Bibliothèque et Journal complets : range tes livres sur des étagères, suis ton temps de lecture et d’écoute, garde des signets et des citations annotées, et exporte les citations en .txt ou .md.
+- Dictionnaire de prononciation : corrige la façon de dire les noms, abréviations et mots étrangers, pour tous les livres ou pour un seul, avec une lecture contextuelle des chiffres romains.
+- Sauvegarde et restauration locales : exporte et restaure toute ta bibliothèque, tes citations, tes statistiques, tes distributions de voix et, si tu veux, les fichiers EPUB et PDF en .prosona.json ou .prosona.zip.
+- Respect de la vie privée dès la conception : aucune permission INTERNET, aucune permission de stockage étendu, et une licence libre GNU GPL v3.0.

@@ -1,0 +1,14 @@
+Prosona è un lettore di EPUB e PDF per Android, sereno e pensato prima di tutto per leggere, con voci neurali opzionali sul tuo dispositivo per quando ascoltare aiuta: per riposare la vista, per leggere con ipovisione o dislessia, o per ascoltare a mani libere in movimento. Funziona al 100% offline: nessun permesso di rete, nessuna telemetria e nessuna dipendenza dal cloud.
+
+Porta i tuoi file EPUB e PDF con testo (Prosona non include libri precaricati) e leggi al tuo ritmo. Se aggiungi un pacchetto voce, Prosona può leggere ad alta voce evidenziando ogni frase mentre la senti.
+
+Fino alla versione 1.5.3 Prosona si chiamava Dinle. I backup creati con Dinle (.dinle.json, .dinle.zip) si ripristinano in Prosona così come sono.
+
+Funzioni principali:
+- Lettura comoda: scegli tra pagine orizzontali e scorrimento verticale, tra 14 caratteri inclusi o importa i tuoi (.ttf/.otf), regola la luminosità nel lettore senza permessi sulle impostazioni di sistema e scegli il tema Carta, Seppia, Notte o Nero AMOLED.
+- Voce neurale offline opzionale: usa Supertonic 3 (alta qualità) o Piper VITS (modalità Eco, che risparmia batteria) direttamente sul tuo dispositivo tramite sherpa-onnx. Dopo aver importato i modelli vocali non serve internet.
+- Cast a più voci offline: analizza opere teatrali e prosa per assegnare voci distinte a narratore e personaggi, senza ricaricare il motore.
+- Libreria e Diario completi: organizza i libri in scaffali personalizzati, tieni traccia del tempo di lettura e ascolto, salva segnalibri e citazioni annotate ed esporta le citazioni in .txt o .md.
+- Dizionario di pronuncia: correggi come vengono letti nomi, abbreviazioni e parole straniere, per tutti i libri o per uno solo, con lettura contestuale dei numeri romani.
+- Backup e ripristino locali: esporta e ripristina l’intera libreria, citazioni, statistiche, cast vocali e, se vuoi, i file EPUB e PDF come .prosona.json o .prosona.zip.
+- Privacy fin dalla progettazione: nessun permesso INTERNET, nessun permesso di accesso esteso alla memoria e licenza open source GNU GPL v3.0.
