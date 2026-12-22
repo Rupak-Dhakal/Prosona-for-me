@@ -20,8 +20,8 @@ object PiperSentences {
     private val sentenceEnds: Set<Int> = setOf('.'.code, '?'.code, '!'.code)
     private const val SPACE: Int = ' '.code
 
-    // A whole word (inner dots allowed, "z.B.") and its final dot, with more text after it.
-    private val dottedWord = Regex("(?<![\\p{L}\\p{N}.])(\\p{L}(?:[\\p{L}.]*\\p{L})?)\\.(?=\\s+\\S)")
+    // A whole word (inner dots allowed, "z.B."; vowel signs too, "डॉ.") and its final dot, with more text after it.
+    private val dottedWord = Regex("(?<![\\p{L}\\p{M}\\p{N}.])(\\p{L}(?:[\\p{L}\\p{M}.]*[\\p{L}\\p{M}])?)\\.(?=\\s+\\S)")
 
     // Up to two digits, like the Segmenter's German ordinals: "3. Oktober", "19. Jahrhundert", never "1990. Dann".
     private val germanOrdinal = Regex("(?<![\\p{L}\\p{N}.,])(\\d{1,2}\\.\\s+)(\\p{Lu})")
@@ -41,7 +41,8 @@ object PiperSentences {
         val nonBreaking = Abbreviations.nonBreaking(language)
         val joined = dottedWord.replace(text) { m ->
             val word = m.groupValues[1]
-            val initial = word.length == 1 && word[0].isUpperCase()
+            // Devanagari has no capitals: there any single letter is an initial, and so is a dotted run ("आई.ए.एस.").
+            val initial = if (profile.devanagari) word.length == 1 || '.' in word else word.length == 1 && word[0].isUpperCase()
             if (initial || word.lowercase(language.locale) in nonBreaking) word else m.value
         }
         if (!profile.lowercasesAfterOrdinalForEspeak) return joined

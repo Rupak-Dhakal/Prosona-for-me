@@ -12,7 +12,9 @@ import org.junit.Test
 class LocaleFitBudgetTest {
     private val scales = listOf(1.0f, 1.3f, 2.0f)
 
-    private fun widthDp(text: String, sizeSp: Float, scale: Float): Float = text.length * sizeSp * scale * 0.6f
+    /** Marks above and below a Devanagari headline (matras, virama, nukta) are characters without a width of their own. */
+    private fun widthDp(text: String, sizeSp: Float, scale: Float): Float =
+        text.count { it.category != CharCategory.NON_SPACING_MARK } * sizeSp * scale * 0.6f
 
     private fun check(keys: List<String>, sizeSp: Float, roomDp: Float, scales: List<Float> = this.scales) {
         for (language in FITTED_LOCALES) {

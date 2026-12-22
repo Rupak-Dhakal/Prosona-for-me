@@ -287,7 +287,7 @@ class ReaderViewModel(
             val tree = async {
                 val toc = withContext(Dispatchers.IO) {
                     // v1.6: a PDF's chapters already are its outline; only an EPUB has a contents tree to parse.
-                    runCatching { epubFile()?.let { BookIndexer.toc(it, book.chapters) } }.getOrNull()
+                    runCatching { epubFile()?.let { BookIndexer.toc(it, book.chapters, book.language) } }.getOrNull()
                 }
                 TocNavigation.contentsTree(book.chapters, toc.orEmpty())
             }

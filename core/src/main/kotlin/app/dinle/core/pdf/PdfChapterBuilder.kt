@@ -46,19 +46,21 @@ object PdfChapterBuilder {
 
     /**
      * Cleans [input] and builds its chapters. [fallbackTitle] is the picked file's name when the PDF has no usable
-     * title. Throws [PdfRejectedException] with [PdfRejection.SCANNED_OR_EMPTY] when there is no text to read.
+     * title. [languageOverride] is the reader's own choice and wins over the file's. Throws [PdfRejectedException] with
+     * [PdfRejection.SCANNED_OR_EMPTY] when there is no text to read.
      */
-    fun build(input: PdfDocumentInput, fallbackTitle: String?): PdfBook {
-        val pages = PdfTextCleaner.cleanPages(input.pages)
+    fun build(input: PdfDocumentInput, fallbackTitle: String?, languageOverride: BookLanguage? = null): PdfBook {
+        val stated = languageOverride ?: BookLanguage.fromTag(input.languageTag)
+        val pages = PdfTextCleaner.cleanPages(input.pages, stated)
         if (PdfTextCleaner.isScannedOrEmpty(pages)) throw PdfRejectedException(PdfRejection.SCANNED_OR_EMPTY)
-        val language = BookLanguage.fromTag(input.languageTag) ?: guessLanguage(pages)
+        val language = stated ?: guessLanguage(pages)
         val spans = outlineSpans(input.outline, pages.size, language) ?: chunkSpans(0, pages.size - 1, language)
 
         var start = 0
         val chapters = ArrayList<Chapter>(spans.size)
         val blocks = ArrayList<List<RawBlock>>(spans.size)
         spans.forEachIndexed { i, span ->
-            val raw = PdfTextCleaner.join(pages.subList(span.firstPage, span.lastPage + 1))
+            val raw = PdfTextCleaner.join(pages.subList(span.firstPage, span.lastPage + 1), language)
             val chapterBlocks = if (span.fromOutline) markTitleHeading(raw, span.title) else raw
             // Joined with one '\n' each, exactly as BookIndexer.assemble does.
             val count = chapterBlocks.sumOf { it.text.length } + (chapterBlocks.size - 1).coerceAtLeast(0)
@@ -67,8 +69,8 @@ object PdfChapterBuilder {
             start += count
         }
         val indexed = IndexedBook(
-            title = usableTitle(input.title) ?: fallbackTitle?.let(::cleanFileName)?.takeIf { it.isNotEmpty() } ?: "PDF",
-            author = input.author?.let(TextCleaner::clean)?.takeIf { it.isNotEmpty() },
+            title = usableTitle(input.title, language) ?: fallbackTitle?.let(::cleanFileName)?.takeIf { it.isNotEmpty() } ?: "PDF",
+            author = input.author?.let { TextCleaner.clean(it, language) }?.takeIf { it.isNotEmpty() },
             language = language,
             chapters = chapters,
             coverHref = null,
@@ -86,7 +88,7 @@ object PdfChapterBuilder {
     internal fun outlineSpans(outline: List<PdfOutlineEntry>, pageCount: Int, language: BookLanguage?): List<PdfChapterSpan>? {
         val entries = outline.asSequence()
             .filter { it.level in 0..MAX_OUTLINE_LEVEL && it.pageIndex in 0 until pageCount }
-            .map { it.copy(title = TextCleaner.clean(it.title)) }
+            .map { it.copy(title = TextCleaner.clean(it.title, language)) }
             .filter { it.title.isNotEmpty() }
             .withIndex()
             // Stable by page; of entries on one page the last in document order (the most specific) wins.
@@ -142,8 +144,8 @@ object PdfChapterBuilder {
 
     private fun canonical(text: String): String = text.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
 
-    internal fun usableTitle(raw: String?): String? {
-        val title = raw?.let(TextCleaner::clean)?.takeIf { it.isNotEmpty() } ?: return null
+    internal fun usableTitle(raw: String?, language: BookLanguage? = null): String? {
+        val title = raw?.let { TextCleaner.clean(it, language) }?.takeIf { it.isNotEmpty() } ?: return null
         return title.takeUnless { producerTitle.matches(it) }
     }
 

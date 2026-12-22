@@ -48,10 +48,13 @@ class ChapterPaginatorTest {
             override fun measure(text: String, kind: BlockKind, maxWidthPx: Int): MeasuredText =
                 FakeMeasured(IntArray((text.length + 9) / 10) { it * 10 }, 20f)
         }
-        val chapter = chapterOf(PARAGRAPH to List(30) { "abc" }.joinToString(" "))
-        val slices = paginateChecked(chapter, tenLines.copy(pageHeightPx = 60f), hyphenating)
-        assertEquals(28, slices.first().endCharOffset)
-        slices.drop(1).forEach { assertEquals("page starts at a word: $it", ' ', chapter.text[it.startCharOffset - 1]) }
+        // "काम": the cut falls behind a vowel sign, which is no letter but still inside the word.
+        for (word in listOf("abc", "काम")) {
+            val chapter = chapterOf(PARAGRAPH to List(30) { word }.joinToString(" "))
+            val slices = paginateChecked(chapter, tenLines.copy(pageHeightPx = 60f), hyphenating)
+            assertEquals(word, 28, slices.first().endCharOffset)
+            slices.drop(1).forEach { assertEquals("page starts at a word: $it", ' ', chapter.text[it.startCharOffset - 1]) }
+        }
     }
 
     @Test fun aLongBlockIsSplitAtLineStarts() {

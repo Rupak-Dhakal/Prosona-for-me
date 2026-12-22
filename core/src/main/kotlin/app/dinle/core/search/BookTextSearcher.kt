@@ -99,7 +99,8 @@ class BookTextSearcher(
         for (index in 0 until chapterCount) {
             currentCoroutineContext().ensureActive()
             val chapter = load(index) ?: continue
-            val folded = foldCancellable(chapter.text)
+            val scan = Scan.of(foldCancellable(chapter.text))
+            val folded = scan.text
             var from = 0
             var nextCheck = CHECK_EVERY_CHARS
             while (true) {
@@ -115,7 +116,8 @@ class BookTextSearcher(
                     length = needle.length
                 }
                 if (hits.size >= maxHits) return SearchResult(hits, capped = true)
-                hits += hitAt(chapter, at, length)
+                val start = scan.offset(at)
+                hits += hitAt(chapter, start, scan.offset(at + length - 1) + 1 - start)
                 from = at + length
                 if (from >= nextCheck) {
                     currentCoroutineContext().ensureActive()
@@ -126,11 +128,29 @@ class BookTextSearcher(
         return SearchResult(hits, capped = false)
     }
 
+    /**
+     * The folded text a query is looked up in. Hindi spells one word with or without a zero-width joiner (`क्‍या`, `क्या`)
+     * and a keyboard seldom types it, so joiners are left out here, as they are from the query; [offset] leads back to
+     * the chapter's own text. A chapter without joiners, every one but a Hindi book's, is scanned as it is.
+     */
+    private class Scan(val text: String, private val offsets: IntArray?) {
+        fun offset(at: Int): Int = offsets?.get(at) ?: at
+
+        companion object {
+            fun of(folded: String): Scan {
+                if (folded.none { it in JOINERS }) return Scan(folded, null)
+                val kept = folded.indices.filter { folded[it] !in JOINERS }.toIntArray()
+                return Scan(String(CharArray(kept.size) { folded[kept[it]] }), kept)
+            }
+        }
+    }
+
     /** Trims, collapses whitespace runs to one space and folds, so the query compares with folded text directly. */
     fun normalizeQuery(query: String): String {
         val out = StringBuilder(query.length)
         // Composed first: a mark typed on its own must still make й or ї, whose bare и and і are other letters.
         for (c in Normalizer.normalize(query, Normalizer.Form.NFC)) {
+            if (c in JOINERS) continue
             if (c in COMBINING_MARKS) continue // a mark with no composed letter: the letter alone is its fold
             val f = TurkishFold.fold(c)
             if (f != ' ') {
@@ -199,6 +219,7 @@ class BookTextSearcher(
         const val MIN_QUERY_CHARS: Int = 2
         const val MAX_HITS: Int = 200
         private val COMBINING_MARKS: CharRange = '\u0300'..'\u036F'
+        private val JOINERS: CharRange = '\u200C'..'\u200D'
         private const val CHECK_EVERY_CHARS: Int = 65_536
     }
 }

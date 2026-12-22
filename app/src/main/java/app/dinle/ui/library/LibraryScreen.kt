@@ -68,7 +68,7 @@ fun LibraryScreen(container: AppContainer, navigator: Navigator) {
                 LibraryViewModel(
                     container.bookRepository, container.positionRepository,
                     container.shelfRepository, container.settingsRepository,
-                    container.epubImporter, container.chapterTextCache,
+                    container.epubImporter,
                     container.modelRepository.observeModels(),
                     container.playback,
                 )

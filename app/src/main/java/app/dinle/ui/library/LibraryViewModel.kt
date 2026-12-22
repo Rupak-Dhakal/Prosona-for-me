@@ -10,7 +10,6 @@ import app.dinle.core.model.ReadingPosition
 import app.dinle.core.pdf.PdfRejection
 import app.dinle.core.tts.PlaybackController
 import app.dinle.data.BookRepository
-import app.dinle.data.ChapterTextCache
 import app.dinle.data.InstalledModel
 import app.dinle.data.LibraryViewMode
 import app.dinle.data.PositionRepository
@@ -108,7 +107,6 @@ class LibraryViewModel(
     private val shelves: ShelfRepository,
     private val settings: SettingsRepository,
     private val importer: EpubImporter,
-    private val cache: ChapterTextCache,
     models: Flow<List<InstalledModel>>,
     /** Deleting the book being listened to ends its session first ([delete]). */
     private val playback: PlaybackController,
@@ -236,8 +234,9 @@ class LibraryViewModel(
 
     fun setLanguage(id: BookId, language: BookLanguage) {
         viewModelScope.launch {
-            books.setLanguage(id, language)
-            cache.invalidate(id)
+            // To or from Hindi the text itself changes: a session on the old text ends first, so its place is saved and moves.
+            if (books.book(id)?.let { EpubImporter.changesText(it.language, language) } == true) playback.endSessionFor(id)
+            importer.setLanguage(id, language)
         }
     }
 

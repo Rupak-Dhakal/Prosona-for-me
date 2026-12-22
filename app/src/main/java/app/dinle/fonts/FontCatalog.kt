@@ -32,6 +32,8 @@ object FontCatalog {
     const val BUILTIN_PREFIX: String = "builtin:"
 
     private val VIETNAMESE: Set<BookLanguage> = setOf(BookLanguage.VI)
+    /** No bundled font has Devanagari: a Hindi book is always drawn in the phone's own (Noto Sans Devanagari on Android). */
+    private val DEVANAGARI: Set<BookLanguage> = setOf(BookLanguage.HI)
     private val CYRILLIC: Set<BookLanguage> = setOf(BookLanguage.UK, BookLanguage.RU)
 
     val builtIns: List<ReaderFont> = listOf(
@@ -47,8 +49,8 @@ object FontCatalog {
             VIETNAMESE + CYRILLIC,
         ),
         builtIn("lora", "Lora", FontCategory.SERIF, variable(R.font.lora_variable, R.font.lora_italic_variable)),
-        // The platform sans is Roboto on stock Android: nothing to bundle.
-        builtIn("roboto", "Roboto", FontCategory.SANS_SERIF, FontFamily.SansSerif),
+        // The platform sans is Roboto on stock Android: nothing to bundle, and no letters to miss.
+        ReaderFont("${BUILTIN_PREFIX}roboto", "Roboto", FontCategory.SANS_SERIF, FontFamily.SansSerif),
         builtIn(
             "source_sans_3", "Source Sans 3", FontCategory.SANS_SERIF,
             variable(R.font.source_sans_3_variable, R.font.source_sans_3_italic_variable),
@@ -111,7 +113,7 @@ object FontCatalog {
         category: FontCategory,
         family: FontFamily,
         systemLettersFor: Set<BookLanguage> = emptySet(),
-    ): ReaderFont = ReaderFont("$BUILTIN_PREFIX$key", name, category, family, systemLettersFor)
+    ): ReaderFont = ReaderFont("$BUILTIN_PREFIX$key", name, category, family, DEVANAGARI + systemLettersFor)
 
     private fun static(@FontRes regular: Int, @FontRes italic: Int, @FontRes bold: Int, @FontRes boldItalic: Int): FontFamily =
         FontFamily(

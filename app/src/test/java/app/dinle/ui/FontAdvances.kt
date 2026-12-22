@@ -8,6 +8,9 @@ import java.nio.ByteBuffer
  * Android or AWT needed. [BOLD] is Noto Sans Bold: a little wider than the Roboto Medium the UI labels are drawn in,
  * so a label that fits by it fits on the phone. The bundled Noto Sans has no Cyrillic, so those letters are measured in
  * Literata SemiBold, whose Cyrillic is as wide as Noto Sans Bold's (within about 3%) and wider than Roboto Medium's.
+ *
+ * No bundled font has Devanagari (the phone draws it in Noto Sans Devanagari), so Hindi widths are an *estimate*, see
+ * [devanagariEm], and what a phone really draws is NEEDS-DEVICE.
  */
 internal class FontAdvances(file: File, private val fallback: FontAdvances? = null) {
     private val data: ByteBuffer = ByteBuffer.wrap(file.readBytes())
@@ -45,15 +48,29 @@ internal class FontAdvances(file: File, private val fallback: FontAdvances? = nu
     fun has(c: Char): Boolean = glyph(c) != 0
 
     /** The width of [text] in sp at [sizeSp]. A character neither the font nor its fallback has counts as a full em. */
-    fun widthSp(text: String, sizeSp: Float): Float = text.sumOf { em(it) ?: fallback?.em(it) ?: 1.0 }.toFloat() * sizeSp
+    fun widthSp(text: String, sizeSp: Float): Float = text.sumOf { em(it) ?: fallback?.em(it) ?: devanagariEm(it) ?: 1.0 }.toFloat() * sizeSp
 
     private fun em(c: Char): Double? {
         val g = glyph(c)
         return if (g == 0) null else u16(tables.getValue("hmtx") + 4 * minOf(g, hMetrics - 1)).toDouble() / unitsPerEm
     }
 
+    /**
+     * The widest a character of its kind gets in Noto Sans Devanagari Bold, rounded up; null outside Devanagari. Marks above
+     * and below the headline (matras, anusvara, virama, nukta) add no width. Conjuncts are narrower than their letters, so
+     * the sum errs wide: HarfBuzz gave no more for any of the 629 distinct words `values-hi` was first shipped with.
+     */
+    private fun devanagariEm(c: Char): Double? = when {
+        c !in '\u0900'..'\u097F' -> null
+        c.category == CharCategory.NON_SPACING_MARK -> 0.0
+        c.category == CharCategory.COMBINING_SPACING_MARK -> 0.3
+        c in "आओऑऔऋ" -> 1.15
+        c in "इईउएऐगघटठडढतदनपबयवषह" -> 0.65
+        else -> 0.9
+    }
+
     companion object {
-        val BOLD: FontAdvances by lazy { 
+        val BOLD: FontAdvances by lazy {
             FontAdvances(File("src/main/res/font/noto_sans_bold.ttf"), FontAdvances(File("src/main/res/font/literata_semibold.ttf")))
         }
     }

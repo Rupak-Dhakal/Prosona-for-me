@@ -19,6 +19,10 @@ internal class SentenceMarks private constructor(
     val ordinalDigits: Int = 0,
     /** Marks that also close after a space: French "« Viens ! » Il partit." */
     val spacedClosers: String = "",
+    /** Marks that end a sentence whatever follows, even without a space: the Devanagari danda and double danda. */
+    val dandas: String = "",
+    /** The script has no capitals, so any letter may start a sentence, but not after dots that only trail off. */
+    val caseless: Boolean = false,
 ) {
     companion object {
         private const val CLOSERS = "\"”’»)]"
@@ -42,6 +46,11 @@ internal class SentenceMarks private constructor(
         val SAME_MARK_ORDINALS: SentenceMarks = sameMark(ordinalDigits = 2)
         val LOW_HIGH: SentenceMarks = lowHigh(ordinalDigits = 0)
         val LOW_HIGH_ORDINALS: SentenceMarks = lowHigh(ordinalDigits = 2)
+
+        // Hindi quotes with “…” and ‘…’, and often with the typewriter ones. Two digits: "1. परिचय" is a list number.
+        val HINDI: SentenceMarks = SentenceMarks(
+            CLOSERS + "'", OPENERS + "'([", narrationDash = true, ordinalDigits = 2, dandas = "।॥", caseless = true,
+        )
 
         private fun sameMark(ordinalDigits: Int): SentenceMarks =
             SentenceMarks(CLOSERS + "›", OPENERS + "”»’›", TOKEN_PREFIX + "”»’›", narrationDash = true, ordinalDigits)

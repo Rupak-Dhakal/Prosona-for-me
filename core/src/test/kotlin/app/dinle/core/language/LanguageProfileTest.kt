@@ -55,11 +55,11 @@ class LanguageProfileTest {
     /** Waves A and B: read by the main voice and named properly, but quiet wherever an ear audit or a word list is missing. */
     @Test fun theLaterRowsAreTierOne() {
         val rows = BookLanguage.entries.drop(4).map(LanguageProfile::of)
-        assertEquals(16, rows.size)
+        assertEquals(17, rows.size)
         assertEquals(
             listOf(
                 "Français", "Português", "Bahasa Indonesia", "Tiếng Việt", "Svenska", "Dansk", "Suomi", "Italiano", "Nederlands",
-                "Polski", "Čeština", "Magyar", "Hrvatski", "Română", "Українська", "Русский",
+                "Polski", "Čeština", "Magyar", "Hrvatski", "Română", "Українська", "Русский", "हिन्दी",
             ),
             rows.map { it.endonym },
         )

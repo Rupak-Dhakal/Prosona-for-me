@@ -103,9 +103,16 @@ class PiperSentencesTest {
         assertEquals("Він бачив проф Ґалаґана. Їдьмо!", PiperSentences.joinAbbreviations("Він бачив проф. Ґалаґана. Їдьмо!", BookLanguage.UK))
     }
 
+    /** espeak-ng ends a clause at each of these dots; the danda and a full stop that ends a sentence stay. */
+    @Test fun devanagariAbbreviationsAreJoinedForEspeak() {
+        fun hi(s: String) = PiperSentences.joinAbbreviations(s, BookLanguage.HI)
+        assertEquals("कल डॉ शर्मा और ए पी जे अब्दुल कलाम मिले। वे ख़ुश थे।", hi("कल डॉ. शर्मा और ए. पी. जे. अब्दुल कलाम मिले। वे ख़ुश थे।"))
+        assertEquals("वह आई.ए.एस अफ़सर बनी. सब हँसे.", hi("वह आई.ए.एस. अफ़सर बनी. सब हँसे."))
+    }
+
     @Test fun everyLanguageHasAnEspeakFallbackVoice() {
         assertEquals(
-            "en-us tr es de fr pt-br id vi sv da fi it nl pl cs hu hr ro uk ru",
+            "en-us tr es de fr pt-br id vi sv da fi it nl pl cs hu hr ro uk ru hi",
             BookLanguage.entries.joinToString(" ") { LanguageProfile.of(it).espeakVoice },
         )
     }

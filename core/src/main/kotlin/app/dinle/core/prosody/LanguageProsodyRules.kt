@@ -24,7 +24,7 @@ class LanguageProsodyRules private constructor(
             null -> TrailingMark.NONE
             in DASHES -> if (closesAside(core)) TrailingMark.NONE else TrailingMark.PAUSE_DASH
             '?', '!' -> TrailingMark.QUESTION_OR_EXCLAMATION
-            '.' -> TrailingMark.PERIOD
+            '.', '।', '॥' -> TrailingMark.PERIOD
             else -> TrailingMark.NONE
         }
     }

@@ -206,4 +206,41 @@ class EpubImporterRemapTest {
         assertEquals(before, bookmarkDao.rows.value)
         assertEquals(oldText.indexOf(sentences[2]), savedPositions.saved.last().charOffset)
     }
+
+    /** v1.8.0: a Hindi EPUB without a language comes in as English, and is put right from its sheet. */
+    @Test
+    fun `a book corrected to Hindi gets its joiners back and its marks move with the text`() = runTest {
+        setUp()
+        val first = "प्रत्येक क्\u200Dया और रक्\u200Cषा यहाँ है।"
+        val last = "दूसरा वाक्य यहाँ समाप्त होता है।"
+        val bytes = PdfImportFixtures.epubBytes("$first $last")
+        val book = BookId(BackupFormat.bookIdFor(Sha256.hex(bytes)))
+        importer.importFrom { bytes.inputStream() }
+        val file = File(dao.books.getValue(book.value).filePath)
+        suspend fun text() = books.book(book)!!.let { BookIndexer.chapterText(file, it.chapters[0], it.language) }
+        val asEnglish = text().text
+        assertEquals("$first $last".replace(Regex("[\u200C\u200D]"), ""), asEnglish)
+        bookmarkDao.insert(
+            mark(BookmarkKind.QUOTE, 0, 0, last, note = null).copy(bookId = book.value, charOffset = asEnglish.indexOf(last)),
+        )
+
+        importer.setLanguage(book, BookLanguage.HI)
+
+        assertEquals(BookLanguage.HI, books.book(book)!!.language)
+        val hindi = text()
+        assertEquals("$first $last", hindi.text)
+        assertEquals(hindi.text.length, books.book(book)!!.chapters[0].charCount)
+        val quote = bookmarkDao.rows.value.single()
+        assertEquals(hindi.startOf(last), quote.sentenceIndex to quote.charOffset)
+        assertEquals(asEnglish.indexOf(last) + 2, quote.charOffset)
+
+        // Between two other languages the text stays, and so do the row and the marks.
+        importer.setLanguage(book, BookLanguage.EN)
+        val row = dao.books.getValue(book.value)
+        val marks = bookmarkDao.rows.value
+        importer.setLanguage(book, BookLanguage.RU)
+        assertEquals(row.copy(languageTag = "ru"), dao.books.getValue(book.value))
+        assertEquals(marks, bookmarkDao.rows.value)
+        assertEquals(asEnglish, text().text)
+    }
 }

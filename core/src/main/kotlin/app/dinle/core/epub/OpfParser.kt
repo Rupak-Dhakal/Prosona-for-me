@@ -1,5 +1,6 @@
 package app.dinle.core.epub
 
+import app.dinle.core.model.BookLanguage
 import app.dinle.core.text.TextCleaner
 
 data class ManifestItem(val id: String, val href: String, val mediaType: String, val properties: Set<String>)
@@ -14,7 +15,10 @@ data class OpfPackage(
     val coverHref: String?,
     val navHref: String?,
     val ncxHref: String?,
-)
+) {
+    /** The declared language, when it is one the app reads. */
+    val language: BookLanguage? get() = BookLanguage.fromTag(languageTag)
+}
 
 /** META-INF/container.xml → OPF → metadata, manifest (hrefs resolved to zip paths), linear spine, cover. */
 object OpfParser {
@@ -27,8 +31,11 @@ object OpfParser {
             ?: throw EpubException("container.xml has no rootfile")
         val opf = parseXml(archive.readText(opfPath) ?: throw EpubException("missing OPF $opfPath"))
 
-        fun meta(name: String): String? =
-            opf.descendantsNamed(name).map { TextCleaner.clean(it.text()) }.firstOrNull { it.isNotEmpty() }
+        fun meta(name: String, language: BookLanguage?): String? =
+            opf.descendantsNamed(name).map { TextCleaner.clean(it.text(), language) }.firstOrNull { it.isNotEmpty() }
+
+        val languageTag = meta("language", null)
+        val language = BookLanguage.fromTag(languageTag)
 
         val manifest = opf.descendantsNamed("item").mapNotNull { item ->
             val id = item.attr("id")
@@ -58,9 +65,9 @@ object OpfParser {
 
         return OpfPackage(
             opfPath = opfPath,
-            title = meta("title"),
-            author = meta("creator"),
-            languageTag = meta("language"),
+            title = meta("title", language),
+            author = meta("creator", language),
+            languageTag = languageTag,
             manifest = manifest,
             linearSpine = linearSpine,
             coverHref = coverHref,
