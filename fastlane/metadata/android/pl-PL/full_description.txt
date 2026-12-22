@@ -1,0 +1,14 @@
+Prosona to spokojny czytnik EPUB i PDF na Androida, stworzony przede wszystkim do czytania, z opcjonalnymi głosami neuronowymi na urządzeniu na chwile, gdy słuchanie pomaga: dla odpoczynku oczu, przy słabym wzroku lub dysleksji albo do słuchania w drodze bez użycia rąk. Działa w 100% offline: bez uprawnień sieciowych, bez telemetrii i bez zależności od chmury.
+
+Dodaj własne pliki EPUB i tekstowe PDF (Prosona nie zawiera wbudowanych książek) i czytaj we własnym tempie. Jeśli dodasz pakiet głosu, Prosona może czytać na głos, podświetlając na bieżąco kolejne zdania.
+
+Do wersji 1.5.3 Prosona nosiła nazwę Dinle. Kopie zapasowe utworzone w Dinle (.dinle.json, .dinle.zip) przywrócisz w Prosona bez żadnych zmian.
+
+Najważniejsze funkcje:
+- Wygodne czytanie: przełączaj między poziomymi stronami a pionowym przewijaniem, wybieraj spośród 14 wbudowanych czcionek lub importuj własne .ttf/.otf, ustawiaj jasność w czytniku bez uprawnień do ustawień systemu i wybieraj motyw: Papier, Sepia, Noc lub czerń AMOLED.
+- Opcjonalny neuronowy TTS offline: uruchamiaj Supertonic 3 (wysoka jakość) lub Piper VITS (lżejszy dla baterii) lokalnie na urządzeniu przez sherpa-onnx. Po zaimportowaniu modeli głosu internet nie jest potrzebny.
+- Obsada wielu głosów offline: automatycznie analizuje dramaty i prozę, aby przypisać różne głosy narratorowi i postaciom, bez przeładowywania silnika. Automatyczne przydzielanie głosów nie jest jeszcze dostępne dla książek po polsku.
+- Biblioteka i Dziennik: porządkuj książki na własnych półkach, śledź czas czytania i słuchania, zapisuj zakładki i cytaty z notatkami oraz eksportuj cytaty do .txt lub .md.
+- Słownik wymowy: popraw sposób czytania imion, skrótów i obcych słów dla wszystkich książek lub jednej.
+- Lokalna kopia zapasowa: eksportuj i przywracaj całą bibliotekę, cytaty, statystyki, obsady głosów oraz opcjonalnie pliki EPUB i PDF jako .prosona.json lub .prosona.zip.
+- Prywatność z założenia: żadnego uprawnienia INTERNET, żadnych szerokich uprawnień do pamięci i otwarta licencja GNU GPL v3.0.

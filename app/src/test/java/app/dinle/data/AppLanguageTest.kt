@@ -19,6 +19,10 @@ class AppLanguageTest {
         assertEquals("da", AppLanguage.DA.tag)
         assertEquals("nl", AppLanguage.NL.tag)
         assertEquals("fi", AppLanguage.FI.tag)
+        assertEquals("pl", AppLanguage.PL.tag)
+        assertEquals("cs", AppLanguage.CS.tag)
+        assertEquals("hu", AppLanguage.HU.tag)
+        assertEquals("hr", AppLanguage.HR.tag)
     }
 
     @Test fun readsTheFirstLanguageOfAList() {
@@ -38,6 +42,10 @@ class AppLanguageTest {
         assertEquals(AppLanguage.DA, AppLanguage.fromLanguageTags("da-DK"))
         assertEquals(AppLanguage.NL, AppLanguage.fromLanguageTags("nl-BE,fr"))
         assertEquals(AppLanguage.FI, AppLanguage.fromLanguageTags("fi-FI"))
+        assertEquals(AppLanguage.PL, AppLanguage.fromLanguageTags("pl-PL"))
+        assertEquals(AppLanguage.CS, AppLanguage.fromLanguageTags("cs-CZ,sk"))
+        assertEquals(AppLanguage.HU, AppLanguage.fromLanguageTags("hu-HU"))
+        assertEquals(AppLanguage.HR, AppLanguage.fromLanguageTags("hr-BA"))
     }
 
     @Test fun emptyOrUnsupportedIsSystem() {
