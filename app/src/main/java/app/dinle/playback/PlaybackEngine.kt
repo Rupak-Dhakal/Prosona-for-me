@@ -790,9 +790,9 @@ class PlaybackEngine(
     private suspend fun halt() {
         val e = epoch.incrementAndGet()
         degradedMarks.clear()
+        sink.pauseAndFlush(e) // silence first, as in restartAt: the join waits for a running native call
         producer?.cancelAndJoin()
         producer = null
-        sink.pauseAndFlush(e)
     }
 
     private suspend fun finish() {

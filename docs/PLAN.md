@@ -387,7 +387,7 @@ PlaybackEngine (actor, Main.immediate)
          writes chunk PCM + generated silence gap; tracks (startFrame, SegmentRef) → emits audible-segment events
 ```
 
-- **Epoch fencing:** every Skip, SwitchEngine, SetSpeed or Play-from increments `epoch`. Each `PcmChunk(epoch, ref, pcm, endsBlock, isHeading)` carries its epoch, and the sink drops stale epochs. The producer's `isCancelled` lambda checks `epoch != myEpoch`, which goes to sherpa's generation callback (return 0 to stop). There is **one restart path**, `restartAt(ref)`: epoch++ → `producer.cancelAndJoin()` → `sink.pauseAndFlush()` (rebase the frame counter) → start the producer at `ref`. Speed and engine changes reuse it, so the current sentence restarts from its beginning.
+- **Epoch fencing:** every Skip, SwitchEngine, SetSpeed or Play-from increments `epoch`. Each `PcmChunk(epoch, ref, pcm, endsBlock, isHeading)` carries its epoch, and the sink drops stale epochs. The producer's `isCancelled` lambda checks `epoch != myEpoch`, which is read before and after each engine call. A running native call cannot be interrupted: sherpa calls back once, when the text is done, and Supertonic ignores the answer, so a superseded call runs to its end and its audio is dropped. There is **one restart path**, `restartAt(ref)`: epoch++ → `sink.pauseAndFlush()` (silence at once; rebase the frame counter) → `producer.cancelAndJoin()` (waits for a running call) → start the producer at `ref`. Stop, the sleep timer and the idle release (`halt()`) use the same order. Speed and engine changes reuse it, so the current sentence restarts from its beginning.
 - **Watermarks:** QUALITY low 20 s / high 60 s; ECO low 8 s / high 20 s. Buffered audio is PCM16: 60 s at 44.1 kHz is about 5.3 MB.
 - **Gaps** come from the sink, not the model: 180 ms after a sentence, 450 ms at the end of a block, 700 ms after a heading, multiplied by the user's pause scale (0.5–2×). Model output is trimmed of silence below about −40 dBFS (|s| < 328), keeping 20 ms of padding, so gaps stay uniform.
 - **Underrun:** an empty queue while `playWhenReady` is true → `BUFFERING` (not PAUSED), keeping the foreground service and the wake lock.
@@ -577,7 +577,7 @@ Then commit "phase 2: text pipeline + reader", print the checklist, and stop.
   - Anything else → a typed rejection reason.
 - `importer/ModelImporter.kt`: SAF file (`.tar.bz2` / `.zip`) or SAF tree → staging → validate → atomic rename → Room (§3.4). Shows license text: OpenRAIL-M notice for QUALITY; `MODEL_CARD` contents for ECO, if present.
 - `tts/Pcm.kt` (float → PCM16 with clamping; trim silence with 20 ms padding).
-- `tts/SherpaSupertonicEngine.kt` (`lang` from `params.language.tag`, `sid=voiceId`, `speed`, `num_steps`, `seed=42`; cancellation via the generation callback).
+- `tts/SherpaSupertonicEngine.kt` (`lang` from `params.language.tag`, `sid=voiceId`, `speed`, `num_steps`, `seed=42`; a cancelled call runs to its end and returns null, see Epoch fencing).
 - `tts/SherpaPiperEngine.kt` (vits config: model, tokens; text → piper-phonemize → `phonemeCodepoints`; `sid`, `speed` = 1/length_scale semantics as sherpa defines them).
 - `tts/EngineManager.kt` (single slot, `tts-synth` thread dispatcher, `suspend fun acquire(profile)`, `suspend fun <T> withEngine { }`, `suspend fun release()`, memory preflight).
 - `ui/models/ModelsViewModel.kt`, `ModelsScreen.kt` (installed list with size, kind, languages, delete; Import file / Import folder; a "Get models" button that opens the sherpa-onnx `tts-models` release page in the browser).

@@ -7,7 +7,8 @@
 // 6. GenerationConfig(silenceScale, speed, sid, …, numSteps = 5, extra: Map<String,String>?, phonemeCodepoints: Array<IntArray>?).
 //    Supertonic extra keys: "lang" (default "en"), "seed" (−1 = random), "speed" (else config.speed), "num_steps".
 // 7. generateWithConfigAndCallback(text, config, callback: (FloatArray) -> Int): GeneratedAudio(samples: FloatArray, sampleRate).
-//    Callback returning 0 stops generation after the current chunk; non-zero continues.
+//    Supertonic calls back once per text chunk (up to 300 chars, so once per segment), when its audio is done, and
+//    ignores the answer: a running call cannot be interrupted. PlaybackEngine silences the sink and waits for it.
 //    Pass a SherpaProgressCallback, never a lambda: JNI needs invoke([F)Ljava/lang/Integer; (see that class).
 // 8. sampleRate(), numSpeakers(), lang() (VITS espeak voice from metadata, "" if none); release: free() (never finalize).
 package app.dinle.tts
