@@ -12,6 +12,11 @@ val releaseSigningEnv: Map<String, String> =
         .associateWith { System.getenv(it).orEmpty() }
 val signRelease: Boolean = releaseSigningEnv.values.all { it.isNotBlank() }
 
+// Release QA (docs/qa/release-qa.md): `-PreleaseQa` runs only app.dinle.qa.*, on the JVM or on an emulator. Without it those
+// tests are compiled (so they cannot rot) but never run: they report product findings, not build health.
+val releaseQa: Boolean = providers.gradleProperty("releaseQa").isPresent
+val releaseQaDir: Provider<Directory> = layout.buildDirectory.dir("release-qa")
+
 android {
     namespace = "app.dinle"
     // PLAN A13 says 36; the pinned (latest stable) AndroidX/Compose AARs require compiling against 37.1.
@@ -29,7 +34,14 @@ android {
         versionCode = 17
         versionName = "1.7.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunnerArguments[if (releaseQa) "package" else "notPackage"] = "app.dinle.qa"
         ndk { abiFilters += "arm64-v8a" }
+    }
+
+    // One set of Compose checks, run by Robolectric (src/test) and by the emulator (src/androidTest).
+    sourceSets {
+        getByName("test") { kotlin.directories.add("src/sharedTest/java") }
+        getByName("androidTest") { kotlin.directories.add("src/sharedTest/java") }
     }
 
     signingConfigs {
@@ -85,6 +97,21 @@ android {
     testOptions {
         // PlaybackEngine logs through android.util.Log; JVM unit tests get the no-op stubs.
         unitTests.isReturnDefaultValues = true
+        // Robolectric needs the merged resources; every other JVM test keeps the plain stubs.
+        unitTests.isIncludeAndroidResources = releaseQa
+        unitTests.all { test ->
+            if (releaseQa) {
+                test.filter.includeTestsMatching("app.dinle.qa.*")
+                test.maxHeapSize = "3g"
+                test.systemProperty("releaseQa.out", releaseQaDir.get().asFile.path)
+                listOf("releaseQa.probes", "releaseQa.langs").forEach { key ->
+                    providers.gradleProperty(key).orNull?.let { test.systemProperty(key, it) }
+                }
+                test.outputs.upToDateWhen { false }
+            } else {
+                test.filter.excludeTestsMatching("app.dinle.qa.*")
+            }
+        }
     }
 
     // v1.5.2 (IzzyOnDroid / F-Droid): no Google-encrypted dependency metadata block in the APK signing block or the
@@ -177,6 +204,19 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.commons.compress)
+
+    // Release QA only (PLAN §1.1 A16, test classpaths): Compose semantics, the Accessibility Test Framework, Robolectric.
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric) {
+        // CDDL or GPL-2.0-only, which the dependency review refuses. The same javax.annotation classes under EPL-2.0:
+        exclude(group = "javax.annotation", module = "javax.annotation-api")
+    }
+    testRuntimeOnly(libs.jakarta.annotation.api)
+    testImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.compose.ui.test.accessibility)
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)

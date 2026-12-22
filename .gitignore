@@ -21,3 +21,6 @@ third_party_src/
 third_party_build/
 # Release signing secrets stay out of git (the release workflow decodes its keystore into $RUNNER_TEMP)
 keystore.properties
+
+# Python bytecode of the host tools
+__pycache__/
