@@ -48,7 +48,9 @@ import app.dinle.core.tts.PlaybackError
 import app.dinle.core.tts.PlaybackStatus
 import app.dinle.core.tts.SleepTimer
 import app.dinle.playback.DowngradeReason
+import app.dinle.ui.common.MediaDirection
 import app.dinle.ui.common.Pill
+import app.dinle.ui.common.progressSpan
 import app.dinle.ui.theme.LocalPalette
 import java.util.Date
 import java.util.Locale
@@ -73,6 +75,8 @@ internal fun dockStatusRows(fontScale: Float): Int = if (fontScale >= LARGE_FONT
  * Everything that changes a setting lives in the Listening sheet; the pills only show state and open it (D5).
  * v1.7.1: there is no engine switch anywhere; the voice pill shows what is heard (Main voice / Lighter voice) and marks
  * the automatic safety net from [downgradeReason] (PlaybackEngine.runtimeState), so it never reads as a choice.
+ * The progress line and the transport are [MediaDirection]: left to right in every UI, as Material asks of media
+ * controls. The status pills are ordinary UI and mirror with it.
  */
 @Composable
 fun ListenBar(
@@ -96,18 +100,21 @@ fun ListenBar(
                 .drawBehind { drawLine(colors.outlineVariant, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx()) }
                 .then(if (applyNavigationInsets) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier),
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(PROGRESS_HEIGHT)
-                    .clearAndSetSemantics {}
-                    .drawBehind {
-                        drawRect(colors.outlineVariant)
-                        if (chapterProgress != null) {
-                            drawRect(colors.primary, size = Size(size.width * chapterProgress.coerceIn(0f, 1f), size.height))
-                        }
-                    },
-            )
+            MediaDirection {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(PROGRESS_HEIGHT)
+                        .clearAndSetSemantics {}
+                        .drawBehind {
+                            drawRect(colors.outlineVariant)
+                            if (chapterProgress != null) {
+                                val span = progressSpan(chapterProgress, size.width, layoutDirection)
+                                drawRect(colors.primary, Offset(span.start, 0f), Size(span.endInclusive - span.start, size.height))
+                            }
+                        },
+                )
+            }
             val errorName = when {
                 listen.status == PlaybackStatus.ERROR -> listen.error ?: ""
                 else -> listen.error
@@ -212,6 +219,7 @@ internal fun SpeedAndSleepPills(
         contentColor = colors.onSurface,
         icon = R.drawable.ic_tune,
         onClick = onOpenListening,
+        figures = true,
     )
     val sleepSet = listen.sleepAtMillis != null || listen.sleepTimer == SleepTimer.EndOfChapter
     Pill(
@@ -248,16 +256,19 @@ internal fun RowScope.ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenMo
     }
 }
 
+/** The dock's and the Listen stage's transport: previous, play, next from left to right in every UI ([MediaDirection]). */
 @Composable
 internal fun Controls(listen: ListenState, onPlayPause: () -> Unit, onSkip: (Int) -> Unit) {
     val view = LocalView.current
     val haptic: () -> Unit = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
-    Row(
-        Modifier.fillMaxWidth().height(CONTROLS_ROW_HEIGHT).padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Transport(listen, onPlayPause, onSkip, haptic)
+    MediaDirection {
+        Row(
+            Modifier.fillMaxWidth().height(CONTROLS_ROW_HEIGHT).padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Transport(listen, onPlayPause, onSkip, haptic)
+        }
     }
 }
 

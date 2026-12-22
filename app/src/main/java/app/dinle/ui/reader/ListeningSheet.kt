@@ -42,6 +42,7 @@ import app.dinle.ui.cast.noteRes
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.Stepper
+import app.dinle.ui.common.forFigures
 import app.dinle.ui.common.rememberFollowingSliderState
 import app.dinle.ui.theme.CardShape
 import app.dinle.ui.theme.TABULAR_NUMS
@@ -231,7 +232,7 @@ private fun SpeedSection(speed: Float, onCommit: (Float) -> Unit) {
     val label = speedLabel(draft)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         SectionTitle(stringResource(R.string.listening_speed), Modifier.weight(1f))
-        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS), modifier = Modifier.padding(top = 16.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS).forFigures(), modifier = Modifier.padding(top = 16.dp))
     }
     Slider(
         state = rememberFollowingSliderState(draft, SPEED_INNER_STEPS, SPEED_RANGE),
@@ -242,10 +243,11 @@ private fun SpeedSection(speed: Float, onCommit: (Float) -> Unit) {
         },
         modifier = Modifier.semantics { stateDescription = label },
     )
-    Row(Modifier.fillMaxWidth()) {
-        val small = MaterialTheme.typography.labelSmall
+    // SpaceBetween, not a weight: a left-to-right figure in a wide slot would leave its end of a mirrored slider.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        val small = MaterialTheme.typography.labelSmall.forFigures()
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
-        Text(speedLabel(SPEED_RANGE.start), style = small, color = muted, modifier = Modifier.weight(1f))
+        Text(speedLabel(SPEED_RANGE.start), style = small, color = muted)
         Text(speedLabel(SPEED_RANGE.endInclusive), style = small, color = muted)
     }
 }

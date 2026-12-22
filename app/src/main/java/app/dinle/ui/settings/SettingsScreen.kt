@@ -63,6 +63,7 @@ import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.ThemeSwatches
 import app.dinle.ui.common.VoicePackNames
+import app.dinle.ui.common.forFigures
 import app.dinle.ui.common.label
 import app.dinle.ui.common.rememberFollowingSliderState
 import app.dinle.ui.common.screenMargin
@@ -513,7 +514,7 @@ private fun SpeedRow(saved: Float, onCommit: (Float) -> Unit) {
     Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_speed), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS))
+            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS).forFigures())
         }
         Slider(
             state = rememberFollowingSliderState(draft, SPEED_INNER_STEPS, SPEED_RANGE),
@@ -542,7 +543,7 @@ private fun PauseScaleRow(saved: Float, onCommit: (Float) -> Unit) {
             Text(stringResource(R.string.settings_pause), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(
                 label,
-                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS),
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS).forFigures(),
             )
         }
         Slider(

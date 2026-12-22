@@ -47,34 +47,37 @@ fun GeneratedCover(title: String, author: String, language: BookLanguage, modifi
                 .padding(ruleInset)
                 .border(1.dp, COVER_CREAM.copy(alpha = 0.35f), RoundedCornerShape(3.dp)),
         )
-        Column(Modifier.fillMaxSize().padding(ruleInset + textPadding)) {
-            BasicText(
-                title,
-                style = TextStyle(
-                    fontFamily = Literata,
-                    fontWeight = FontWeight.SemiBold,
-                    color = COVER_CREAM,
-                    lineBreak = LineBreak.Heading,
-                    hyphens = Hyphens.Auto,
-                    localeList = LocaleList(language.tag),
-                ),
-                maxLines = if (small) 3 else 4,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 11.sp,
-                    maxFontSize = if (small) 13.sp else 20.sp,
-                    stepSize = 1.sp,
-                ),
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
-            if (!small && author.isNotBlank()) {
-                Text(
-                    author,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = COVER_CREAM.copy(alpha = 0.8f),
-                    maxLines = 2,
+        // The cloth is the book's own cover: its title hangs on the edge the book is read from.
+        BookDirection(language.isRtl) {
+            Column(Modifier.fillMaxSize().padding(ruleInset + textPadding)) {
+                BasicText(
+                    title,
+                    style = TextStyle(
+                        fontFamily = Literata,
+                        fontWeight = FontWeight.SemiBold,
+                        color = COVER_CREAM,
+                        lineBreak = LineBreak.Heading,
+                        hyphens = Hyphens.Auto,
+                        localeList = LocaleList(language.tag),
+                    ),
+                    maxLines = if (small) 3 else 4,
                     overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 11.sp,
+                        maxFontSize = if (small) 13.sp else 20.sp,
+                        stepSize = 1.sp,
+                    ),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
+                if (!small && author.isNotBlank()) {
+                    Text(
+                        author,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = COVER_CREAM.copy(alpha = 0.8f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

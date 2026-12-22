@@ -108,6 +108,10 @@ import app.dinle.playback.PlaybackEvent
 import app.dinle.playback.ResourceGovernor
 import app.dinle.ui.cast.VoiceCastScreen
 import app.dinle.ui.cast.voiceCastViewModel
+import app.dinle.ui.common.BookDirection
+import app.dinle.ui.common.forBookText
+import app.dinle.ui.common.forUiTextOnPage
+import app.dinle.ui.common.isRtl
 import app.dinle.ui.nav.ReaderJump
 import app.dinle.ui.pronunciation.BookPronunciationSheet
 import app.dinle.ui.reader.paging.PageSlice
@@ -309,6 +313,7 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
                         ReaderMode.READ -> {
                             val anchorSegment = chapter?.segmentIndexAt(anchor)?.takeIf { it >= 0 }
                             ReaderReadControls(
+                                bookRtl = book.language.isRtl,
                                 fraction = bookFraction(book, state.chapterIndex, anchor),
                                 bookmarked = anchorSegment?.let { vm.savedOn(it, BookmarkKind.BOOKMARK) } != null,
                                 canBookmark = anchorSegment != null,
@@ -339,24 +344,28 @@ private fun ReaderContent(container: AppContainer, vm: ReaderViewModel, onBack: 
                     // Under the Listen stage the text stays composed (its scroll, page and layouts survive, and Play still
                     // reads its viewport) but leaves the accessibility tree.
                     Box(Modifier.fillMaxSize().then(if (mode == ReaderMode.LISTEN) Modifier.clearAndSetSemantics {} else Modifier)) {
-                        // key: a new chapter gets a fresh list (or pager) state and layout cache.
-                        key(state.chapterIndex) {
-                            val saved = savedOffsets(bookmarks, state.chapterIndex)
-                            if (horizontal) {
-                                ReaderPager(
-                                    book, state, chapter, listen, bookStyle, vm, probe, onBack, saved,
-                                    onToggleChrome = { chromeHidden = !chromeHidden },
-                                    chromeVisible = chromeVisible,
-                                    cover = cover,
-                                )
-                            } else if (cover != null && state.chapterIndex == cover) {
-                                CoverScroll(book, ReadableChapters.next(book.chapters, state.chapterIndex), vm, onBack)
-                            } else {
-                                ChapterList(
-                                    book, state, chapter, listen, bookStyle, vm, probe, onBack, saved, cover,
-                                    // READ: a tap on the text toggles the chrome (the pager's middle tap does the same).
-                                    onBodyTap = if (mode == ReaderMode.READ) ({ chromeHidden = !chromeHidden }) else null,
-                                )
+                        // The canvas reads in the book's direction, not the app's: an Arabic book turns its pages to the
+                        // left under an English UI, and an English one to the right under an Arabic UI.
+                        BookDirection(book.language.isRtl) {
+                            // key: a new chapter gets a fresh list (or pager) state and layout cache.
+                            key(state.chapterIndex) {
+                                val saved = savedOffsets(bookmarks, state.chapterIndex)
+                                if (horizontal) {
+                                    ReaderPager(
+                                        book, state, chapter, listen, bookStyle, vm, probe, onBack, saved,
+                                        onToggleChrome = { chromeHidden = !chromeHidden },
+                                        chromeVisible = chromeVisible,
+                                        cover = cover,
+                                    )
+                                } else if (cover != null && state.chapterIndex == cover) {
+                                    CoverScroll(book, ReadableChapters.next(book.chapters, state.chapterIndex), vm, onBack)
+                                } else {
+                                    ChapterList(
+                                        book, state, chapter, listen, bookStyle, vm, probe, onBack, saved, cover,
+                                        // READ: a tap on the text toggles the chrome (the pager's middle tap does the same).
+                                        onBodyTap = if (mode == ReaderMode.READ) ({ chromeHidden = !chromeHidden }) else null,
+                                    )
+                                }
                             }
                         }
                     }
@@ -555,7 +564,7 @@ private fun ReaderTopBar(
                         chapterTitle.isBlank() -> stringResource(R.string.chapter_number, ReadableChapters.displayNumber(book.chapters, chapterIndex))
                         else -> chapterTitle
                     },
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.forBookText(),
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -757,7 +766,7 @@ private fun ColumnScope.ChapterColumn(
             item(key = "empty") {
                 Text(
                     stringResource(R.string.reader_empty_chapter),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.forUiTextOnPage(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 24.dp),
                 )
@@ -1003,14 +1012,14 @@ private fun ChapterHeader(book: Book, chapter: ChapterText, index: Int, cover: I
         val prev = ReadableChapters.previous(book.chapters, index, cover)?.let { book.chapters[it] }
         if (prev != null) {
             TextButton(onClick = { onPrevious(prev.index) }) {
-                Text(stringResource(R.string.reader_previous_chapter), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                Text(stringResource(R.string.reader_previous_chapter), style = MaterialTheme.typography.labelLarge.forUiTextOnPage(), color = colors.primary)
             }
         }
         Spacer(Modifier.height(if (prev != null) 16.dp else 32.dp))
         Text(
             // Counted over the chapters with text: a cover-first book's spine 1 is "Chapter 1 of 12".
             stringResource(R.string.chapter_of, ReadableChapters.displayNumber(book.chapters, index), ReadableChapters.displayTotal(book.chapters)),
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMS),
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMS).forUiTextOnPage(),
             color = colors.onSurfaceVariant,
         )
         val title = book.chapters.getOrNull(index)?.title.orEmpty()
@@ -1041,7 +1050,7 @@ internal fun NextChapterCard(title: String, number: Int, shaping: ReaderTextShap
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.reader_next_chapter),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.forUiTextOnPage(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
@@ -1063,7 +1072,7 @@ internal fun TheEnd(onBack: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             stringResource(R.string.reader_the_end),
-            style = MaterialTheme.typography.headlineSmall.copy(fontStyle = FontStyle.Italic),
+            style = MaterialTheme.typography.headlineSmall.copy(fontStyle = FontStyle.Italic).forUiTextOnPage(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         HorizontalDivider(Modifier.padding(vertical = 16.dp).width(48.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)

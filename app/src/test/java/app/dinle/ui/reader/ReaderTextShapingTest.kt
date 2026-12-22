@@ -2,6 +2,11 @@ package app.dinle.ui.reader
 
 import app.dinle.ui.reader.ReaderTextShaping.Companion.TURKISH_FEATURES
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import app.dinle.core.model.BookLanguage
+import app.dinle.ui.common.isRtl
+import app.dinle.ui.theme.bookTextStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -66,5 +71,21 @@ class ReaderTextShapingTest {
         val tnum = TextStyle(fontFeatureSettings = "tnum")
         assertEquals("tnum", resolve("en").applyTo(tnum).fontFeatureSettings)
         assertEquals("tnum, $TURKISH_FEATURES", resolve("tr").applyTo(tnum).fontFeatureSettings)
+    }
+
+    @Test fun bookTextRunsInTheBooksDirectionWhateverTheUis() {
+        // Said outright, so an RTL UI cannot turn an English paragraph around, nor an LTR one an Arabic paragraph.
+        val rtl = ReaderTextShaping.resolve("ar", "en-US", rtl = true)
+        assertEquals(TextDirection.Rtl, bookTextStyle(1f, 1.5f, rtl).textDirection)
+        BookLanguage.entries.forEach {
+            val shaping = ReaderTextShaping.resolve(it.tag, "ar", it.isRtl)
+            assertEquals("$it", TextDirection.Ltr, bookTextStyle(1f, 1.5f, shaping).textDirection)
+        }
+        // Start, resolved by the paragraph: right for an RTL book, left for the others.
+        assertEquals(TextAlign.Start, bookTextStyle(1f, 1.5f, rtl).textAlign)
+    }
+
+    @Test fun anUnknownBookLanguageLeavesTheDirectionToTheLayout() {
+        assertEquals(TextDirection.Unspecified, resolve(null).applyTo(TextStyle()).textDirection)
     }
 }

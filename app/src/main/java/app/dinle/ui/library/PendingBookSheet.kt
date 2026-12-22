@@ -44,6 +44,7 @@ import app.dinle.R
 import app.dinle.core.model.BookId
 import app.dinle.ui.common.BOOK_LINK_TYPES
 import app.dinle.ui.common.DinleSheet
+import app.dinle.ui.common.forBookText
 import app.dinle.ui.theme.TABULAR_NUMS
 import java.text.NumberFormat
 
@@ -94,7 +95,7 @@ fun PendingBookSheet(container: AppContainer, bookId: BookId, onDismiss: () -> U
 
     DinleSheet(title = state.title, onDismiss = close) {
         if (state.author.isNotEmpty()) {
-            Text(state.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(state.author, style = MaterialTheme.typography.bodyMedium.forBookText(), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             PendingBadge()

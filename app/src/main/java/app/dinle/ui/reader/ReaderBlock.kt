@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.core.model.BlockKind
@@ -64,14 +65,25 @@ private val HIGHLIGHT_RADIUS = 4.dp
 private val UNDERLINE_HEIGHT = 1.5.dp
 private val UNDERLINE_GAP = 2.dp
 
+/** The quote's rule at the block's start edge. */
+private val QUOTE_BAR_WIDTH = 2.dp
+
 /** v1.2 saved-sentence mark: a thin ember bar in the 24dp text margin, outside the text, so nothing reflows. */
 private val SAVED_BAR_WIDTH = 2.dp
 private val SAVED_BAR_GAP = 10.dp
 
 /**
+ * The left x of a [barWidth] px bar at the start edge of a box [width] px wide, its outer edge [outset] px outside it:
+ * the left edge of a left-to-right book, the right edge of a right-to-left one.
+ */
+internal fun startBarX(width: Float, barWidth: Float, outset: Float, direction: LayoutDirection): Float =
+    if (direction == LayoutDirection.Rtl) width + outset - barWidth else 0f - outset
+
+/**
  * One block of chapter text. Its `Text` starts at the item's top edge (no vertical padding), so a
  * LazyList scroll offset into the item equals a y coordinate in [onLayout]'s TextLayoutResult.
  * Highlights are drawn behind the plain text from its layout (spec §10.2.4), so styling never reflows a line.
+ * The start edge (quote bar, saved mark, bullet) is the layout direction's, which on the reader canvas is the book's.
  */
 @Composable
 fun ReaderBlock(
@@ -95,7 +107,7 @@ fun ReaderBlock(
 ) {
     // Shared with the paginator's measurer (spec §3.2), so pages are measured with the style they are drawn with.
     val style = remember(kind, bookStyle) { readerBlockStyle(kind, bookStyle) }
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var geometry by remember { mutableStateOf<TextLayoutGeometry?>(null) }
     val colors = LocalReaderColors.current
     val savedBar = MaterialTheme.colorScheme.primary
     val density = LocalDensity.current
@@ -117,12 +129,12 @@ fun ReaderBlock(
         textModifier = textModifier.pointerInput(text) {
             detectTapGestures(
                 onLongPress = { pos ->
-                    layout?.let {
+                    geometry?.result?.let {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         longPress(it.getOffsetForPosition(pos))
                     }
                 },
-                onTap = { pos -> layout?.let { onTap(it.getOffsetForPosition(pos)) } },
+                onTap = { pos -> geometry?.result?.let { onTap(it.getOffsetForPosition(pos)) } },
             )
         }
     }
@@ -130,8 +142,8 @@ fun ReaderBlock(
     textModifier = textModifier
         .semantics { customActions = listOf(CustomAccessibilityAction(actionsLabel) { longPress(0); true }) }
         .drawBehind {
-            val l = layout ?: return@drawBehind
-            val g = TextLayoutGeometry(l)
+            val g = geometry ?: return@drawBehind
+            val l = g.result
             val padX = with(density) { HIGHLIGHT_PAD_X.toPx() }
             val insetY = with(density) { HIGHLIGHT_INSET_Y.toPx() }
             val radius = CornerRadius(with(density) { HIGHLIGHT_RADIUS.toPx() })
@@ -144,7 +156,7 @@ fun ReaderBlock(
                 val top = l.getLineTop(l.getLineForOffset(c.first))
                 val bottom = l.getLineBottom(l.getLineForOffset(c.last))
                 val width = with(density) { SAVED_BAR_WIDTH.toPx() }
-                val x = -with(density) { SAVED_BAR_GAP.toPx() }
+                val x = startBarX(size.width, width, with(density) { SAVED_BAR_GAP.toPx() }, layoutDirection)
                 drawRect(savedBar, Offset(x, top), Size(width, bottom - top))
             }
             rects(marks.selected, colors.highlightSelected)
@@ -169,7 +181,10 @@ fun ReaderBlock(
             .fillMaxWidth()
             .then(
                 if (kind == BlockKind.QUOTE) {
-                    Modifier.drawBehind { drawRect(quoteBar, Offset.Zero, Size(2.dp.toPx(), size.height)) }.padding(start = 20.dp)
+                    Modifier.drawBehind {
+                        val width = QUOTE_BAR_WIDTH.toPx()
+                        drawRect(quoteBar, Offset(startBarX(size.width, width, 0f, layoutDirection), 0f), Size(width, size.height))
+                    }.padding(start = 20.dp)
                 } else {
                     Modifier
                 },
@@ -189,7 +204,7 @@ fun ReaderBlock(
             style = style,
             modifier = textModifier,
             onTextLayout = {
-                layout = it
+                geometry = TextLayoutGeometry(it)
                 onLayout(it)
             },
         )

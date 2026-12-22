@@ -39,6 +39,7 @@ import app.dinle.R
 import app.dinle.data.db.BookmarkEntity
 import app.dinle.data.repository.BookmarkRepository
 import app.dinle.ui.common.DinleSheet
+import app.dinle.ui.common.forBookText
 import kotlinx.coroutines.launch
 
 /**
@@ -63,7 +64,7 @@ fun QuoteItemSheet(
     val max = BookmarkRepository.NOTE_MAX_CHARS
 
     DinleSheet(title = stringResource(R.string.quotes_item_title), onDismiss = onDismiss) {
-        Text(item.sentenceText, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 16.dp))
+        Text(item.sentenceText, style = MaterialTheme.typography.bodyLarge.forBookText(), modifier = Modifier.padding(top = 16.dp))
         if (!bookExists) {
             Text(
                 stringResource(R.string.quotes_removed_help),

@@ -71,6 +71,9 @@ private data class ScrubberPlacement(val leftInRootPx: Int = 0, val widthPx: Int
  * and thumb slots separately, and on hardware the thumb sat visibly off the line. The semantics stay a slider's:
  * TalkBack reads a seek bar (description, `Page X of Y`) and moves one page per swipe; arrow keys do the same.
  *
+ * It moves through pages, not time, so it runs in the book's reading direction like the pages above it (the audio bars
+ * are `MediaDirection`): in a right-to-left book page 1 is at the right end.
+ *
  * The thumb follows the finger with a `Page X of Y` bubble, but the pager stays put until release: scrolling the
  * pager per drag step would re-render pages the reader only passes through.
  */

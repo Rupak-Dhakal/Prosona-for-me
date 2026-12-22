@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -27,6 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.core.model.Book
+import app.dinle.ui.common.BookDirection
+import app.dinle.ui.common.progressSpan
 
 /** How far into [book] the reading place (chapter [chapterIndex], offset [offset]) is, 0..1; null for a textless book. */
 internal fun bookFraction(book: Book, chapterIndex: Int, offset: Int): Float? {
@@ -46,6 +49,8 @@ internal fun readPercent(fraction: Float): Int = if (fraction >= 1f) 100 else (f
  */
 @Composable
 internal fun ReaderReadControls(
+    /** The bar runs like the pages it counts: from the right in a right-to-left book. */
+    bookRtl: Boolean,
     fraction: Float?,
     bookmarked: Boolean,
     canBookmark: Boolean,
@@ -55,16 +60,21 @@ internal fun ReaderReadControls(
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.readerModeSurface(), modifier = modifier) {
         Column(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .clearAndSetSemantics {}
-                    .drawBehind {
-                        drawRect(colors.outlineVariant)
-                        if (fraction != null) drawRect(colors.primary, size = Size(size.width * fraction, size.height))
-                    },
-            )
+            BookDirection(bookRtl) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .clearAndSetSemantics {}
+                        .drawBehind {
+                            drawRect(colors.outlineVariant)
+                            if (fraction != null) {
+                                val span = progressSpan(fraction, size.width, layoutDirection)
+                                drawRect(colors.primary, Offset(span.start, 0f), Size(span.endInclusive - span.start, size.height))
+                            }
+                        },
+                )
+            }
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ import app.dinle.domain.library.SpineMetrics
 import app.dinle.ui.common.COVER_CLOTHS
 import app.dinle.ui.common.COVER_CREAM
 import app.dinle.ui.common.coverClothIndex
+import app.dinle.ui.common.forBookText
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.theme.CoverShape
 import app.dinle.ui.theme.Literata
@@ -190,6 +192,7 @@ private fun Spine(item: LibraryItem, onOpen: () -> Unit, onOptions: () -> Unit) 
         ) {
             Text(
                 book.title,
+                style = LocalTextStyle.current.forBookText(),
                 color = COVER_CREAM,
                 fontFamily = Literata,
                 fontWeight = FontWeight.SemiBold,

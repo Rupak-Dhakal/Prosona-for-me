@@ -131,6 +131,20 @@ new input to the turn estimate becomes a key too.
 - A preference exported to backups is a nullable additive field on `BackupPreferences`. Older payloads keep their
   bytes and hash.
 
+## Rule 8: three directions
+
+`ui/common/LayoutDirections.kt` is the only place that sets a layout direction. Say which one a new element belongs to:
+
+- **The UI's** (Android, from the app language): every screen, sheet, dialog and status pill. Inside the reader canvas,
+  `UiDirection` returns to it (go-to-page dialog, return chip, the `9 / 40` counter).
+- **The book's** (`LanguageProfile.isRtl`, via `BookDirection`): pages, swipe, `tapZone`, `ReaderBlock` bars, the page
+  scrubber, the Read-mode progress bar and the generated cover. Never derive it from the UI.
+- **Time's** (`MediaDirection`, always left to right, Material's rule for media): the transport and the audio progress
+  in `ListenBar` and the Listen stage. Their icons are never `autoMirrored`.
+
+A book's title in the chrome takes `forBookText()`, a figure such as `1.2×` takes `forFigures()`, a hand-drawn progress
+bar goes through `progressSpan`. Tests: `LayoutDirectionsTest`, `RtlAuditTest`, `HighlightGeometryTest`.
+
 ## Key file map
 
 | Concern | File |

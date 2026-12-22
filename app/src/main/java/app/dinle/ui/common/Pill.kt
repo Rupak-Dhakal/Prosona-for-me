@@ -45,6 +45,8 @@ fun Pill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
+    /** The label is a number with a sign ("1.2×"), which keeps its order in a right-to-left UI. */
+    figures: Boolean = false,
 ) {
     Surface(
         shape = CircleShape,
@@ -68,7 +70,7 @@ fun Pill(
             if (label != null) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMS),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMS).let { if (figures) it.forFigures() else it },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

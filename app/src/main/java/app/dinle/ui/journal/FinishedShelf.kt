@@ -25,6 +25,7 @@ import app.dinle.R
 import app.dinle.core.model.Book
 import app.dinle.ui.common.BookCover
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.common.forBookText
 
 /** This year's finished books as a small shelf; an empty year gets a warm line rather than a blank. */
 @Composable
@@ -61,7 +62,7 @@ private fun FinishedBook(book: Book, onOpen: () -> Unit) {
         BookCover(book, Modifier.size(width = 64.dp, height = 96.dp))
         Text(
             book.title,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.forBookText(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
