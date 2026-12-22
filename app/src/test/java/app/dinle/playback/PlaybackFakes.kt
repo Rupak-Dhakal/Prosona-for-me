@@ -18,7 +18,9 @@ import app.dinle.core.tts.TtsEngine
 import app.dinle.data.InstalledModel
 import app.dinle.tts.EngineLoadException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** QUALITY speaks at 44.1 kHz, ECO at 22.05 kHz; every segment lasts [audioMs]. */
 class FakeTtsEngine(override val profile: EngineProfile, private val audioMs: () -> Int) : TtsEngine {
@@ -36,8 +38,9 @@ class FakeTtsEngine(override val profile: EngineProfile, private val audioMs: ()
 }
 
 /**
- * Stands in for EngineManager. Synthesis calls from index [blockFrom] on wait for [gate], polling `isCancelled`
- * the way sherpa's progress callback does, and ignoring coroutine cancellation like a blocking native call.
+ * Stands in for EngineManager. Synthesis calls from index [blockFrom] on wait for [gate]. Like the native
+ * generate, a running call cannot be interrupted: neither `isCancelled` nor coroutine cancellation ends it early.
+ * `isCancelled` is read once, when the call is over, as the engine wrappers do before they return the audio.
  */
 class FakeHost : EngineHost {
     val acquired = mutableListOf<EngineProfile>()
@@ -47,7 +50,11 @@ class FakeHost : EngineHost {
     var blockFrom = Int.MAX_VALUE
     var gate = CompletableDeferred<Unit>()
     var acquireGate: CompletableDeferred<Unit>? = null
+
+    /** False: even that last check is missed, so the audio of a superseded call still comes back. */
     var honorCancel = true
+
+    /** Calls that ran to their end and were then thrown away. */
     var cancelledCalls = 0
     var releases = 0
     var lastProfile: EngineProfile? = null
@@ -86,19 +93,13 @@ class FakeHost : EngineHost {
         load(profile)
         synthStartedAt += clock()
         val call = calls++
-        if (call >= blockFrom) {
-            while (!gate.isCompleted) {
-                if (honorCancel && isCancelled()) {
-                    cancelledCalls++
-                    return null
-                }
-                // Blocking native code does not see coroutine cancellation; only isCancelled stops it.
-                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { delay(10) }
-            }
+        withContext(NonCancellable) {
+            if (call >= blockFrom) gate.await()
+            if (synthMs > 0) delay(synthMs)
         }
-        if (synthMs > 0) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { delay(synthMs) }
-            if (honorCancel && isCancelled()) return null
+        if (honorCancel && isCancelled()) {
+            cancelledCalls++
+            return null
         }
         synthesized += text to params
         return FakeTtsEngine(profile) { audioMs }.synthesize(text, params, isCancelled)

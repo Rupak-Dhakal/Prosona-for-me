@@ -50,8 +50,8 @@ sealed interface PlaybackEvent {
  * UI calls and MediaSession calls both become messages in one inbox, and sink/producer callbacks join the same
  * inbox, so every state change happens on the actor, in order.
  *
- * Every Play-from, Skip, SetSpeed and SwitchEngine goes through [restartAt]: epoch++ → cancel and join the
- * producer → flush the sink → (optionally reload the engine) → start the producer at the segment.
+ * Every Play-from, Skip, SetSpeed and SwitchEngine goes through [restartAt]: epoch++ → flush the sink →
+ * cancel and join the producer → (optionally reload the engine) → start the producer at the segment.
  *
  * Phase 5 adds the [governor] (flow steps between segments, Auto-Eco at a sentence boundary), the [PlayedRing]
  * (◀ and replay-on-resume from memory), the sleep timer, and releasing the engine after [idleReleaseMs] paused.
@@ -725,16 +725,18 @@ class PlaybackEngine(
     }
 
     /**
-     * The one restart path (§3.3). [prepare] runs between the flush and the new producer, for an engine (re)load;
+     * The one restart path (§3.3). [prepare] runs between the join and the new producer, for an engine (re)load;
      * it returns false after reporting its own failure. While paused, the restart keeps the state PAUSED.
      */
     private suspend fun restartAt(ref: SegmentRef, status: PlaybackStatus, prepare: (suspend () -> Boolean)? = null) {
         val runEpoch = epoch.incrementAndGet()
         degradedMarks.clear() // the new run reports its own level from its first segment
         publish { it.copy(status = if (playWhenReady) status else PlaybackStatus.PAUSED, current = ref, error = null) }
+        // Silence first: the join waits for a running native call, which cannot be interrupted, and the old sentence
+        // must not be heard meanwhile. Whatever the old producer still sends is dropped by its epoch.
+        sink.pauseAndFlush(runEpoch)
         producer?.cancelAndJoin()
         producer = null
-        sink.pauseAndFlush(runEpoch)
         producerFinished = false
         sleepStop = false
         halted = false

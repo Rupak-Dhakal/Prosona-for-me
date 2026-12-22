@@ -111,7 +111,7 @@ class PlaybackEngineTest {
     }
 
     @Test
-    fun skipDuringSynthesisCancelsTheGenerationAndRestartsAtTheTarget() = runTest {
+    fun skipDuringSynthesisDropsThatGenerationAndRestartsAtTheTarget() = runTest {
         val engine = engine(6)
         host.blockFrom = 1 // segment 0 synthesizes, segment 1 hangs in "native" code
         engine.play(FakeBook.id, SegmentRef(0, 0))
@@ -124,7 +124,7 @@ class PlaybackEngineTest {
         engine.skip(+2)
         advanceTimeBy(20)
         runCurrent()
-        assertEquals(1, host.cancelledCalls) // isCancelled turned true: the generate stopped within one step
+        assertEquals(0, host.cancelledCalls) // the native call cannot be interrupted
         assertEquals(flushesBefore + 1, sink.flushes)
         assertEquals(SegmentRef(0, 2), engine.state.value.current)
         assertEquals(PlaybackStatus.BUFFERING, engine.status)
@@ -132,7 +132,42 @@ class PlaybackEngineTest {
         host.gate.complete(Unit)
         advanceTimeBy(20)
         runCurrent()
+        assertEquals(1, host.cancelledCalls) // its audio is thrown away once it is done
         assertEquals(SegmentRef(0, 2), sink.hearNext().ref)
+        runCurrent()
+        assertEquals(PlaybackStatus.PLAYING, engine.status)
+    }
+
+    @Test
+    fun aSkipSilencesTheOldSentenceAtOnceAndTheNextOneWaitsForTheRunningCall() = runTest {
+        val engine = engine(6)
+        host.blockFrom = 2 // segments 0 and 1 are ready, segment 2 is in "native" code when the reader taps
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        runCurrent()
+        assertTrue(sink.playing)
+        val offeredBefore = sink.offered.size
+
+        engine.skip(+1)
+        runCurrent() // no time passes: segment 2 is still being synthesized
+        assertFalse("the old sentence is silent at once", sink.playing)
+        assertTrue("nothing of the old run is left to hear", sink.queue.isEmpty())
+        assertEquals(SegmentRef(0, 1), engine.state.value.current)
+        assertEquals(PlaybackStatus.BUFFERING, engine.status)
+
+        // The restart still joins the old producer: segment 1 is in the ring, but no new run starts beside the call.
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(offeredBefore, sink.offered.size)
+        assertEquals(0, host.cancelledCalls)
+
+        host.gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, host.cancelledCalls)
+        assertTrue(sink.playing)
+        assertTrue("only the new run is heard", sink.offered.drop(offeredBefore).all { it.epoch == sink.acceptedEpoch })
+        assertEquals(SegmentRef(0, 1), sink.hearNext().ref)
         runCurrent()
         assertEquals(PlaybackStatus.PLAYING, engine.status)
     }
