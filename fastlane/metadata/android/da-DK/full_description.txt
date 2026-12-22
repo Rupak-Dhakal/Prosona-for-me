@@ -7,8 +7,8 @@ Prosona hed Dinle til og med version 1.5.3. Sikkerhedskopier lavet med Dinle (.d
 Vigtigste funktioner:
 - Behagelig læsning: Skift mellem vandrette Sider og lodret Rul, vælg mellem 14 medfølgende skrifttyper eller importér dine egne .ttf/.otf-skrifttyper, juster lysstyrken i læseren uden tilladelse til systemindstillinger, og vælg temaerne Papir, Sepia, Nat eller AMOLED-sort.
 - Valgfri neural oplæsning offline: Kør Supertonic 3 (høj kvalitet) eller Piper VITS (en lettere stemme, der skåner batteriet) lokalt på din enhed via sherpa-onnx. Der kræves intet internet, når stemmemodellerne er importeret.
-- Flere stemmer offline: Skuespil og prosa analyseres automatisk, så fortæller og figurer får hver deres stemme uden genindlæsning af motoren.
+- Flere stemmer offline: når Prosona finder ud af, hvem der taler (især i skuespil), vælger du selv hver figurs stemme. Automatisk tildeling af stemmer findes endnu ikke til bøger på dansk.
 - Bibliotek og Journal: Saml bøger på egne hylder, følg din læse- og lyttetid, gem bogmærker og citater med noter, og eksportér citater som .txt eller .md.
-- Udtaleordbog: Ret, hvordan navne, forkortelser og fremmedord udtales, for alle bøger eller den enkelte bog, plus normalisering af romertal ud fra sammenhængen.
+- Udtaleordbog: Ret, hvordan navne, forkortelser og fremmedord udtales, for alle bøger eller den enkelte bog.
 - Lokal sikkerhedskopi: Eksportér og gendan hele dit bibliotek, citater, statistik, rollebesætninger og eventuelt EPUB- og PDF-filer som .prosona.json eller .prosona.zip.
 - Privatliv fra grunden: Ingen INTERNET-tilladelse, ingen brede lagertilladelser og open source-licensen GNU GPL v3.0.

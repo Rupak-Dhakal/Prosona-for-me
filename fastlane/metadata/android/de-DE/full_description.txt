@@ -7,7 +7,7 @@ Bis Version 1.5.3 hieß Prosona Dinle. Sicherungen aus Dinle (.dinle.json, .dinl
 Die wichtigsten Funktionen:
 - Angenehmes Lesen: Wechsle zwischen Seiten zum Blättern und senkrechtem Scrollen, wähle aus 14 mitgelieferten Schriften oder importiere eigene (.ttf/.otf), regle die Helligkeit im Reader ohne Systemberechtigung und nimm das Design Papier, Sepia, Nacht oder AMOLED-Schwarz.
 - Optionale neuronale Sprachausgabe offline: Supertonic 3 (hohe Qualität) oder Piper VITS (akkuschonender Eco-Modus) laufen über sherpa-onnx direkt auf deinem Gerät. Nach dem Import der Stimmmodelle ist kein Internet nötig.
-- Stimmenbesetzung offline: Theaterstücke und Romane werden analysiert, damit Erzähler und Figuren eigene Stimmen bekommen, ohne die Engine neu zu laden.
+- Stimmenbesetzung offline: Prosona sucht in Theaterstücken und Dialogen, wer spricht, und du wählst die Stimme jeder Figur. Eine automatische Stimmenzuweisung gibt es für deutschsprachige Bücher noch nicht.
 - Bibliothek und Journal: Ordne Bücher in eigene Regale, verfolge deine Lese- und Hörzeit, speichere Lesezeichen und Zitate mit Notizen und exportiere Zitate als .txt oder .md.
 - Aussprachewörterbuch: Lege fest, wie Namen, Abkürzungen und Fremdwörter klingen, für alle Bücher oder nur für eines, inklusive kontextabhängig gelesener römischer Zahlen.
 - Lokale Sicherung: Exportiere und restauriere Bibliothek, Zitate, Statistiken, Stimmenbesetzungen und auf Wunsch die EPUB- und PDF-Dateien als .prosona.json oder .prosona.zip.

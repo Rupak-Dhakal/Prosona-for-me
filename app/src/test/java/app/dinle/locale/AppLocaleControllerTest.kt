@@ -1,10 +1,12 @@
 package app.dinle.locale
 
 import app.dinle.data.AppLanguage
+import app.dinle.ui.LOCALE_FOLDERS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /** API 33+ uses the framework's per-app locale (which recreates the Activity itself); older phones use our store. */
 class AppLocaleControllerTest {
@@ -67,6 +69,22 @@ class AppLocaleControllerTest {
             assertTrue(c.apply(language))
             assertEquals(language, legacy.value)
             assertEquals(language, c.current())
+        }
+    }
+
+    /** Indonesian is `values-in` on disk and `id` everywhere else, on the framework path and on the pre-33 one. */
+    @Test fun indonesianResolvesBetweenItsTagAndItsFolderOnBothPaths() {
+        assertEquals("values-in", LOCALE_FOLDERS["id"])
+        val framework = FakeStore()
+        AppLocaleController(framework = framework, legacy = FakeStore()).apply(AppLanguage.ID)
+        val legacy = FakeStore()
+        assertTrue(AppLocaleController(framework = null, legacy = legacy).apply(AppLanguage.ID))
+        for (stored in listOf(framework.value, legacy.value)) {
+            assertEquals("id", stored.tag)
+            // Both stores read their tags back through fromLanguageTags, which may be handed Java's old "in".
+            val javaTag = Locale.forLanguageTag(stored.tag!!).toLanguageTag()
+            assertEquals(AppLanguage.ID, AppLanguage.fromLanguageTags(javaTag))
+            assertEquals(AppLanguage.ID, AppLanguage.fromLanguageTags("in-ID"))
         }
     }
 

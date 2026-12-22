@@ -24,6 +24,9 @@ enum class AppLanguage(val tag: String?, val endonym: String?) {
     CS("cs", "Čeština"),
     HU("hu", "Magyar"),
     HR("hr", "Hrvatski"),
+    // The resource folder is values-in: Android keeps the old ISO 639 code there. The tag stays BCP 47 "id".
+    ID("id", "Bahasa Indonesia"),
+    VI("vi", "Tiếng Việt"),
     ;
 
     companion object {
@@ -34,7 +37,9 @@ enum class AppLanguage(val tag: String?, val endonym: String?) {
         fun fromLanguageTags(tags: String?): AppLanguage {
             // lowercase() is locale-invariant, so "TR" never becomes "tr" with a dotless ı on a Turkish phone.
             val first = tags?.substringBefore(',')?.trim()?.lowercase()?.substringBefore('-')?.substringBefore('_')
-            return entries.firstOrNull { it.tag != null && it.tag == first } ?: SYSTEM
+            // Java and Android before 34 may still name Indonesian by its old code.
+            val current = if (first == "in") "id" else first
+            return entries.firstOrNull { it.tag != null && it.tag == current } ?: SYSTEM
         }
     }
 }

@@ -65,6 +65,8 @@ class StringResourcesTest {
         "cs" to "Kvalita|Eko|Úspora energie|Spořič baterie",
         "hu" to "Minőség|Eko|Energiatakarékos|Energiatakarékosság",
         "hr" to "Kvaliteta|Eko|Štednja energije|Štednja baterije",
+        "id" to "Kualitas|Standar|Eko|Hemat daya|Hemat baterai",
+        "vi" to "Chất lượng|Tiêu chuẩn|Tiết kiệm pin|Tiết kiệm điện",
     )
 
     private fun placeholders(values: List<String>): Set<String> =
@@ -200,7 +202,7 @@ class StringResourcesTest {
         val banned = "piper|supertonic|\\beco\\b|\\beko\\b|power saver|güç tasarrufu|standart|thermal|termal|" +
             "térmic|thermisch|ahorro de energía|energiesparmodus|thermique|termic|économie d’énergie|risparmio energetico|" +
             "economia de energia|economisire|termisk|energisparläge|strömsparläge|strømspar|energiebesparing|virransäästö|" +
-            "standaard|termiczn|termáln|termikus|termičk"
+            "standaard|termiczn|termáln|termikus|termičk|hemat daya|standar|tiêu chuẩn|tiết kiệm"
         val notices = listOf("autoeco_", "listening_notice_", "listening_lowered_help", "narration_fallback_", "cd_engine", "settings_voices_help")
         all.forEach { (language, lang) ->
             // German "Standard" is plain speech; everywhere else it named the retired engine. Swedish, Danish and Dutch use

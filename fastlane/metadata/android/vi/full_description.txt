@@ -1,0 +1,14 @@
+Prosona là trình đọc EPUB và PDF cho Android, nhẹ nhàng và đặt việc đọc lên trước, kèm giọng đọc AI tùy chọn chạy ngay trên máy cho những lúc nghe giúp ích: để mắt được nghỉ, để đọc khi thị lực kém hoặc mắc chứng khó đọc, hay để nghe rảnh tay trên đường. Ứng dụng hoạt động 100% ngoại tuyến: không xin quyền mạng, không thu thập dữ liệu và không phụ thuộc vào đám mây.
+
+Bạn tự mang theo tệp EPUB và PDF có chữ của mình (Prosona không kèm sẵn sách) và đọc theo nhịp của bạn. Nếu thêm gói giọng đọc, Prosona có thể đọc thành tiếng và tô sáng đồng bộ từng câu.
+
+Đến phiên bản 1.5.3, Prosona có tên là Dinle. Bản sao lưu tạo bằng Dinle (.dinle.json, .dinle.zip) khôi phục được nguyên vẹn trong Prosona.
+
+Tính năng chính:
+- Đọc thoải mái: chọn lật trang ngang hoặc cuộn dọc, chọn trong 14 phông chữ kèm sẵn hoặc nhập phông .ttf/.otf của bạn, chỉnh độ sáng ngay trong trình đọc mà không cần quyền cài đặt hệ thống, và chọn giao diện Giấy, Nâu cổ, Đêm hoặc Đen AMOLED.
+- Giọng đọc AI ngoại tuyến tùy chọn: Supertonic 3 (chất lượng cao) hoặc Piper VITS (giọng nhẹ hơn, đỡ tốn pin) chạy ngay trên máy qua sherpa-onnx. Không cần internet sau khi đã nhập mô hình giọng đọc.
+- Phân vai nhiều giọng, ngoại tuyến: khi Prosona nhận ra ai đang nói (chủ yếu trong kịch bản), bạn chọn giọng cho từng nhân vật. Tự động gán giọng chưa hỗ trợ sách tiếng Việt.
+- Sách và Nhật ký: xếp sách lên các kệ tự tạo, theo dõi thời gian đọc và nghe, lưu dấu trang cùng trích dẫn có ghi chú, và xuất trích dẫn ra .txt hoặc .md.
+- Từ điển phát âm: sửa cách đọc tên riêng, từ viết tắt và từ nước ngoài cho mọi sách hoặc từng cuốn.
+- Sao lưu cục bộ: xuất và khôi phục toàn bộ danh sách sách, trích dẫn, số liệu, phân vai, và nếu muốn cả tệp EPUB và PDF dưới dạng .prosona.json hoặc .prosona.zip.
+- Riêng tư ngay từ thiết kế: không có quyền INTERNET, không có quyền lưu trữ rộng, giấy phép mã nguồn mở GNU GPL v3.0.
