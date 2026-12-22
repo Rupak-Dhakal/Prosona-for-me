@@ -81,8 +81,14 @@ def score(heard: str, probe: Probe) -> tuple[float, float, list[str]]:
     # Spaces are not audible: a compound written apart is no error for the character rate.
     cer = _distance(want.replace(" ", ""), got.replace(" ", "")) / max(1, len(want.replace(" ", "")))
     wer = _distance(want.split(), got.split()) / max(1, len(want.split()))
-    lost = [m for m in probe.must if not re.search(rf"(?<!\d){re.escape(normalize(m, probe.lang))}(?!\d)", got)]
-    return cer, wer, lost
+    return cer, wer, [m for m in probe.must if not _heard(normalize(m, probe.lang), got)]
+
+
+def _heard(wanted: str, got: str) -> bool:
+    if re.search(rf"(?<!\d){re.escape(wanted)}(?!\d)", got):
+        return True
+    # "dot" for "dott": one letter apart is spelling, not speech. Figures and the shortest titles have to match.
+    return len(wanted) > 3 and not re.search(r"\d", wanted) and any(_distance(wanted, w) <= 1 for w in got.split())
 
 
 def _resample(samples: np.ndarray, rate: int, to: int = 16000) -> np.ndarray:
