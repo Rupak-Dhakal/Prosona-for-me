@@ -75,6 +75,8 @@ sealed interface ModelManifest {
         val tokens: File,
         val espeakData: File,
         val language: BookLanguage,
+        /** The voice was trained on plain letters, not on espeak's phonemes (`PiperLetters`). */
+        val readsLetters: Boolean = false,
     ) : ModelManifest {
         override val kind: EngineKind get() = EngineKind.ECO
         override val languages: Set<BookLanguage> get() = setOf(language)
@@ -162,8 +164,20 @@ sealed interface ModelManifest {
             val model = onnx.single()
             val language = languageOf(model.name) ?: languageOf(root.name)
                 ?: return ManifestResult.Rejected(Rejection.UnknownLanguage)
-            return checkNonEmpty(Eco(root, model, tokens!!, espeak, language))
+            return checkNonEmpty(Eco(root, model, tokens!!, espeak, language, readsLetters(model)))
         }
+
+        /**
+         * Piper's own description beside the model says what the voice was trained on. The .onnx metadata does not: it
+         * claims espeak for every voice. Older voices leave the field out, and all of those read phonemes.
+         */
+        private fun readsLetters(model: File): Boolean {
+            val config = File(model.parentFile, model.name + ".json")
+            return config.isFile && config.length() < MAX_CONFIG_BYTES && LETTERS.containsMatchIn(config.readText())
+        }
+
+        private const val MAX_CONFIG_BYTES = 1_000_000L
+        private val LETTERS = Regex("\"phoneme_type\"\\s*:\\s*\"text\"")
 
         private fun languageOf(name: String): BookLanguage? =
             LOCALE.find(name.removePrefix("vits-piper-"))?.groupValues?.get(1)?.let(BookLanguage::fromTag)

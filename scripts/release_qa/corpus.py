@@ -26,6 +26,8 @@ def _n(*groups: str) -> tuple[tuple[str, ...], ...]:
     return tuple(tuple(g.split("|")) for g in groups)
 
 
+# The groups also hold what Whisper writes for the very same sounds: "40 y 5" for "cuarenta y cinco", "51923" for
+# "năm 1923" ("năm" is both "year" and "five").
 # lang: (numbers text, number groups), (abbreviation text, groups, sentences), punctuation (3 sentences), long
 _ROWS: dict[str, tuple] = {
     "en": (("The library opened in 1923 and has 45 rooms and 300 chairs.",
@@ -39,7 +41,7 @@ _ROWS: dict[str, tuple] = {
            "Dün gece yağmuru duydun mu? Evet, gerçekten harikaydı! Şimdi bahçe yemyeşil, hava da çok temiz.",
            "Tren sonunda deniz kıyısındaki küçük istasyona vardığında, yolcular çantalarını aldılar, sürücüye teşekkür ettiler ve akşam yemeğinin beklediği limanın parlak ışıklarına doğru yavaşça yürüdüler."),
     "es": (("La biblioteca abrió en 1923 y tiene 45 salas y 300 sillas.",
-            "1923|mil novecientos veintitrés", "45|cuarenta y cinco", "300|trescientas|trescientos"),
+            "1923|mil novecientos veintitrés", "45|cuarenta y cinco|40 y 5", "300|trescientas|trescientos"),
            ("El Dr. López y la Sra. García se vieron cerca del puente viejo.", ["dr|doctor", "sra|señora"], 1),
            "¿Oíste la lluvia anoche? ¡Sí, fue maravillosa! Ahora el jardín está verde, y el aire es fresco.",
            "Cuando el tren llegó por fin a la pequeña estación junto al mar, los viajeros recogieron sus maletas, dieron las gracias al conductor y caminaron despacio hacia las luces del puerto, donde los esperaba la cena."),
@@ -54,7 +56,7 @@ _ROWS: dict[str, tuple] = {
            "As-tu entendu la pluie cette nuit ? Oui, c'était merveilleux ! Maintenant le jardin est vert, et l'air est frais.",
            "Quand le train arriva enfin à la petite gare au bord de la mer, les voyageurs prirent leurs valises, remercièrent le conducteur et marchèrent lentement vers les lumières du port, où le dîner les attendait."),
     "pt": (("A biblioteca abriu em 1923 e tem 45 salas e 300 cadeiras.",
-            "1923|mil novecentos e vinte e três", "45|quarenta e cinco", "300|trezentas|trezentos"),
+            "1923|mil novecentos e vinte e três", "45|quarenta e cinco|40 e 5", "300|trezentas|trezentos"),
            ("O Dr. Silva e a Sra. Costa encontraram-se perto da ponte velha.", ["dr|doutor", "sra|senhora"], 1),
            "Você ouviu a chuva ontem à noite? Sim, foi maravilhosa! Agora o jardim está verde, e o ar está fresco.",
            "Quando o trem finalmente chegou à pequena estação junto ao mar, os viajantes pegaram as malas, agradeceram ao motorista e caminharam devagar até as luzes do porto, onde o jantar esperava por eles."),
@@ -64,17 +66,17 @@ _ROWS: dict[str, tuple] = {
            "Apakah kamu mendengar hujan tadi malam? Ya, itu sangat indah! Sekarang kebun menjadi hijau, dan udara terasa segar.",
            "Ketika kereta akhirnya tiba di stasiun kecil di tepi laut, para penumpang mengambil tas mereka, berterima kasih kepada masinis dan berjalan perlahan menuju lampu pelabuhan, tempat makan malam sudah menunggu."),
     "vi": (("Thư viện mở cửa năm 1923 và có 45 phòng và 300 chiếc ghế.",
-            "1923|một nghìn chín trăm hai mươi ba|một ngàn chín trăm hai mươi ba|một chín hai ba", "45|bốn mươi lăm|bốn lăm", "300|ba trăm"),
+            "1923|51923|một nghìn chín trăm hai mươi ba|một ngàn chín trăm hai mươi ba|một chín hai ba", "45|bốn mươi lăm|bốn lăm", "300|ba trăm"),
            ("Anh Nam sống ở TP. Huế và làm việc gần cây cầu cũ.", ["tp|thành phố"], 1),
            "Bạn có nghe thấy tiếng mưa đêm qua không? Có, thật là tuyệt vời! Bây giờ khu vườn rất xanh, và không khí trong lành.",
            "Khi đoàn tàu cuối cùng cũng đến nhà ga nhỏ bên bờ biển, các hành khách lấy hành lý, cảm ơn người lái tàu và đi chậm rãi về phía ánh đèn của bến cảng, nơi bữa tối đang chờ họ."),
     "sv": (("Biblioteket öppnade 1923 och har 45 rum och 300 stolar.",
-            "1923|nittonhundratjugotre|nitton hundra tjugotre|nittonhundra tjugotre", "45|fyrtiofem", "300|trehundra|tre hundra"),
+            "1923|nittonhundratjugotre|nitton hundra tjugotre|nittonhundra tjugotre", "45|fyrtiofem|40 och 5", "300|trehundra|tre hundra"),
            ("Dr. Lund och prof. Berg möttes vid den gamla bron.", ["dr|doktor", "prof|professor"], 1),
            "Hörde du regnet i natt? Ja, det var underbart! Nu är trädgården grön, och luften är frisk.",
            "När tåget äntligen kom fram till den lilla stationen vid havet, tog resenärerna sina väskor, tackade föraren och gick långsamt mot hamnens ljus, där middagen väntade på dem."),
     "da": (("Biblioteket åbnede i 1923 og har 45 rum og 300 stole.",
-            "1923|nittenhundrede og treogtyve|nitten hundrede treogtyve|nittenhundrede treogtyve|nitten treogtyve", "45|femogfyrre", "300|trehundrede|tre hundrede"),
+            "1923|1900 og 23|nittenhundrede og tre og tyve|nittenhundrede og treogtyve|nitten hundrede treogtyve|nittenhundrede treogtyve|nitten treogtyve", "45|fem og fyrre|femogfyrre", "300|trehundrede|tre hundrede"),
            ("Dr. Holm og hr. Berg mødtes ved den gamle bro.", ["dr|doktor", "hr|herr"], 1),
            "Hørte du regnen i nat? Ja, det var vidunderligt! Nu er haven grøn, og luften er frisk.",
            "Da toget endelig nåede den lille station ved havet, tog de rejsende deres tasker, takkede føreren og gik langsomt mod havnens lys, hvor aftensmaden ventede på dem."),
@@ -114,7 +116,7 @@ _ROWS: dict[str, tuple] = {
            "Jesi li čuo kišu sinoć? Da, bila je prekrasna! Sada je vrt zelen, a zrak je svjež.",
            "Kad je vlak napokon stigao na malu postaju uz more, putnici su uzeli svoje torbe, zahvalili vozaču i polako krenuli prema svjetlima luke, gdje ih je čekala večera."),
     "ro": (("Biblioteca a fost deschisă în 1923 și are 45 de săli și 300 de scaune.",
-            "1923|o mie nouă sute douăzeci și trei", "45|patruzeci și cinci", "300|trei sute"),
+            "1923|o mie nouă sute douăzeci și trei|1920 și trei", "45|patruzeci și cinci|40 și 5", "300|trei sute"),
            ("Dr. Popescu și prof. Ionescu s-au întâlnit lângă podul vechi.", ["dr|doctor|doctorul", "prof|profesor|profesorul"], 1),
            "Ai auzit ploaia azi-noapte? Da, a fost minunată! Acum grădina este verde, iar aerul este proaspăt.",
            "Când trenul a ajuns în sfârșit la gara mică de lângă mare, călătorii și-au luat bagajele, i-au mulțumit conductorului și au mers încet spre luminile portului, unde îi aștepta cina."),

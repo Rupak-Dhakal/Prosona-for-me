@@ -3,6 +3,7 @@ package app.dinle.importer
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.tts.EngineKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +61,19 @@ class ModelManifestTest {
     @Test fun aLocaleMustStandOnItsOwn() { // "de_" or "es_" inside a voice name is not a language
         val dir = piper("vits-piper-el_GR-code_de_xx", "el_GR-code_de_xx.onnx")
         assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
+    }
+
+    /** From Piper's own file beside the model, never from the language: uk_UA-lada reads phonemes. */
+    @Test fun aVoiceTrainedOnLettersIsKnownByItsConfig() {
+        fun readsLetters(config: String?): Boolean {
+            val dir = piper("vits-piper-uk_UA-voice-medium${config.hashCode()}", "uk_UA-voice-medium.onnx")
+            if (config != null) File(dir, "uk_UA-voice-medium.onnx.json").writeText(config)
+            return ((ModelManifest.detect(dir) as ManifestResult.Valid).manifest as ModelManifest.Eco).readsLetters
+        }
+        assertTrue(readsLetters("{\"espeak\": {\"voice\": \"uk\"}, \"phoneme_type\": \"text\", \"num_speakers\": 3}"))
+        assertFalse(readsLetters("{\"phoneme_type\": \"espeak\"}"))
+        assertFalse(readsLetters("{\"espeak\": {\"voice\": \"uk\"}}")) // voices from before the field existed
+        assertFalse(readsLetters(null))
     }
 
     @Test fun theLaterVoicesAreRecognised() {

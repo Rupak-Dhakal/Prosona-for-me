@@ -2,6 +2,7 @@ package app.dinle.tts
 
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.prosody.CommaBreathPlanner
+import app.dinle.core.text.SpeechNormalizer
 import app.dinle.core.tts.SynthesisParams
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,8 +98,8 @@ class SupertonicGenerationTest {
         fun hi(text: String) = SupertonicGeneration.sanitizeForSupertonic(text, BookLanguage.HI)
         assertEquals("वह आया. फिर चला गया.", hi("वह आया। फिर चला गया॥"))
         assertEquals("वह आया. फिर गया. बस.", hi("वह आया । फिर गया।बस।।"))
-        assertEquals("“चलो.” दायकु फल चारि. १.", hi("“चलो।” दायकु फल चारि॥ १ ॥"))
-        assertEquals("क्या? हाँ! 3.5 रुपये, ठीक है.", hi("क्या? हाँ! 3.5 रुपये, ठीक है."))
+        assertEquals("“चलो.” दायकु फल चारि. एक.", hi("“चलो।” दायकु फल चारि॥ १ ॥"))
+        assertEquals("क्या? हाँ! तीन दशमलव पाँच रुपये, ठीक है.", hi("क्या? हाँ! 3.5 रुपये, ठीक है."))
         assertEquals("राम। गया॥", SupertonicGeneration.sanitizeForSupertonic("राम। गया॥", BookLanguage.EN))
         assertEquals("hi", SupertonicGeneration.config(SynthesisParams(BookLanguage.HI), voiceCount = 10).extra?.get("lang"))
     }
@@ -113,8 +114,18 @@ class SupertonicGenerationTest {
             assertTrue(ar(text), ar(text).none { it.isDigit() })
             assertEquals(ar("قرأ 25 صفحة."), ar(text))
         }
-        assertEquals("25؛", SupertonicGeneration.sanitizeForSupertonic("25؛", BookLanguage.HI))
+        assertEquals("पच्चीस؛", SupertonicGeneration.sanitizeForSupertonic("25؛", BookLanguage.HI))
         assertEquals("ar", SupertonicGeneration.config(SynthesisParams(BookLanguage.AR), voiceCount = 10).extra?.get("lang"))
+    }
+
+    /** v1.8.0: the main voice garbles digits everywhere but in English; Turkish arrives spelled (speakText). */
+    @Test
+    fun onlyEnglishDigitsReachTheModel() {
+        for (language in BookLanguage.entries) {
+            val given = SupertonicGeneration.sanitizeForSupertonic(SpeechNormalizer.normalize("a 1923, 45.", language), language)
+            assertEquals("$language: $given", language == BookLanguage.EN, given.any { it.isDigit() })
+        }
+        assertEquals("mille neuf cent vingt-trois.", SupertonicGeneration.sanitizeForSupertonic("1923.", BookLanguage.FR))
     }
 
     @Test
