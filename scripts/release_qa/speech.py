@@ -108,7 +108,9 @@ class Supertonic(_Engine):
 
     def _call(self, text: str, chunk: dict, voice: int) -> np.ndarray:
         config = sherpa_onnx.GenerationConfig()
-        config.sid, config.speed, config.num_steps = voice, chunk["speed"], chunk["numSteps"]
+        # "speed" is the planner's tempo; "supertonicSpeeds" is what the app's SupertonicGeneration makes of it, per call.
+        speed = chunk["supertonicSpeeds"][chunk["supertonic"].index(text)]
+        config.sid, config.speed, config.num_steps = voice, speed, chunk["numSteps"]
         # Assigned whole: `extra` reads back as a copy, so `config.extra["lang"] = ...` changes nothing, and Supertonic
         # then speaks every language as English with a random seed.
         extra = {"lang": self.lang, "seed": str(chunk["seed"])}

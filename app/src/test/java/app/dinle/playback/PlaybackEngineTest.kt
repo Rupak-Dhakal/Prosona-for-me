@@ -536,6 +536,50 @@ class PlaybackEngineTest {
     }
 
     @Test
+    fun stopIsSilentAtOnceWhileTheEngineIsStillBusy() = runTest {
+        val engine = engine(6)
+        host.blockFrom = 1 // segment 1 is in "native" code when the reader taps Stop
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        assertTrue(sink.playing)
+
+        engine.stop()
+        runCurrent() // no time passes
+        assertFalse(sink.playing)
+        assertTrue(sink.queue.isEmpty())
+        assertEquals(0, host.cancelledCalls)
+
+        val offered = sink.offered.size
+        host.gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, host.cancelledCalls) // joined, and its audio thrown away
+        assertEquals(offered, sink.offered.size)
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+    }
+
+    @Test
+    fun theSleepTimerIsSilentAtOnceWhileTheEngineIsStillBusy() = runTest {
+        val engine = engine(6)
+        host.blockFrom = 1
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        engine.setSleepTimer(SleepTimer.Minutes(1))
+        runCurrent()
+
+        advanceTimeBy(60_200)
+        runCurrent()
+        assertFalse(sink.playing)
+        assertEquals(0, host.cancelledCalls)
+
+        host.gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, host.cancelledCalls)
+        assertEquals(PlaybackStatus.PAUSED, engine.status)
+        assertTrue(sink.queue.isEmpty())
+    }
+
+    @Test
     fun endOfChapterSleepStopsAtTheChapterBoundary() = runTest {
         val engine = engine(2, 2)
         engine.play(FakeBook.id, SegmentRef(0, 0))

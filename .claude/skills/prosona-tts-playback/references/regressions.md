@@ -8,6 +8,7 @@ row. A row that your diff touches must still pass its test, and that test must s
 | Symptom if broken | Guard | Test |
 |---|---|---|
 | Voice ~5 % fast at every preset | `SupertonicGeneration.config` passes `params.speed` unscaled (no `NATURAL_SPEED`) | `SupertonicGenerationTest.theCalibratedTempoIsForwardedUnscaled` |
+| Skip, Stop or the sleep timer lets the old sentence play on | `restartAt` and `halt` flush the sink before they join the producer | `PlaybackEngineTest.aSkipSilencesTheOldSentenceAtOnce…`, `stopIsSilentAtOnce…`, `theSleepTimerIsSilentAtOnce…` |
 | Pauses ×pauseScale² | `pauseScale` applied only in `ProsodyPlanner`; the sink only calls `GapPolicy.framesFor` | `ProsodyPlaybackTest.thePauseScaleIsAppliedOnceInThePlanAndNowhereElse` |
 | Faster speed shortens pauses twice | Pause divided by user speed once, in the planner | `ProsodyPlaybackTest.aFasterUserSpeedShortensThePauseOnceAndSpeedsTheVoiceOnce` |
 | Governor sees fake buffer, Auto-Eco fires early or late | `Sample.addedMs = audioMs + chunk.gapMs` | `ProsodyPlaybackTest.theGovernorCountsEachSegmentsPlannedPauseAsBufferItAdded` |
@@ -46,6 +47,7 @@ row. A row that your diff touches must still pass its test, and that test must s
 | Dead air between paragraphs | Section/paragraph bases: CALM 700/580, NATURAL 580/470, BRISK 460/360; floors 340/260 (`ProsodyProfile`) | `ProsodyPlannerTest.defaultPausesMatchTheSpecTableWithinJitter` |
 | Turkish `â î û` misread by Supertonic | `SupertonicGeneration.sanitizeForSupertonic`, TR only, before JNI | `SupertonicGenerationTest.uppercaseCircumflexesFoldAndCapitalIKeepsItsDot`, `SupertonicGenerationTest.decomposedCircumflexesFoldTheSameWayAndAStrayMarkIsDropped` |
 | Digits garbled by Supertonic in every language but English | `NumberSpeller.spell` in `SupertonicGeneration.sanitizeForSupertonic`, before JNI; never in `speakText` (Piper reads digits itself, and offsets, goldens and `TEXT_PIPELINE_VERSION` stay put). Turkish is spelled in `speakText` | `NumberSpellerTest`, `SupertonicGenerationTest.onlyEnglishDigitsReachTheModel` |
+| Vietnamese main voice stalls, repeats or drops words | `SupertonicGeneration.modelSpeed`, VI only, by text length | `SupertonicGenerationTest.longVietnameseSentencesArePacedInsideTheRangeTheModelCanSpeak` |
 | Ukrainian Piper voice made 0.2 s of noise: a voice trained on letters was given phonemes | `ModelManifest.Eco.readsLetters`, from `"phoneme_type": "text"` in Piper's `<model>.onnx.json` (the .onnx metadata says espeak for every voice), sends `PiperLetters` instead | `PiperLettersTest`, `ModelManifestTest.aVoiceTrainedOnLettersIsKnownByItsConfig` |
 | Split-page turn timed at the old tempo after a Rhythm change | `ReaderPager` split-turn `LaunchedEffect`s keyed on `prosodyPreset` | Manual / NEEDS-DEVICE |
 

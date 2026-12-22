@@ -20,6 +20,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The release QA sweep runs by hand, so this keeps its voice settings honest on every push. No model is downloaded.
+  qa-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Language and seed reach sherpa-onnx (22 languages)
+        run: |
+          grep -E '^(sherpa-onnx|numpy)[=<>]' scripts/release_qa/requirements.txt > "$RUNNER_TEMP/qa.txt"
+          pip install -r "$RUNNER_TEMP/qa.txt"
+          python3 scripts/test_release_qa_speech.py
+
   qa-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 30

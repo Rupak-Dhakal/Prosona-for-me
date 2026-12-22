@@ -17,7 +17,7 @@ sys.dont_write_bytecode = True  # leave no scripts/__pycache__ behind
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scripts.release_qa import corpus, speech  # noqa: E402
 
-CHUNK = {"speed": 0.96, "numSteps": 5, "seed": 42}
+CHUNK = {"speed": 0.6, "supertonic": ["other", "text"], "supertonicSpeeds": [0.7, 0.96], "numSteps": 5, "seed": 42}
 
 
 class RecordingTts:

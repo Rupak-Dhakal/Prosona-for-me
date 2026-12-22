@@ -52,7 +52,9 @@ This skill covers the domain contracts that sit under them.
   with `run.params.copy(speed = plan.ttsSpeed)`. Never pass `Run.params` to an engine directly.
 - `SupertonicGeneration.config` passes `params.speed` to sherpa unscaled. The old hidden `NATURAL_SPEED = 1.05f` is
   gone: its pace is now the `BRISK` preset. `SherpaPiperEngine` passes the same `params.speed` (sherpa applies it as
-  `length_scale / speed`). Neither engine may add a multiplier.
+  `length_scale / speed`). Neither engine may add a multiplier. The one exception (v1.8.0) is
+  `SupertonicGeneration.modelSpeed`: Vietnamese only, × 1 up to 30 characters rising to × 1.6 from 75 on (then held in
+  1.2..2.0), because the model plans up to twice the time long Vietnamese sentences need. It corrects the model's clock; plan, pauses and Piper never see it.
 - `PcmChunk.gapMs` carries `plan.trailingPauseMs` as is. `GapPolicy.framesFor(gapMs, sampleRateHz)` in
   `app/src/main/java/app/dinle/playback/PcmChunk.kt` is the one ms→frames conversion, called from
   `SinkTimeline.enqueue`.
