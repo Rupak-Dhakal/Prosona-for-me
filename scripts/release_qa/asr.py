@@ -20,8 +20,8 @@ MAX_CER = {
 }
 
 
-# The commit the limits were checked with; another model takes its newest one.
-REVISIONS: dict[str, str] = {}
+# The Hugging Face commit the limits were checked with; any other model takes its newest one.
+REVISIONS = {"large-v3-turbo": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf"}
 
 
 def cer_limit(probe: Probe) -> float:
@@ -87,8 +87,11 @@ def score(heard: str, probe: Probe) -> tuple[float, float, list[str]]:
 def _heard(wanted: str, got: str) -> bool:
     if re.search(rf"(?<!\d){re.escape(wanted)}(?!\d)", got):
         return True
-    # "dot" for "dott": one letter apart is spelling, not speech. Figures and the shortest titles have to match.
-    return len(wanted) > 3 and not re.search(r"\d", wanted) and any(_distance(wanted, w) <= 1 for w in got.split())
+    if re.search(r"\d", wanted):
+        return False
+    # Recognisers run a title into its name ("Profionescu") and write "dot" for "dott". That is spelling, not speech.
+    slack = 1 if len(wanted) > 3 else 0
+    return any(_distance(wanted, w[:n]) <= slack for w in got.split() for n in (len(wanted) - slack, len(wanted)))
 
 
 def _resample(samples: np.ndarray, rate: int, to: int = 16000) -> np.ndarray:
