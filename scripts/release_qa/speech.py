@@ -5,6 +5,7 @@ The strings, tempo, steps, seed and pauses all come from the app (SpeakTextExpor
 
 from __future__ import annotations
 
+import wave
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -156,7 +157,9 @@ class Piper(_Engine):
 
 
 def write_wav(path: Path, samples: np.ndarray, rate: int) -> None:
-    import soundfile
-
     path.parent.mkdir(parents=True, exist_ok=True)
-    soundfile.write(path, np.clip(np.nan_to_num(samples), -1, 1), rate, subtype="PCM_16")
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes((np.clip(np.nan_to_num(samples), -1, 1) * 32767).astype("<i2").tobytes())

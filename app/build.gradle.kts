@@ -208,7 +208,11 @@ dependencies {
     // Release QA only (PLAN §1.1 A16, test classpaths): Compose semantics, the Accessibility Test Framework, Robolectric.
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
-    testImplementation(libs.robolectric)
+    testImplementation(libs.robolectric) {
+        // CDDL or GPL-2.0-only, which the dependency review refuses. The same javax.annotation classes under EPL-2.0:
+        exclude(group = "javax.annotation", module = "javax.annotation-api")
+    }
+    testRuntimeOnly(libs.jakarta.annotation.api)
     testImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

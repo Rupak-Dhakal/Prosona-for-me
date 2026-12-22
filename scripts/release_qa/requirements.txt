@@ -3,4 +3,3 @@ sherpa-onnx==2.0.3
 faster-whisper==1.2.1
 ctranslate2==4.9.4
 numpy>=2,<3
-soundfile>=0.12,<1
