@@ -205,7 +205,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.commons.compress)
 
-    // Release QA only (test classpaths): Compose semantics, the Accessibility Test Framework, Robolectric.
+    // Release QA only (PLAN §1.1 A16, test classpaths): Compose semantics, the Accessibility Test Framework, Robolectric.
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
