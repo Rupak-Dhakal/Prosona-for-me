@@ -34,6 +34,8 @@ object FontCatalog {
     private val VIETNAMESE: Set<BookLanguage> = setOf(BookLanguage.VI)
     /** No bundled font has Devanagari: a Hindi book is always drawn in the phone's own (Noto Sans Devanagari on Android). */
     private val DEVANAGARI: Set<BookLanguage> = setOf(BookLanguage.HI)
+    /** Nor Arabic (Noto Naskh or Noto Sans Arabic UI on Android). */
+    private val ARABIC: Set<BookLanguage> = setOf(BookLanguage.AR)
     private val CYRILLIC: Set<BookLanguage> = setOf(BookLanguage.UK, BookLanguage.RU)
 
     val builtIns: List<ReaderFont> = listOf(
@@ -113,7 +115,7 @@ object FontCatalog {
         category: FontCategory,
         family: FontFamily,
         systemLettersFor: Set<BookLanguage> = emptySet(),
-    ): ReaderFont = ReaderFont("$BUILTIN_PREFIX$key", name, category, family, DEVANAGARI + systemLettersFor)
+    ): ReaderFont = ReaderFont("$BUILTIN_PREFIX$key", name, category, family, DEVANAGARI + ARABIC + systemLettersFor)
 
     private fun static(@FontRes regular: Int, @FontRes italic: Int, @FontRes bold: Int, @FontRes boldItalic: Int): FontFamily =
         FontFamily(

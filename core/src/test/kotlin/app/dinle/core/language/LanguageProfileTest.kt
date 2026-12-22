@@ -55,11 +55,12 @@ class LanguageProfileTest {
     /** Waves A and B: read by the main voice and named properly, but quiet wherever an ear audit or a word list is missing. */
     @Test fun theLaterRowsAreTierOne() {
         val rows = BookLanguage.entries.drop(4).map(LanguageProfile::of)
-        assertEquals(17, rows.size)
+        assertEquals(18, rows.size)
         assertEquals(
             listOf(
                 "Français", "Português", "Bahasa Indonesia", "Tiếng Việt", "Svenska", "Dansk", "Suomi", "Italiano", "Nederlands",
                 "Polski", "Čeština", "Magyar", "Hrvatski", "Română", "Українська", "Русский", "हिन्दी",
+                "العربية",
             ),
             rows.map { it.endonym },
         )
@@ -67,17 +68,17 @@ class LanguageProfileTest {
             assertTrue("${it.language}", it.readBySupertonic && it.foldsExtraMarks && it.nonBreaking.isNotEmpty())
             assertNull("${it.language}", it.auditedVoices)
             assertNull("${it.language}", it.breathWords)
-            assertTrue("${it.language}", it.expansions.isEmpty() && it.speechVerbs().isEmpty())
+            assertTrue("${it.language}", (it.expansions.isEmpty() || it.language == BookLanguage.AR) && it.speechVerbs().isEmpty())
             assertTrue("${it.language}", VoiceCatalog.autoCastVoices(it.language).isEmpty())
             assertEquals("${it.language}", 3, setOf(it.endonym, it.previewLine, it.voiceTestLine).size)
             assertTrue("${it.language}", "Ada" in it.introduce("Ada") && it.introduce("Ada") != "Ada")
         }
     }
 
-    /** The reader mirrors on this flag alone, so a shipped left-to-right language must never pick it up. */
-    @Test fun everyShippedLanguageReadsLeftToRight() {
-        assertEquals(21, BookLanguage.entries.size)
-        assertEquals(emptyList<BookLanguage>(), BookLanguage.entries.filter { LanguageProfile.of(it).isRtl })
+    /** The reader mirrors on this flag alone, so a language that reads from left to right must never pick it up. */
+    @Test fun onlyArabicReadsRightToLeft() {
+        assertEquals(22, BookLanguage.entries.size)
+        assertEquals(listOf(BookLanguage.AR), BookLanguage.entries.filter { LanguageProfile.of(it).isRtl })
         assertFalse(LanguageProfile(BookLanguage.EN).isRtl)
         assertTrue(LanguageProfile(BookLanguage.EN, isRtl = true).isRtl)
     }

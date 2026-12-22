@@ -10,7 +10,7 @@ import java.nio.ByteBuffer
  * Literata SemiBold, whose Cyrillic is as wide as Noto Sans Bold's (within about 3%) and wider than Roboto Medium's.
  *
  * No bundled font has Devanagari (the phone draws it in Noto Sans Devanagari), so Hindi widths are an *estimate*, see
- * [devanagariEm], and what a phone really draws is NEEDS-DEVICE.
+ * [devanagariEm], and so are Arabic ones, see [arabicEm]. What a phone really draws is NEEDS-DEVICE.
  */
 internal class FontAdvances(file: File, private val fallback: FontAdvances? = null) {
     private val data: ByteBuffer = ByteBuffer.wrap(file.readBytes())
@@ -48,7 +48,8 @@ internal class FontAdvances(file: File, private val fallback: FontAdvances? = nu
     fun has(c: Char): Boolean = glyph(c) != 0
 
     /** The width of [text] in sp at [sizeSp]. A character neither the font nor its fallback has counts as a full em. */
-    fun widthSp(text: String, sizeSp: Float): Float = text.sumOf { em(it) ?: fallback?.em(it) ?: devanagariEm(it) ?: 1.0 }.toFloat() * sizeSp
+    fun widthSp(text: String, sizeSp: Float): Float =
+        text.indices.sumOf { i -> text[i].let { em(it) ?: fallback?.em(it) ?: devanagariEm(it) ?: arabicEm(text, i) ?: 1.0 } }.toFloat() * sizeSp
 
     private fun em(c: Char): Double? {
         val g = glyph(c)
@@ -67,6 +68,31 @@ internal class FontAdvances(file: File, private val fallback: FontAdvances? = nu
         c in "आओऑऔऋ" -> 1.15
         c in "इईउएऐगघटठडढतदनपबयवषह" -> 0.65
         else -> 0.9
+    }
+
+    /**
+     * The widest the character at [at] gets in Noto Sans Arabic Bold, which is wider than Noto Naskh Arabic, rounded up;
+     * null outside Arabic. A letter that joins the next one is far narrower than at the end of a word, where its tail
+     * shows. The sum errs a little wide: HarfBuzz gave no more for any distinct word `values-ar` was first shipped with.
+     */
+    private fun arabicEm(text: String, at: Int): Double? {
+        val c = text[at]
+        val next = text.drop(at + 1).firstOrNull { it.category != CharCategory.NON_SPACING_MARK }
+        return when {
+            c !in '\u0600'..'\u06FF' -> null
+            c.category == CharCategory.NON_SPACING_MARK -> 0.0
+            c in "اأإآ،؛" -> 0.35
+            c in "رزءؤوةدذ؟" -> 0.6
+            next != null && next in '\u0621'..'\u064A' && next != 'ء' -> when (c) {
+                in "لبتثنيئ" -> 0.42
+                in "كفقعغ" -> 0.57
+                in "سشصض" -> 1.05
+                else -> 0.77
+            }
+            c in "عغمجحخهلن" -> 0.85
+            c in "ئىيقطظك" -> 1.0
+            else -> 1.45
+        }
     }
 
     companion object {

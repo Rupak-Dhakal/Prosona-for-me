@@ -32,6 +32,9 @@ data class PdfLayoutLine(val text: String, val role: PdfLineRole, val breakBefor
  *    its cells joined with " · ".
  * 6. Headings: short lines that do not end a sentence, in a font at least [HEADING_SIZE] of the body, or bold after a
  *    gap.
+ *
+ * v1.8.0: a right-to-left book's page is mirrored first, so "left" below means the side its lines start on: its columns,
+ * indents, table cells and note markers are read from the right, and each line's text goes through [RtlPdfText].
  */
 object PdfLayoutAnalyzer {
     /** Spans on one row: baselines within this share of the row's line height. */
@@ -78,17 +81,26 @@ object PdfLayoutAnalyzer {
     private const val NO_SPACE_BEFORE = ".,;:!?)]}”’»%"
     private const val CLOSERS = "”\"’'»)]}"
     private const val SENTENCE_ENDS = ".!?…:;,"
-    private val markerText = Regex("^(?:\\d{1,3}|[*†‡§¶]{1,3})$")
-    private val markerLead = Regex("^[\\[(]?(\\d{1,3}|[*†‡§¶]{1,3})[\\])]?[.)]?\\s+\\S")
-    private val furnitureToken = Regex("(?i)\\b(?:\\d{1,4}|[ivxlcdm]{1,7})\\b")
+    private const val RTL_SENTENCE_ENDS = "؟،؛"
+    // As they stand on the page: "(" is where a right-to-left bracket closes.
+    private const val RTL_NO_SPACE_BEFORE = ".,;:!?،؛؟([{«%٪"
+    /** Android's `\d` takes the digits of every script, the JVM's only ASCII: the same pages must read alike on both. */
+    internal const val DIGIT: String = "[\\d٠-٩۰-۹]"
+    private val markerText = Regex("^(?:$DIGIT{1,3}|[*†‡§¶]{1,3})$")
+    private val markerLead = Regex("^[\\[(]?($DIGIT{1,3}|[*†‡§¶]{1,3})[\\])]?[.)]?\\s+\\S")
+    private val furnitureToken = Regex("(?i)\\b(?:$DIGIT{1,4}|[ivxlcdm]{1,7})\\b")
 
     /** One line per page in reading order; null for a page with no layout or no visible text (read as plain text). */
-    fun analyze(pages: List<PdfPageLayout?>): List<List<PdfLayoutLine>?> {
-        val body = bodyFontSize(pages)
-        return pages.map { layout ->
-            layout?.takeIf { l -> l.spans.any { it.text.isNotBlank() } }?.let { page(it, body) }
+    fun analyze(pages: List<PdfPageLayout?>, rtl: Boolean = false): List<List<PdfLayoutLine>?> {
+        val read = if (rtl) pages.map { it?.let(::mirrored) } else pages
+        val body = bodyFontSize(read)
+        return read.map { layout ->
+            layout?.takeIf { l -> l.spans.any { it.text.isNotBlank() } }?.let { page(it, body, rtl) }
         }
     }
+
+    private fun mirrored(page: PdfPageLayout): PdfPageLayout =
+        page.copy(spans = (page.rtlSpans ?: page.spans).map { it.copy(x = page.width - it.x - (if (it.width.isFinite()) it.width else 0f)) })
 
     /** The letter-weighted median font size over every page: what most of the text is set in. */
     fun bodyFontSize(pages: List<PdfPageLayout?>): Float {
@@ -102,8 +114,8 @@ object PdfLayoutAnalyzer {
 
     // ---- page ----
 
-    private fun page(layout: PdfPageLayout, body: Float): List<PdfLayoutLine> {
-        val rows = rows(usable(layout.spans, body), body)
+    private fun page(layout: PdfPageLayout, body: Float, rtl: Boolean): List<PdfLayoutLine> {
+        val rows = rows(usable(layout.spans, body), body, rtl)
         if (rows.isEmpty()) return emptyList()
         val step = step(rows, body, STEP_FALLBACK * body)
         val width = rows.maxOf { it.x1 } - rows.minOf { it.x0 }
@@ -159,7 +171,7 @@ object PdfLayoutAnalyzer {
 
     // ---- rows ----
 
-    private class Line(spans: List<PdfTextSpan>) {
+    private class Line(spans: List<PdfTextSpan>, val rtl: Boolean) {
         val spans: List<PdfTextSpan> = spans.sortedWith(compareBy({ it.x }, { it.y }))
         val x0: Float = this.spans.minOf { it.x }
         val x1: Float = this.spans.maxOf { it.x + it.width }
@@ -169,11 +181,11 @@ object PdfLayoutAnalyzer {
         val y: Float = this.spans.maxByFirst { letters(it.text) }.y
         val size: Float = weightedMedian(this.spans.map { it.fontSize to maxOf(1, letters(it.text)) })
         val bold: Boolean = letters > 0 && this.spans.filter { it.isBold }.sumOf { letters(it.text) } * 10 >= letters * 9
-        val text: String by lazy { joinRuns(this.spans) }
+        val text: String by lazy { joinRuns(this.spans, rtl) }
         val words: Int get() = text.split(' ').count { it.isNotEmpty() }
     }
 
-    private fun rows(spans: List<PdfTextSpan>, body: Float): List<Line> {
+    private fun rows(spans: List<PdfTextSpan>, body: Float, rtl: Boolean): List<Line> {
         val groups = ArrayList<MutableList<PdfTextSpan>>()
         var refY = 0f
         var refLetters = -1
@@ -195,7 +207,7 @@ object PdfLayoutAnalyzer {
                 maxSize = s.fontSize
             }
         }
-        return groups.map(::Line)
+        return groups.map { Line(it, rtl) }
     }
 
     /** The usual baseline-to-baseline distance of [lines]; [fallback] when they give none. */
@@ -249,7 +261,7 @@ object PdfLayoutAnalyzer {
         return when {
             kept.size == row.spans.size -> row
             kept.isEmpty() -> null
-            else -> Line(kept)
+            else -> Line(kept, row.rtl)
         }
     }
 
@@ -376,7 +388,7 @@ object PdfLayoutAnalyzer {
         val lo = if (column == 0) Float.NEGATIVE_INFINITY else cuts[column - 1]
         val hi = if (column == cuts.size) Float.POSITIVE_INFINITY else cuts[column]
         val spans = row.spans.filter { s -> (s.x + s.width / 2).let { it >= lo && it < hi } }
-        return if (spans.isEmpty()) null else Line(spans)
+        return if (spans.isEmpty()) null else Line(spans, row.rtl)
     }
 
     // ---- lines of one flow ----
@@ -456,6 +468,7 @@ object PdfLayoutAnalyzer {
         val words = line.words
         if (words > HEADING_MAX_WORDS) return false
         val last = text.trimEnd { it in CLOSERS || it == ' ' }.lastOrNull() ?: return false
+        if (line.rtl && last in RTL_SENTENCE_ENDS) return false
         return last !in SENTENCE_ENDS || (last == '.' && words <= 3)
     }
 
@@ -469,18 +482,18 @@ object PdfLayoutAnalyzer {
         var end = Float.NEGATIVE_INFINITY
         for (s in line.spans) {
             if (group.isNotEmpty() && s.x - end >= TABLE_GAP * body) {
-                out += cell(group)
+                out += cell(group, line.rtl)
                 group = ArrayList()
             }
             group += s
             end = if (group.size == 1) s.x + s.width else maxOf(end, s.x + s.width)
         }
-        if (group.isNotEmpty()) out += cell(group)
+        if (group.isNotEmpty()) out += cell(group, line.rtl)
         return out.filter { it.text.isNotEmpty() }
     }
 
-    private fun cell(spans: List<PdfTextSpan>): Cell =
-        Cell(spans.minOf { it.x }, spans.maxOf { it.x + it.width }, joinRuns(spans))
+    private fun cell(spans: List<PdfTextSpan>, rtl: Boolean): Cell =
+        Cell(spans.minOf { it.x }, spans.maxOf { it.x + it.width }, joinRuns(spans, rtl))
 
     /** Indices of [lines] that are table rows: runs of two or more multi-cell lines whose cells line up. */
     private fun tableRows(lines: List<Line>, body: Float): Set<Int> {
@@ -509,7 +522,8 @@ object PdfLayoutAnalyzer {
     // ---- text ----
 
     /** Runs of one line left to right: a space where they stand apart, none before closing punctuation. */
-    private fun joinRuns(spans: List<PdfTextSpan>): String {
+    private fun joinRuns(spans: List<PdfTextSpan>, rtl: Boolean): String {
+        if (rtl) return joinRtlRuns(spans)
         val sb = StringBuilder()
         var end = Float.NEGATIVE_INFINITY
         var size = 0f
@@ -522,6 +536,25 @@ object PdfLayoutAnalyzer {
             size = s.fontSize
         }
         return sb.toString()
+    }
+
+    /**
+     * The runs of a mirrored line, which come from the right of the page to its left: put back in the order of the page,
+     * then read as one line, since a Latin title or a number may be spread over several runs.
+     */
+    private fun joinRtlRuns(spans: List<PdfTextSpan>): String {
+        val visual = StringBuilder()
+        var end = Float.NEGATIVE_INFINITY
+        var size = 0f
+        for (s in spans) {
+            val t = s.text.trim()
+            if (t.isEmpty()) continue
+            if (visual.isNotEmpty() && s.x - end > SPACE_GAP * maxOf(size, s.fontSize) && t.last() !in RTL_NO_SPACE_BEFORE) visual.insert(0, ' ')
+            visual.insert(0, t)
+            end = maxOf(end, s.x + s.width)
+            size = s.fontSize
+        }
+        return RtlPdfText.logical(visual.toString())
     }
 
     private fun letters(text: String): Int = text.count(Char::isLetter)

@@ -1,5 +1,6 @@
 package app.dinle.core.search
 
+import app.dinle.core.text.ArabicText
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.text.Normalizer
@@ -41,6 +42,8 @@ data class SearchResult(val hits: List<SearchHit>, val capped: Boolean) {
  * decompose (`ł`, `đ`, `ø`). A letter that stands for two (`œ`, `æ`) only loses its case.
  * Cyrillic drops only marks that spelling leaves optional: `ё` → `е`, which most Russian books print anyway, and the
  * stressed `ѐ` and `ѝ`. `й`, `ї`, `і`, `є` and `ґ` are letters of their own ("їсти" is not "істи") and only lose case.
+ * Arabic: `أ إ آ` → `ا`, `ى` → `ي`, `ة` → `ه`, and `٣` → `3`. What has no letter to fold to (harakat, tatweel) the searcher
+ * skips.
  */
 object TurkishFold {
     /** The folded form of [c]; any whitespace becomes a plain space, so a query's space matches a line break. */
@@ -49,6 +52,11 @@ object TurkishFold {
         in LATIN_ADDITIONAL -> latinAdditional[c - LATIN_ADDITIONAL.first]
         'ё', 'Ё', 'ѐ', 'Ѐ' -> 'е'
         'ѝ', 'Ѝ' -> 'и'
+        // Arabic is typed without its hamzas, and a final ya or ta marbuta is as often written as its look-alike.
+        'أ', 'إ', 'آ', 'ٱ' -> 'ا'
+        'ى' -> 'ي'
+        'ة' -> 'ه'
+        in '٠'..'٩' -> '0' + (c - '٠')
         else -> if (c.isWhitespace()) ' ' else c.lowercaseChar()
     }
 
@@ -117,7 +125,7 @@ class BookTextSearcher(
                 }
                 if (hits.size >= maxHits) return SearchResult(hits, capped = true)
                 val start = scan.offset(at)
-                hits += hitAt(chapter, start, scan.offset(at + length - 1) + 1 - start)
+                hits += hitAt(chapter, start, endWithMarks(chapter.text, scan.offset(at + length - 1) + 1) - start)
                 from = at + length
                 if (from >= nextCheck) {
                     currentCoroutineContext().ensureActive()
@@ -130,19 +138,35 @@ class BookTextSearcher(
 
     /**
      * The folded text a query is looked up in. Hindi spells one word with or without a zero-width joiner (`क्‍या`, `क्या`)
-     * and a keyboard seldom types it, so joiners are left out here, as they are from the query; [offset] leads back to
-     * the chapter's own text. A chapter without joiners, every one but a Hindi book's, is scanned as it is.
+     * and a keyboard seldom types it, so joiners are left out here, as they are from the query. So are the harakat and
+     * tatweel of Arabic ("مُـحَمَّد" is "محمد"), and a letter stored as a shaped glyph becomes its letters (`ﻻ` → `لا`).
+     * [offset] leads back to the chapter's own text. A chapter with none of these is scanned as it is.
      */
     private class Scan(val text: String, private val offsets: IntArray?) {
         fun offset(at: Int): Int = offsets?.get(at) ?: at
 
         companion object {
             fun of(folded: String): Scan {
-                if (folded.none { it in JOINERS }) return Scan(folded, null)
-                val kept = folded.indices.filter { folded[it] !in JOINERS }.toIntArray()
-                return Scan(String(CharArray(kept.size) { folded[kept[it]] }), kept)
+                if (folded.none { isSkipped(it) || ArabicText.isPresentationForm(it) }) return Scan(folded, null)
+                val out = StringBuilder(folded.length)
+                var offsets = IntArray(folded.length)
+                folded.forEachIndexed { at, c ->
+                    for (letter in lettersOf(c)) {
+                        if (out.length == offsets.size) offsets = offsets.copyOf(offsets.size * 2)
+                        offsets[out.length] = at
+                        out.append(letter)
+                    }
+                }
+                return Scan(out.toString(), offsets)
             }
         }
+    }
+
+    /** The end of a match, moved past the harakat of its last letter, so that the highlight covers all of it. */
+    private fun endWithMarks(text: String, end: Int): Int {
+        var i = end
+        while (i < text.length && ArabicText.isMark(text[i])) i++
+        return i
     }
 
     /** Trims, collapses whitespace runs to one space and folds, so the query compares with folded text directly. */
@@ -150,13 +174,13 @@ class BookTextSearcher(
         val out = StringBuilder(query.length)
         // Composed first: a mark typed on its own must still make й or ї, whose bare и and і are other letters.
         for (c in Normalizer.normalize(query, Normalizer.Form.NFC)) {
-            if (c in JOINERS) continue
             if (c in COMBINING_MARKS) continue // a mark with no composed letter: the letter alone is its fold
-            val f = TurkishFold.fold(c)
-            if (f != ' ') {
-                out.append(f)
-            } else if (out.isNotEmpty() && out[out.length - 1] != ' ') {
-                out.append(' ')
+            for (f in lettersOf(TurkishFold.fold(c))) {
+                if (f != ' ') {
+                    out.append(f)
+                } else if (out.isNotEmpty() && out[out.length - 1] != ' ') {
+                    out.append(' ')
+                }
             }
         }
         if (out.isNotEmpty() && out[out.length - 1] == ' ') out.setLength(out.length - 1)
@@ -220,6 +244,18 @@ class BookTextSearcher(
         const val MAX_HITS: Int = 200
         private val COMBINING_MARKS: CharRange = '\u0300'..'\u036F'
         private val JOINERS: CharRange = '\u200C'..'\u200D'
+
+        /** Characters a match looks past, in the book and in the query. */
+        private fun isSkipped(c: Char): Boolean =
+            c in JOINERS || c == ArabicText.TATWEEL || ArabicText.isMark(c) || c in ArabicText.DIRECTION_MARKS
+
+        /** The folded letters that folded [c] counts as: none, itself, or those of a shaped Arabic glyph. */
+        private fun lettersOf(c: Char): String = when {
+            isSkipped(c) -> ""
+            ArabicText.isPresentationForm(c) -> TurkishFold.fold(ArabicText.unfold(c)).filterNot(::isSkipped)
+            else -> c.toString()
+        }
+
         private const val CHECK_EVERY_CHARS: Int = 65_536
     }
 }

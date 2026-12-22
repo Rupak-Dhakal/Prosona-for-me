@@ -7,7 +7,7 @@ import org.junit.Test
 class BookLanguageTest {
     @Test
     fun theOrderIsAppendOnly() {
-        assertEquals("en tr es de fr pt id vi sv da fi it nl pl cs hu hr ro uk ru hi", BookLanguage.entries.joinToString(" ") { it.tag })
+        assertEquals("en tr es de fr pt id vi sv da fi it nl pl cs hu hr ro uk ru hi ar", BookLanguage.entries.joinToString(" ") { it.tag })
     }
 
     @Test
@@ -18,6 +18,7 @@ class BookLanguageTest {
             }
         }
         assertEquals(BookLanguage.PT, BookLanguage.fromTag("pt-BR"))
+        for (tag in listOf("ar", "ara", "ar-SA", "ar-EG", "AR_eg")) assertEquals(tag, BookLanguage.AR, BookLanguage.fromTag(tag))
     }
 
     @Test
@@ -28,7 +29,7 @@ class BookLanguageTest {
             BookLanguage.SV to "swe", BookLanguage.DA to "dan", BookLanguage.FI to "fin", BookLanguage.IT to "ita",
             BookLanguage.NL to "dut nld", BookLanguage.PL to "pol", BookLanguage.CS to "cze ces", BookLanguage.HU to "hun",
             BookLanguage.HR to "hrv", BookLanguage.RO to "rum ron", BookLanguage.UK to "ukr", BookLanguage.RU to "rus",
-            BookLanguage.HI to "hin",
+            BookLanguage.HI to "hin", BookLanguage.AR to "ara",
         )
         assertEquals(BookLanguage.entries.toSet(), codes.keys)
         codes.forEach { (language, list) -> list.split(' ').forEach { assertEquals(it, language, BookLanguage.fromTag(it)) } }

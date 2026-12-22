@@ -17,7 +17,6 @@ import app.dinle.ui.reader.paging.TapZone
 import app.dinle.ui.reader.paging.tapZone
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** The UI's, the book's and time's direction stay apart in every combination of the first two. */
@@ -87,8 +86,8 @@ class LayoutDirectionsTest {
         }
     }
 
-    @Test fun everyShippedBookLanguageIsLeftToRight() {
-        BookLanguage.entries.forEach { assertFalse("$it", it.isRtl) }
+    @Test fun onlyArabicBooksTurnRightToLeft() {
+        assertEquals(listOf(BookLanguage.AR), BookLanguage.entries.filter { it.isRtl })
     }
 
     @Test fun progressFillsFromTheStartEdge() {

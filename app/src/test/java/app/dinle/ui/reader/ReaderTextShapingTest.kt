@@ -79,7 +79,7 @@ class ReaderTextShapingTest {
         assertEquals(TextDirection.Rtl, bookTextStyle(1f, 1.5f, rtl).textDirection)
         BookLanguage.entries.forEach {
             val shaping = ReaderTextShaping.resolve(it.tag, "ar", it.isRtl)
-            assertEquals("$it", TextDirection.Ltr, bookTextStyle(1f, 1.5f, shaping).textDirection)
+            assertEquals("$it", if (it == BookLanguage.AR) TextDirection.Rtl else TextDirection.Ltr, bookTextStyle(1f, 1.5f, shaping).textDirection)
         }
         // Start, resolved by the paragraph: right for an RTL book, left for the others.
         assertEquals(TextAlign.Start, bookTextStyle(1f, 1.5f, rtl).textAlign)

@@ -2,6 +2,7 @@ package app.dinle.core.prosody
 
 import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.text.ArabicText
 
 /** The punctuation that ends a segment once closing quotes and brackets are skipped. */
 enum class TrailingMark { ELLIPSIS, PAUSE_DASH, QUESTION_OR_EXCLAMATION, PERIOD, NONE }
@@ -23,7 +24,7 @@ class LanguageProsodyRules private constructor(
         return when (core.lastOrNull()) {
             null -> TrailingMark.NONE
             in DASHES -> if (closesAside(core)) TrailingMark.NONE else TrailingMark.PAUSE_DASH
-            '?', '!' -> TrailingMark.QUESTION_OR_EXCLAMATION
+            '?', '!', '؟' -> TrailingMark.QUESTION_OR_EXCLAMATION
             '.', '।', '॥' -> TrailingMark.PERIOD
             else -> TrailingMark.NONE
         }
@@ -78,6 +79,13 @@ class LanguageProsodyRules private constructor(
             quotes = QUOTES + "„‹›",
             openers = OPENERS + "„‚»›",
             closers = CLOSERS + "“‘«‹",
+        )
+
+        // «…» and “…” either way round, the ornate ﴿…﴾ of a verse, and direction marks around any of them.
+        internal val ARABIC: LanguageProsodyRules = LanguageProsodyRules(
+            ellipsisEndings = listOf("...", "…", ".."),
+            openers = "$OPENERS‹”\uFD3F${ArabicText.DIRECTION_MARKS}",
+            closers = "$CLOSERS“\uFD3E${ArabicText.DIRECTION_MARKS}",
         )
 
         // Shared by the v1.8.0 Wave-A languages: ”…” and »…» (Swedish, Finnish) or „…”, „…“ and »…« (the others).

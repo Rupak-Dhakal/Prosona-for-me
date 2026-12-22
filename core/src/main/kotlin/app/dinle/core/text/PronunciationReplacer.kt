@@ -46,7 +46,7 @@ class PronunciationReplacer(rules: List<PronunciationRule>, private val language
     init {
         var added = 0
         rules.forEachIndexed { order, rule ->
-            val source = Normalizer.normalize(rule.source.withoutJoiners().trim(), Normalizer.Form.NFC)
+            val source = Normalizer.normalize(rule.source.withoutInvisible().trim(), Normalizer.Form.NFC)
             if (source.isEmpty()) return@forEachIndexed
             val root = if (rule.caseSensitive) exact else folded
             var node = root
@@ -96,12 +96,12 @@ class PronunciationReplacer(rules: List<PronunciationRule>, private val language
      * The pre-synthesis seam (spec §2.2): [display] is a segment's display text and [speakText] its stored
      * normalized form. With no match the stored form is returned untouched (bit-identical to v1.1); otherwise the
      * replaced display text goes through [SpeechNormalizer] again, so a rule can be written as the book prints it
-     * ("Dr.", "1923") and a replacement still gets numbers and abbreviations spoken. Zero-width joiners (Hindi) never
-     * matter to a match: a keyboard seldom types the ones a book prints.
+     * ("Dr.", "1923") and a replacement still gets numbers and abbreviations spoken. Zero-width joiners (Hindi) and
+     * tatweel (Arabic) never matter to a match: a keyboard seldom types the ones a book prints.
      */
     fun speakText(display: String, speakText: String): String {
         if (isEmpty) return speakText
-        val written = display.withoutJoiners()
+        val written = display.withoutInvisible()
         val replaced = apply(written)
         return if (replaced === written) speakText else SpeechNormalizer.normalize(replaced, language)
     }
@@ -160,6 +160,12 @@ class PronunciationReplacer(rules: List<PronunciationRule>, private val language
         else -> Character.toLowerCase(c)
     }
 
+    /** Without the characters that only shape or steer the line: joiners, and in an Arabic book tatweel and direction marks. */
+    private fun String.withoutInvisible(): String = if (any(::isInvisible)) filterNot(::isInvisible) else this
+
+    private fun isInvisible(c: Char): Boolean = c == '\u200C' || c == '\u200D' ||
+        (language == BookLanguage.AR && (c == ArabicText.TATWEEL || c in ArabicText.DIRECTION_MARKS))
+
     private class Node {
         val children: HashMap<Char, Node> = HashMap(4)
         var terminal: Terminal? = null
@@ -184,9 +190,6 @@ class PronunciationReplacer(rules: List<PronunciationRule>, private val language
     }
 
     companion object {
-        private fun String.withoutJoiners(): String =
-            if (any { it == '\u200C' || it == '\u200D' }) filterNot { it == '\u200C' || it == '\u200D' } else this
-
         /** "e.g.", "vb.", "a.k.a.", "et al.": a dot-terminated source with a word in it needs a boundary after it. */
         private fun isAbbreviation(source: String): Boolean = source.isNotEmpty() && source.last() == '.' && source.any(::isWordChar)
 

@@ -3,12 +3,19 @@ package app.dinle.importer
 import android.graphics.Bitmap
 import android.util.Log
 import app.dinle.core.pdf.PdfDocumentInput
+import app.dinle.core.pdf.PdfGlyph
 import app.dinle.core.pdf.PdfOutlineEntry
 import app.dinle.core.pdf.PdfPageLayout
 import app.dinle.core.pdf.PdfPageText
 import app.dinle.core.pdf.PdfRejectedException
 import app.dinle.core.pdf.PdfRejection
 import app.dinle.core.pdf.PdfTextSpan
+import app.dinle.core.pdf.RtlPdfText
+import com.tom_roush.pdfbox.contentstream.operator.markedcontent.BeginMarkedContentSequence
+import com.tom_roush.pdfbox.contentstream.operator.markedcontent.BeginMarkedContentSequenceWithProperties
+import com.tom_roush.pdfbox.contentstream.operator.markedcontent.EndMarkedContentSequence
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -20,6 +27,8 @@ import com.tom_roush.pdfbox.rendering.ImageType
 import com.tom_roush.pdfbox.rendering.PDFRenderer
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
+import com.tom_roush.pdfbox.util.Matrix
+import com.tom_roush.pdfbox.util.Vector
 import java.io.File
 import java.io.IOException
 import java.util.IdentityHashMap
@@ -120,13 +129,15 @@ class PdfBoxDocumentReader : PdfDocumentReader {
             setParagraphEnd("")
             setPageEnd("")
         }
+        val rtl = RtlGlyphStripper()
         return (0 until doc.numberOfPages).map { i ->
             stripper.setStartPage(i + 1)
             stripper.setEndPage(i + 1)
             // One broken page (a bad font, a damaged stream) costs its text, not the whole book.
             try {
                 val text = stripper.getText(doc)
-                PdfPageText(i, text, stripper.takeLayout())
+                val layout = stripper.takeLayout()
+                PdfPageText(i, text, if (RtlPdfText.hasRtl(text)) layout.copy(rtlSpans = rtl.read(doc, i)) else layout)
             } catch (e: IOException) {
                 Log.w(TAG, "page ${i + 1} text unreadable", e)
                 PdfPageText(i, "")
@@ -184,7 +195,7 @@ class PdfBoxDocumentReader : PdfDocumentReader {
      */
     private class LayoutStripper : PDFTextStripper() {
         private val spans = ArrayList<Run>()
-        private val boldFonts = IdentityHashMap<PDFont, Boolean>()
+        private val boldFonts = BoldFonts()
         private var pageWidth = 0f
         private var pageHeight = 0f
 
@@ -250,7 +261,7 @@ class PdfBoxDocumentReader : PdfDocumentReader {
                     ?: 0f
                 val w = tp.widthDirAdj.takeIf { it.isFinite() && it > 0f } ?: 0f
                 val h = tp.heightDir.takeIf { it.isFinite() && it > 0f } ?: fontSize
-                val glyphBold = isBold(tp.font)
+                val glyphBold = boldFonts.isBold(tp.font)
                 val glyphDir = tp.dir
                 if (open) {
                     val space = tp.widthOfSpace.takeIf { it.isFinite() && it > 0f } ?: 0f
@@ -304,11 +315,116 @@ class PdfBoxDocumentReader : PdfDocumentReader {
             open = false
             pendingSpace = false
         }
+    }
 
-        /** Bold, Black, Heavy, Demibold or Semibold in the font's name, or a bold weight in its descriptor. */
-        private fun isBold(font: PDFont?): Boolean {
+    /**
+     * v1.8.0: every glyph of a page with Arabic on it, where it stands, for [RtlPdfText]. PDFBox's own words cannot serve:
+     * it does not read `/ActualText`, where Chrome and LibreOffice write the letters of a ligature or of a letter drawn as
+     * a body and its dots. The [LayoutStripper] stays as it is, since every other book's offsets were taken in its text.
+     */
+    private class RtlGlyphStripper : PDFTextStripper() {
+        private class Actual(val text: String) {
+            val glyphs = ArrayList<PdfGlyph>()
+        }
+
+        private val boldFonts = BoldFonts()
+        private val glyphs = ArrayList<Pair<Float, PdfGlyph>>()
+
+        /** One entry per open marked-content sequence; a sequence inside one with a text of its own belongs to it. */
+        private val open = ArrayList<Actual?>()
+        private var page: PDPage? = null
+
+        /** Of the last glyph; a glyph with its text aside takes it over. */
+        private var dir = 0f
+
+        init {
+            addOperator(BeginMarkedContentSequence())
+            addOperator(BeginMarkedContentSequenceWithProperties())
+            addOperator(EndMarkedContentSequence())
+        }
+
+        fun read(doc: PDDocument, index: Int): List<PdfTextSpan> {
+            glyphs.clear()
+            open.clear()
+            page = doc.getPage(index)
+            startPage = index + 1
+            endPage = index + 1
+            getText(doc)
+            // As in the other layout: only the direction most of the page is written in.
+            val main = glyphs.groupingBy { it.first }.eachCount().maxByOrNull { it.value }?.key
+            return RtlPdfText.spans(glyphs.filter { it.first == main }.map { it.second }).also { glyphs.clear() }
+        }
+
+        override fun beginMarkedContentSequence(tag: COSName?, properties: COSDictionary?) {
+            val text = properties?.getString(COSName.ACTUAL_TEXT)
+            open += open.lastOrNull() ?: text?.let(::Actual)
+        }
+
+        override fun endMarkedContentSequence() {
+            val actual = open.removeLastOrNull() ?: return
+            if (open.lastOrNull() === actual || actual.glyphs.isEmpty()) return
+            val widest = actual.glyphs.maxBy { it.width }
+            val left = actual.glyphs.minOf { it.x }
+            // The text of a whole paragraph has no place on one line: its glyphs then speak for themselves.
+            val oneLine = actual.glyphs.all { abs(it.y - widest.y) <= widest.fontSize }
+            if (oneLine) {
+                val right = actual.glyphs.maxOf { it.x + it.width }
+                glyphs += dir to widest.copy(text = actual.text, x = left, width = right - left, actual = true)
+            } else {
+                actual.glyphs.mapTo(glyphs) { dir to it }
+            }
+        }
+
+        override fun processTextPosition(text: TextPosition?) {
+            val tp = text ?: return
+            dir = tp.dir
+            add(
+                PdfGlyph(
+                    text = tp.unicode ?: return,
+                    x = tp.xDirAdj,
+                    y = tp.yDirAdj,
+                    width = tp.widthDirAdj.takeIf { it.isFinite() && it > 0f } ?: 0f,
+                    height = tp.heightDir.takeIf { it.isFinite() && it > 0f } ?: 0f,
+                    fontSize = tp.fontSizeInPt.takeIf { it.isFinite() && it > 0f } ?: tp.heightDir,
+                    isBold = boldFonts.isBold(tp.font),
+                ),
+            )
+        }
+
+        /** PDFBox skips a glyph its font has no letter for; inside an `/ActualText` its place is still wanted. */
+        override fun showGlyph(textRenderingMatrix: Matrix, font: PDFont, code: Int, unicode: String?, displacement: Vector) {
+            val actual = open.lastOrNull()
+            val before = actual?.glyphs?.size
+            super.showGlyph(textRenderingMatrix, font, code, unicode, displacement)
+            val box = page?.cropBox ?: return
+            if (actual == null || actual.glyphs.size != before || page?.rotation != 0) return
+            val size = textRenderingMatrix.scalingFactorY
+            add(
+                PdfGlyph(
+                    text = "",
+                    x = textRenderingMatrix.translateX - box.lowerLeftX,
+                    y = box.height - (textRenderingMatrix.translateY - box.lowerLeftY),
+                    width = maxOf(0f, displacement.x * textRenderingMatrix.scalingFactorX),
+                    height = size,
+                    fontSize = size,
+                    isBold = boldFonts.isBold(font),
+                ),
+            )
+        }
+
+        private fun add(glyph: PdfGlyph) {
+            val actual = open.lastOrNull()
+            if (actual != null) actual.glyphs += glyph else glyphs += dir to glyph
+        }
+    }
+
+    /** Bold, Black, Heavy, Demibold or Semibold in the font's name, or a bold weight in its descriptor. */
+    private class BoldFonts {
+        private val known = IdentityHashMap<PDFont, Boolean>()
+
+        fun isBold(font: PDFont?): Boolean {
             if (font == null) return false
-            return boldFonts.getOrPut(font) {
+            return known.getOrPut(font) {
                 try {
                     val descriptor = font.fontDescriptor
                     boldName(font.name) || (descriptor != null &&

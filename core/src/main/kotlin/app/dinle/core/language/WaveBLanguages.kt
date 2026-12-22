@@ -2,6 +2,7 @@ package app.dinle.core.language
 
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.prosody.LanguageProsodyRules
+import app.dinle.core.text.ArabicNumbers
 import app.dinle.core.text.SentenceMarks
 
 /**
@@ -17,6 +18,10 @@ import app.dinle.core.text.SentenceMarks
  *
  * Hindi ends a sentence with a danda and has no capitals ([SentenceMarks.HINDI]). A dot is its abbreviation mark ("डॉ.")
  * and, in some modern books, a full stop, so the list holds the titles and the names of the Latin letters ("ए. पी. जे.").
+ *
+ * Arabic ([SentenceMarks.ARABIC]) has no capitals either and reads from right to left. Its titles are single letters
+ * ("د. أحمد", "أ.د. سمير"), which the Segmenter knows as initials. Only the doctor's is written out for the voice: espeak
+ * reads "د." as "الدكتور" but takes the dot for a sentence end, and the main voice reads a bare letter.
  */
 internal object WaveBLanguages {
     val rows: List<LanguageProfile> = listOf(
@@ -65,6 +70,24 @@ internal object WaveBLanguages {
             introduction = "नमस्ते, मैं %s हूँ।",
             // Conjuncts, nukta letters, an abbreviation, and a danda after a question.
             voiceTestLine = "“क्या डॉ. शर्मा ३ मई को आएँगे?” हाँ। वे ज़रूर पढ़ेंगे, क्योंकि ज्ञान ही सच्ची शक्ति है।",
+        ),
+        LanguageProfile(
+            BookLanguage.AR,
+            endonym = "العربية",
+            readBySupertonic = true,
+            isRtl = true,
+            arabicScript = true,
+            nonBreaking = words("صص مج تح"),
+            expansions = linkedMapOf("أ.د." to "الأستاذ الدكتور", "أ. د." to "الأستاذ الدكتور", "د." to "الدكتور"),
+            sentenceMarks = SentenceMarks.ARABIC,
+            prosodyRules = LanguageProsodyRules.ARABIC,
+            spellNumbers = ArabicNumbers::units,
+            pageWord = "الصفحة",
+            pagesWord = "الصفحات",
+            previewLine = "كان المساء هادئًا، وعلى طول الشارع أضاءت المصابيح واحدًا تلو الآخر.",
+            introduction = "مرحبًا، أنا %s.",
+            // ض ظ ع غ ق, a hamza on each seat, harakat, a number, an abbreviation, and the Arabic ؟ ، ؛.
+            voiceTestLine = "«هل يصل د. مؤنس في ٣ مايو؟» نعم؛ سيقرأ ضيوفُه القصّةَ بعد الظهر، ثم يسأل الأطفال عن آخر فصل!",
         ),
     )
 

@@ -48,6 +48,11 @@ class LanguageProfile internal constructor(
      * decides the display text itself, so a book whose language changes across it is re-indexed (`EpubImporter`).
      */
     val devanagari: Boolean = false,
+    /**
+     * Arabic writing: `؟` ends a sentence, no letter has a case, and speech and search look past tatweel and harakat. Like
+     * [devanagari] it decides the display text (joiners; the order of a PDF's letters), so crossing it re-indexes the book.
+     */
+    val arabicScript: Boolean = false,
     /** Lowercase tokens, without the final dot, after which a "." never ends a sentence. */
     internal val nonBreaking: Set<String> = emptySet(),
     /** Written form → spoken form; longer keys that contain shorter ones come first. */
@@ -96,6 +101,9 @@ class LanguageProfile internal constructor(
     /** The debug Voice test's sentence: the marks, letters and abbreviations its ear audit listens for. */
     val voiceTestLine: String = previewLine,
 ) {
+    /** The script has no capital letters, so nothing can be told from the case of a word. */
+    val caseless: Boolean get() = devanagari || arabicScript
+
     fun introduce(name: String): String = introduction.replace("%s", name)
 
     companion object {

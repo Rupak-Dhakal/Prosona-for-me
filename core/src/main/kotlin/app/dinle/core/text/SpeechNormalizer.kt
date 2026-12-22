@@ -25,6 +25,9 @@ object SpeechNormalizer {
     // Spelling, not sound: espeak splits a word at U+200D, and the Supertonic model reads either as an unknown sign.
     private val joiners = Regex("[\\u200C\\u200D]")
 
+    // "قال، — ثم خرج": the dash behind an Arabic comma became a second one.
+    private val arabicThenPlainComma = Regex("،\\s*,")
+
     private class Expansion(val regex: Regex, val spoken: String, val keepsPeriod: Boolean)
 
     private val patterns: Map<BookLanguage, List<Expansion>> =
@@ -32,7 +35,8 @@ object SpeechNormalizer {
 
     fun normalize(text: String, language: BookLanguage): String {
         val profile = LanguageProfile.of(language)
-        var s = text.replace(doubleQuotes, "\"")
+        val source = if (profile.arabicScript) ArabicText.forSpeech(text) else text
+        var s = source.replace(doubleQuotes, "\"")
             .replace(singleQuotes, "'")
             .replace(noteMarker, "")
         if (profile.foldsExtraMarks) {
@@ -54,6 +58,7 @@ object SpeechNormalizer {
             .replace(leadingCommas, "")
             .replace(doubleComma, ",")
             .replace("…", "...")
+        if (profile.arabicScript) s = s.replace(arabicThenPlainComma, "،")
         return s.replace(whitespaceRun, " ").trim()
     }
 

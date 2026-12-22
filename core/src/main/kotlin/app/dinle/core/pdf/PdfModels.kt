@@ -20,8 +20,16 @@ data class PdfTextSpan(
     val isBold: Boolean = false,
 )
 
-/** v1.6.2: the geometry of one page in reading direction; [spans] in the order the content stream drew them. */
-data class PdfPageLayout(val width: Float, val height: Float, val spans: List<PdfTextSpan>)
+/**
+ * v1.6.2: the geometry of one page in reading direction; [spans] in the order the content stream drew them. v1.8.0:
+ * [rtlSpans] is a second reading of a page with right-to-left letters ([RtlPdfText.spans]), used for an Arabic book only.
+ */
+data class PdfPageLayout(
+    val width: Float,
+    val height: Float,
+    val spans: List<PdfTextSpan>,
+    val rtlSpans: List<PdfTextSpan>? = null,
+)
 
 /**
  * Raw text of one page. Lines are separated by '\n'; an empty line marks a paragraph break the extractor detected.
