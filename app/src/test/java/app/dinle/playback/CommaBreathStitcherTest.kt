@@ -114,6 +114,8 @@ class CommaBreathStitcherTest {
         assertEquals(listOf("one,"), host.synthesized.map { it.first }) // clause two is waiting in the engine
         restarted = true
         testScheduler.advanceUntilIdle()
+        assertEquals("the running call is not interrupted", 0, host.cancelledCalls)
+        host.gate.complete(Unit)
         assertNull(result.await())
         assertEquals(1, host.cancelledCalls)
         assertEquals("clause three never synthesized", listOf("one,"), host.synthesized.map { it.first })

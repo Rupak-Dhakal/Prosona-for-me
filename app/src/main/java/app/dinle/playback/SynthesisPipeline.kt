@@ -176,7 +176,9 @@ class SynthesisPipeline(
                             loaded = true
                         }
                         val started = clock()
-                        // The native generate polls this between steps; a restart makes it return null within one step.
+                        // A running native call cannot be interrupted: sherpa-onnx calls back once, when the text is
+                        // done, and Supertonic ignores the answer. So a restart waits for that call; its audio is then
+                        // dropped (null), and the clauses after it are never started.
                         // Without breaths this is the one host.synthesize call with the whole text, as before.
                         val out = CommaBreathStitcher.speak(
                             host, profile, params, text, clauses, run.sampleRate, plan.commaPauseMs,

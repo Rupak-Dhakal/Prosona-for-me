@@ -76,8 +76,8 @@ This skill covers the domain contracts that sit under them.
 - **Auto-Eco and the governor never write a preference.** `ResourceGovernor` has no DataStore or Room access, and
   every Auto-Eco or Stop path calls `onSwitchEngine(..., save = false)`. Only `save = true`, meaning a user pick,
   reaches `saveEngineChoice`.
-- Every Play-from, skip, speed, prosody, voice, cast and engine change goes through `restartAt` (epoch++, cancel and
-  join the producer, flush the sink, optional prepare, start). Add no second restart path.
+- Every Play-from, skip, speed, prosody, voice, cast and engine change goes through `restartAt` (epoch++, flush the
+  sink, cancel and join the producer, optional prepare, start). Add no second restart path.
 - `onSetProsody` returns early when neither preset nor scale changed. Otherwise it publishes the runtime state and
   restarts the current sentence. It never reloads the model.
 - **The lighter voice is an automatic safety net (v1.7.1)**, with no switch anywhere: sustained SEVERE

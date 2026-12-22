@@ -5,12 +5,16 @@ import app.dinle.core.tts.EngineKind
 import app.dinle.core.tts.EngineProfile
 import app.dinle.core.tts.SynthesisParams
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SpeechSpanSynthesizerTest {
     private val profile = EngineProfile(EngineKind.QUALITY, "q", numThreads = 2)
     private val params = SynthesisParams(BookLanguage.EN, voiceId = 0, speed = 1.1f)
@@ -81,7 +85,14 @@ class SpeechSpanSynthesizerTest {
     fun aCancelledSpanCancelsTheSentence() = runTest {
         host.blockFrom = 1
         host.gate = CompletableDeferred()
-        assertNull(synth(SpeechSpan("A", 5), SpeechSpan("B", 0)) { true })
+        var restarted = false
+        val result = async { synth(SpeechSpan("A", 5), SpeechSpan("B", 0), SpeechSpan("C", 5)) { restarted } }
+        runCurrent()
+        restarted = true // while B is in the engine, which finishes it all the same
+        host.gate.complete(Unit)
+        assertNull(result.await())
+        assertEquals(1, host.cancelledCalls)
+        assertEquals("C never synthesized", listOf("A"), host.synthesized.map { it.first })
     }
 
     // ---- v1.7.1 comma breaths inside a span ------------------------------------------------------------------------

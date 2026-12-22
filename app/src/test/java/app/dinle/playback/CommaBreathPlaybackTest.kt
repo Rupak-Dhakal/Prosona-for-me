@@ -221,12 +221,13 @@ class CommaBreathPlaybackTest {
         assertEquals(listOf("We crossed the frozen northern river,"), texts)
 
         engine.skip(+1)
-        advanceTimeBy(50) // the waiting call sees the new epoch at its next poll
-        runCurrent()
-        assertEquals(1, host.cancelledCalls)
-        host.gate.complete(Unit) // s3 (also waiting in the engine) may now finish
         advanceTimeBy(50)
         runCurrent()
+        assertEquals(0, host.cancelledCalls) // the waiting call runs to its end
+        host.gate.complete(Unit)
+        advanceTimeBy(50)
+        runCurrent()
+        assertEquals(1, host.cancelledCalls)
         assertEquals(listOf("We crossed the frozen northern river,", fog), texts)
         assertTrue(sink.offered.none { it.ref == SegmentRef(0, 2) })
     }
