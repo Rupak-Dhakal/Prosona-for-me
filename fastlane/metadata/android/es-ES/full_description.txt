@@ -7,7 +7,7 @@ Prosona se llamaba Dinle hasta la versión 1.5.3. Las copias de seguridad hechas
 Funciones principales:
 - Lectura cómoda: elige entre páginas horizontales y desplazamiento vertical, entre 14 fuentes incluidas o importa las tuyas (.ttf/.otf), ajusta el brillo en el lector sin permisos del sistema y escoge el tema Papel, Sepia, Noche o Negro AMOLED.
 - Voz neuronal opcional sin conexión: ejecuta Supertonic 3 (alta calidad) o Piper VITS (modo Eco, que cuida la batería) en tu propio dispositivo con sherpa-onnx. No hace falta internet una vez importados los modelos de voz.
-- Reparto de voces sin conexión: analiza obras de teatro y novelas para asignar voces distintas al narrador y a los personajes sin recargar el motor.
+- Reparto de voces sin conexión: busca quién habla en obras de teatro y diálogos, y tú eliges la voz de cada personaje. La asignación automática de voces aún no está disponible para libros en español.
 - Biblioteca y Diario: ordena tus libros en estantes, sigue tu tiempo de lectura y escucha, guarda marcadores y citas con notas, y exporta las citas a .txt o .md.
 - Diccionario de pronunciación: corrige cómo se dicen nombres, abreviaturas y palabras extranjeras, para todos los libros o para uno, con lectura contextual de los números romanos.
 - Copia de seguridad local: exporta y restaura tu biblioteca, citas, estadísticas, repartos de voces y, si quieres, los archivos EPUB y PDF como .prosona.json o .prosona.zip.

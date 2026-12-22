@@ -7,8 +7,8 @@ Fram till version 1.5.3 hette Prosona Dinle. Säkerhetskopior gjorda med Dinle (
 Viktigaste funktionerna:
 - Bekväm läsning: Växla mellan Sidor i sidled och lodrät Rulla, välj bland 14 medföljande typsnitt eller importera egna .ttf/.otf-typsnitt, justera ljusstyrkan i läsaren utan behörighet för systeminställningar och välj temat Papper, Sepia, Natt eller AMOLED-svart.
 - Valfri neural talsyntes offline: Kör Supertonic 3 (hög kvalitet) eller Piper VITS (en lättare, batterisnål röst) lokalt på enheten via sherpa-onnx. Inget internet behövs när röstmodellerna har importerats.
-- Flera röster offline: Pjäser och prosa analyseras automatiskt så att berättaren och karaktärerna får egna röster, utan att talmotorn laddas om.
+- Flera röster offline: när Prosona hittar vem som talar (framför allt i pjäser) väljer du själv varje karaktärs röst. Automatisk rösttilldelning finns ännu inte för böcker på svenska.
 - Bibliotek och dagbok: Ordna böcker i egna hyllor, följ din läs- och lyssningstid, spara bokmärken och citat med anteckningar och exportera citat till .txt eller .md.
-- Uttalsordlista: Rätta hur namn, förkortningar och främmande ord uttalas, för alla böcker eller per bok, samt sammanhangsberoende uppläsning av romerska siffror.
+- Uttalsordlista: Rätta hur namn, förkortningar och främmande ord uttalas, för alla böcker eller per bok.
 - Lokal säkerhetskopiering: Exportera och återställ hela biblioteket, citat, statistik, rollbesättningar och, om du vill, EPUB- och PDF-filer som .prosona.json eller .prosona.zip.
 - Integritet från grunden: ingen INTERNET-behörighet, ingen bred lagringsbehörighet och öppen källkod under GNU GPL v3.0.

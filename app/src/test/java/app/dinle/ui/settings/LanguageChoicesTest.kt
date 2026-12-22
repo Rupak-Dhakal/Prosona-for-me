@@ -16,9 +16,10 @@ class LanguageChoicesTest {
     @Test fun systemThenTheCurrentLanguageThenTheRestByTheirOwnName() {
         assertEquals(
             listOf(
-                AppLanguage.SYSTEM, AppLanguage.TR, AppLanguage.CS, AppLanguage.DA, AppLanguage.DE, AppLanguage.EN,
+                AppLanguage.SYSTEM, AppLanguage.TR, AppLanguage.ID, AppLanguage.CS, AppLanguage.DA, AppLanguage.DE, AppLanguage.EN,
                 AppLanguage.ES, AppLanguage.FR, AppLanguage.HR, AppLanguage.IT, AppLanguage.HU, AppLanguage.NL,
                 AppLanguage.PL, AppLanguage.PT, AppLanguage.RO, AppLanguage.FI, AppLanguage.SV,
+                AppLanguage.VI,
             ),
             choices(AppLanguage.TR).map { it.language },
         )
@@ -27,9 +28,10 @@ class LanguageChoicesTest {
     @Test fun onSystemDefaultNothingIsPinnedTwice() {
         assertEquals(
             listOf(
-                AppLanguage.SYSTEM, AppLanguage.CS, AppLanguage.DA, AppLanguage.DE, AppLanguage.EN, AppLanguage.ES,
+                AppLanguage.SYSTEM, AppLanguage.ID, AppLanguage.CS, AppLanguage.DA, AppLanguage.DE, AppLanguage.EN, AppLanguage.ES,
                 AppLanguage.FR, AppLanguage.HR, AppLanguage.IT, AppLanguage.HU, AppLanguage.NL, AppLanguage.PL,
-                AppLanguage.PT, AppLanguage.RO, AppLanguage.FI, AppLanguage.SV, AppLanguage.TR,
+                AppLanguage.PT, AppLanguage.RO, AppLanguage.FI, AppLanguage.SV, AppLanguage.VI,
+                AppLanguage.TR,
             ),
             choices(AppLanguage.SYSTEM).map { it.language },
         )
