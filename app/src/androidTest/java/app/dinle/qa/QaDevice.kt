@@ -18,6 +18,8 @@ internal object QaDevice {
     /** The phone's own Naskh. */
     fun naskhFont(): File? = File("/system/fonts/NotoNaskhArabic-Regular.ttf").takeIf { it.exists() }
 
+    private var fontScaleBefore: String = "null"
+
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
     /** AGP pulls this directory to build/outputs/connected_android_test_additional_output after the run. */
@@ -31,6 +33,7 @@ internal object QaDevice {
 
     /** The same narrow phone as on the JVM (360 dp wide), whatever the emulator's own screen is. */
     fun setUp() {
+        fontScaleBefore = shell("settings get system font_scale").trim()
         shell("wm size 720x1480")
         shell("wm density 320")
     }
@@ -52,10 +55,12 @@ internal object QaDevice {
         }
     }
 
+    /** Never waits, so nothing can stop it halfway. */
     fun reset() {
-        configure(AppLanguage.EN, 1f)
         shell("wm size reset")
         shell("wm density reset")
+        shell(if (fontScaleBefore.toFloatOrNull() == null) "settings delete system font_scale" else "settings put system font_scale $fontScaleBefore")
+        (instrumentation.targetContext.applicationContext as DinleApp).container.appLocaleController.apply(AppLanguage.SYSTEM)
     }
 
     fun accessibilityFindings(rule: ComposeTestRule, root: SemanticsNodeInteraction): List<String> {
@@ -70,7 +75,6 @@ internal object QaDevice {
         }
     }
 
-    private fun shell(command: String) {
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
-    }
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { String(it.readBytes()) }
 }

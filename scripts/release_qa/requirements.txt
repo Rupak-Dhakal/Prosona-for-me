@@ -1,5 +1,6 @@
 # Host tools of scripts/release_qa_sweep.py. sherpa-onnx has to match the AAR in app/libs; the sweep checks it.
 sherpa-onnx==2.0.3
 faster-whisper==1.2.1
+ctranslate2==4.9.4
 numpy>=2,<3
 soundfile>=0.12,<1

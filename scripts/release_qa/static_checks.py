@@ -11,6 +11,7 @@ from .models import ROOT
 from .report import Row
 
 RES = ROOT / "app/src/main/res"
+MERGED_MANIFESTS = ROOT / "app/build/intermediates/merged_manifests"
 _ANDROID = "{http://schemas.android.com/apk/res/android}"
 _NETWORK = ("INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_WIFI_STATE", "CHANGE_NETWORK_STATE")
 # Labels a reader has to tell apart on one screen: two that differ in English must differ in every language.
@@ -63,12 +64,12 @@ def strings(langs: list[str]) -> list[Row]:
 def offline() -> list[Row]:
     """The merged manifests of the app that was just built: a test library must not bring a permission along."""
     found, seen = [], 0
-    for manifest in (ROOT / "app/build/intermediates/merged_manifests").glob("*/**/AndroidManifest.xml"):
+    for manifest in MERGED_MANIFESTS.glob("debug/**/AndroidManifest.xml"):
         seen += 1
         for permission in ET.parse(manifest).getroot().iter("uses-permission"):
             name = permission.attrib.get(_ANDROID + "name", "")
             if name.rsplit(".", 1)[-1] in _NETWORK:
                 found.append(f"{name} in {manifest.relative_to(ROOT)}")
     if not seen:
-        return [Row("static", "offline", "all", "No network permission", "FAIL", "no merged manifest: the app was not built")]
-    return [Row("static", "offline", "all", "No network permission", "FAIL" if found else "PASS", "; ".join(found) or f"{seen} merged manifests checked")]
+        return [Row("static", "offline", "all", "No network permission", "FAIL", "no merged debug manifest: the app was not built")]
+    return [Row("static", "offline", "all", "No network permission", "FAIL" if found else "PASS", "; ".join(found) or "debug build; qa-gate.sh and the release workflow check the release")]

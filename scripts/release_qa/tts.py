@@ -30,8 +30,12 @@ class Sweep:
         chunks = {(p["lang"], p["id"]): p["chunks"] for p in self._data["probes"]}
         for lang in langs:
             info = self._data["languages"][lang]
+            # An engine the app stops offering must not take its checks along in silence.
+            for engine, expected in (("supertonic", True), ("piper", lang in models.PIPER)):
+                if info[engine] != expected:
+                    yield Row("tts", "voices", lang, engine, "FAIL", f"the app {'offers' if info[engine] else 'no longer offers'} this engine here")
             engines = [supertonic] if info["supertonic"] else []
-            if info["piper"]:
+            if info["piper"] and lang in models.PIPER:
                 engines.append(Piper(lang, info["espeakVoice"], phonemizer, self._threads))
             for engine in engines:
                 for key, probe in probes.items():

@@ -89,8 +89,11 @@ class FunctionalMatrixTest {
 
     @After
     fun tearDown() {
-        runBlocking { imported.forEach { container.epubImporter.delete(it) } }
-        QaDevice.reset()
+        try {
+            runBlocking { imported.forEach { container.epubImporter.delete(it) } }
+        } finally {
+            QaDevice.reset()
+        }
     }
 
     // --- Language switch round trip ---

@@ -156,7 +156,8 @@ def probes(langs: list[str] | None = None) -> list[Probe]:
         same = _n(*groups)
         out.append(Probe(lang, "numbers", text, same, tuple(g[0] for g in same)))
         text, groups, sentences = abbreviations
-        out.append(Probe(lang, "abbreviations", text, _n(*groups), sentences=sentences))
+        same = _n(*groups)
+        out.append(Probe(lang, "abbreviations", text, same, tuple(g[0] for g in same), sentences))
         out.append(Probe(lang, "punctuation", punctuation, sentences=3))
         out.append(Probe(lang, "long", long))
         if lang == "ar":

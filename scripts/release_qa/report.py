@@ -21,6 +21,9 @@ COLUMNS: dict[str, tuple[str, ...]] = {
 }
 
 
+MARKS = {"PASS": "✅", "FAIL": "❌", "SKIP": "⏭️ not run:"}
+
+
 @dataclass(frozen=True)
 class Row:
     host: str
@@ -56,16 +59,17 @@ def _clean(text: str) -> str:
 def write(rows: list[Row], out: Path, notes: list[str]) -> bool:
     """Writes release-qa-report.md to [out]; true when nothing failed."""
     failed = [r for r in rows if r.status == "FAIL"]
-    checks = {(r.host, r.suite, r.lang, r.what): 0 for r in rows}
+    checks = {(r.host, r.suite, r.lang, r.what): 0 for r in rows if r.status != "SKIP"}
+    skipped = sorted({(r.host, r.lang, r.what, r.detail) for r in rows if r.status == "SKIP"})
     broken = {(r.host, r.suite, r.lang, r.what) for r in failed}
     lines = [
         "# Prosona release QA", "",
-        f"**{'FAIL' if failed else 'PASS'}**: {len(checks) - len(broken)} of {len(checks)} checks clean, {len(broken)} to look at.", "",
+        f"**{'FAIL' if failed else 'PASS'}**: {len(checks) - len(broken)} of {len(checks)} checks clean, {len(broken)} to look at, {len(skipped)} not run.", "",
         *(f"- {n}" for n in notes), "",
     ]
     general = [r for r in rows if r.lang == "all"]
     if general:
-        lines += ["## Whole app", "", *(f"- {'❌' if r.status == 'FAIL' else '✅'} {r.what}: {_clean(r.detail)}" for r in general), ""]
+        lines += ["## Whole app", "", *(f"- {MARKS[r.status]} {r.what}: {_clean(r.detail)}" for r in general), ""]
     by = defaultdict(list)
     for r in rows:
         if r.lang != "all":
@@ -89,7 +93,6 @@ def write(rows: list[Row], out: Path, notes: list[str]) -> bool:
             for r in found:
                 merged[r.what, r.detail].append(f"[{r.host}]({r.file.replace(' ', '%20')})" if r.file else r.host)
             lines += [f"- {what}: {_clean(detail)} ({', '.join(dict.fromkeys(links))})" for (what, detail), links in merged.items()] + [""]
-    skipped = sorted({(r.host, r.lang, r.what, r.detail) for r in rows if r.status == "SKIP"})
     if skipped:
         lines += ["## Not run", "", *(f"- {lang} · {what} ({host}): {_clean(why)}" for host, lang, what, why in skipped), ""]
     out.mkdir(parents=True, exist_ok=True)

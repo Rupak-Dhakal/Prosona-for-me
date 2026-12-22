@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from pathlib import Path
 
 import numpy as np
 
@@ -17,6 +18,10 @@ MAX_CER = {
     **dict.fromkeys("tr pl ru uk cs sv id vi ro hu fi da hr".split(), 0.18),
     **dict.fromkeys("ar hi".split(), 0.25),
 }
+
+
+# The commit the limits were checked with; another model takes its newest one.
+REVISIONS: dict[str, str] = {}
 
 
 def cer_limit(probe: Probe) -> float:
@@ -68,6 +73,11 @@ def _distance(a: list[str] | str, b: list[str] | str) -> int:
 def score(heard: str, probe: Probe) -> tuple[float, float, list[str]]:
     """(CER, WER, numbers that were not heard)."""
     want, got = canonical(probe.text, probe), canonical(heard, probe)
+    # Whisper sometimes writes a clip out twice. Speech that really repeats is twice as long, which the rate check catches.
+    words = got.split()
+    half = len(words) // 2
+    if half > 2 and words[:half] == words[half:]:
+        got = " ".join(words[:half])
     # Spaces are not audible: a compound written apart is no error for the character rate.
     cer = _distance(want.replace(" ", ""), got.replace(" ", "")) / max(1, len(want.replace(" ", "")))
     wer = _distance(want.split(), got.split()) / max(1, len(want.split()))
@@ -87,11 +97,11 @@ def _resample(samples: np.ndarray, rate: int, to: int = 16000) -> np.ndarray:
 
 class FasterWhisper:
     def __init__(self, model: str, threads: int) -> None:
-        from faster_whisper import WhisperModel
+        from faster_whisper import WhisperModel, download_model
 
-        self.name = f"faster-whisper {model}"
-        root = str(models.cache_dir() / "faster-whisper")
-        self._model = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=threads, download_root=root)
+        path = download_model(model, cache_dir=str(models.cache_dir() / "faster-whisper"), revision=REVISIONS.get(model))
+        self.name = f"faster-whisper {model} ({Path(path).name[:12]})"
+        self._model = WhisperModel(path, device="cpu", compute_type="int8", cpu_threads=threads)
 
     def __call__(self, samples: np.ndarray, rate: int, lang: str) -> str:
         parts, _ = self._model.transcribe(

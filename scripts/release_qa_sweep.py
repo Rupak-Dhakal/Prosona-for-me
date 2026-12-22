@@ -67,10 +67,11 @@ def read_suites(directories: list[Path], host: str, finished: bool, out: Path) -
 
 def export(langs: list[str], ui: bool) -> bool:
     """The JVM half: the text of every probe as the app speaks it, and with [ui] the Robolectric suites."""
-    shutil.rmtree(BUILD, ignore_errors=True)
+    for stale in (BUILD, static_checks.MERGED_MANIFESTS):
+        shutil.rmtree(stale, ignore_errors=True)
     BUILD.mkdir(parents=True)
     probes = BUILD / "probes.tsv"
-    probes.write_text("".join(f"{p.lang}\t{p.id}\t{p.text}\n" for p in corpus.probes(langs)))
+    probes.write_text("".join(f"{p.lang}\t{p.id}\t{p.text}\n" for p in corpus.probes()))
     only = [] if ui else ["--tests", "app.dinle.qa.SpeakTextExportTest"]
     return gradle(":app:testDebugUnitTest", *only, "-PreleaseQa", f"-PreleaseQa.probes={probes}", f"-PreleaseQa.langs={','.join(langs)}")
 
@@ -113,10 +114,20 @@ def main() -> int:
     rows: list[Row] = []
     notes: list[str] = []
     if args.merge:
-        parts = [part for d in args.merge for part in sorted(d.resolve().rglob("rows.json"))]
+        sources = [d.resolve() for d in args.merge]
+        if any(out == d or out in d.parents or d in out.parents for d in sources):
+            parser.error("--out must lie apart from the directories to merge")
+        parts = []
+        for source in sources:
+            # Either one run's output, or a directory of them as CI downloads it.
+            for run in [source] if (source / "rows.json").is_file() else sorted(p for p in source.glob("*") if p.is_dir()) or [source]:
+                if (run / "rows.json").is_file():
+                    parts.append(run / "rows.json")
+                    rows += report.load(run / "rows.json")
+                else:
+                    rows.append(Row("merge", "part", "all", f"Run {run.name}", "FAIL", "died before it wrote its results"))
         shutil.rmtree(out, ignore_errors=True)
         for part in parts:
-            rows += report.load(part)
             for kind in ("clips", "screens"):
                 if (part.parent / kind).is_dir():
                     shutil.copytree(part.parent / kind, out / kind, dirs_exist_ok=True)
