@@ -97,9 +97,15 @@ class PiperSentencesTest {
         assertEquals("El Señor García y la Señora Paz.", spoken("El Sr. García y la Sra. Paz.", BookLanguage.ES))
     }
 
+    /** The dot of a Cyrillic abbreviation or initial goes; the one that ends the sentence stays. */
+    @Test fun cyrillicAbbreviationsAreJoinedForEspeak() {
+        assertEquals("На ул Гоголя жил А С Пушкин.", PiperSentences.joinAbbreviations("На ул. Гоголя жил А. С. Пушкин.", BookLanguage.RU))
+        assertEquals("Він бачив проф Ґалаґана. Їдьмо!", PiperSentences.joinAbbreviations("Він бачив проф. Ґалаґана. Їдьмо!", BookLanguage.UK))
+    }
+
     @Test fun everyLanguageHasAnEspeakFallbackVoice() {
         assertEquals(
-            "en-us tr es de fr pt-br id vi sv da fi it nl pl cs hu hr ro",
+            "en-us tr es de fr pt-br id vi sv da fi it nl pl cs hu hr ro uk ru",
             BookLanguage.entries.joinToString(" ") { LanguageProfile.of(it).espeakVoice },
         )
     }

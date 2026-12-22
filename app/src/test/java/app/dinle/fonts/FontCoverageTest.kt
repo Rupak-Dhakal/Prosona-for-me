@@ -23,7 +23,8 @@ class FontCoverageTest {
         BookLanguage.VI to vietnamese, BookLanguage.SV to "åäöé", BookLanguage.DA to "æøåé", BookLanguage.FI to "äöå",
         BookLanguage.IT to "àèéìòù", BookLanguage.NL to "éëïóöü", BookLanguage.PL to "ąćęłńóśźż",
         BookLanguage.CS to "áčďéěíňóřšťúůýž", BookLanguage.HU to "áéíóöőúüű", BookLanguage.HR to "čćđšž",
-        BookLanguage.RO to "ăâîșț",
+        BookLanguage.RO to "ăâîșț", BookLanguage.UK to "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+        BookLanguage.RU to "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
     )
 
     private fun lettersOf(language: BookLanguage): String =
@@ -44,6 +45,17 @@ class FontCoverageTest {
                 cmaps.any { cmap -> lettersOf(language).any { !cmap.has(it) } }
             }
             assertEquals(font.id, missing.toSet(), font.systemLettersFor)
+        }
+    }
+
+    /** The reader of a Ukrainian or Russian book sees "uses the phone's font" on exactly these. */
+    @Test
+    fun theFontsWithoutCyrillicSaySo() {
+        for (language in listOf(BookLanguage.UK, BookLanguage.RU)) {
+            assertEquals(
+                listOf("source_serif_4", "noto_sans", "atkinson_hyperlegible", "roboto_mono", "source_code_pro", "alice"),
+                FontCatalog.builtIns.filter { language in it.systemLettersFor }.map { it.id.removePrefix(FontCatalog.BUILTIN_PREFIX) },
+            )
         }
     }
 

@@ -52,14 +52,14 @@ class LanguageProfileTest {
         }
     }
 
-    /** Wave A: read by the main voice and named properly, but quiet wherever an ear audit or a word list is missing. */
-    @Test fun theWaveARowsAreTierOne() {
+    /** Waves A and B: read by the main voice and named properly, but quiet wherever an ear audit or a word list is missing. */
+    @Test fun theLaterRowsAreTierOne() {
         val rows = BookLanguage.entries.drop(4).map(LanguageProfile::of)
-        assertEquals(14, rows.size)
+        assertEquals(16, rows.size)
         assertEquals(
             listOf(
                 "Français", "Português", "Bahasa Indonesia", "Tiếng Việt", "Svenska", "Dansk", "Suomi", "Italiano", "Nederlands",
-                "Polski", "Čeština", "Magyar", "Hrvatski", "Română",
+                "Polski", "Čeština", "Magyar", "Hrvatski", "Română", "Українська", "Русский",
             ),
             rows.map { it.endonym },
         )
@@ -89,6 +89,20 @@ class LanguageProfileTest {
         spoken.forEach { (language, text) ->
             assertEquals("$language", TrailingMark.QUESTION_OR_EXCLAMATION, rules(language).trailingMark(text))
             assertTrue("$language", rules(language).closesDialogue(text) && rules(language).opensDialogue(text))
+        }
+    }
+
+    @Test fun eastSlavicQuotesDashesAndTrailingMarks() {
+        for (language in listOf(BookLanguage.UK, BookLanguage.RU)) {
+            val rules = LanguageProsodyRules.of(language)
+            for (text in listOf("«Идёшь?»", "„Йдеш?“")) {
+                assertEquals(TrailingMark.QUESTION_OR_EXCLAMATION, rules.trailingMark(text))
+                assertTrue(text, rules.closesDialogue(text) && rules.opensDialogue(text))
+            }
+            assertTrue(rules.opensDialogue("— Привіт, — сказала вона."))
+            assertEquals(TrailingMark.ELLIPSIS, rules.trailingMark("«Неужели?..»"))
+            assertEquals(TrailingMark.ELLIPSIS, rules.trailingMark("Стій!.."))
+            assertEquals(language.tag, LanguageProfile.of(language).espeakVoice)
         }
     }
 

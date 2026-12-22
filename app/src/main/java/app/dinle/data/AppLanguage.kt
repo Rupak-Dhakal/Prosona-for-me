@@ -27,6 +27,8 @@ enum class AppLanguage(val tag: String?, val endonym: String?) {
     // The resource folder is values-in: Android keeps the old ISO 639 code there. The tag stays BCP 47 "id".
     ID("id", "Bahasa Indonesia"),
     VI("vi", "Tiếng Việt"),
+    UK("uk", "Українська"),
+    RU("ru", "Русский"),
     ;
 
     companion object {

@@ -18,7 +18,7 @@ class SegmenterWaveATest {
             seen += language
             assertEquals("$tag: $input", case.expected, pieces(TextCleaner.clean(input), language))
         }
-        assertEquals(BookLanguage.entries.drop(4).toSet(), seen)
+        assertEquals(BookLanguage.entries.drop(4).take(14).toSet(), seen)
     }
 
     @Test

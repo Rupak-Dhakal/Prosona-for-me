@@ -19,7 +19,7 @@ class LanguageChoicesTest {
                 AppLanguage.SYSTEM, AppLanguage.TR, AppLanguage.ID, AppLanguage.CS, AppLanguage.DA, AppLanguage.DE, AppLanguage.EN,
                 AppLanguage.ES, AppLanguage.FR, AppLanguage.HR, AppLanguage.IT, AppLanguage.HU, AppLanguage.NL,
                 AppLanguage.PL, AppLanguage.PT, AppLanguage.RO, AppLanguage.FI, AppLanguage.SV,
-                AppLanguage.VI,
+                AppLanguage.VI, AppLanguage.RU, AppLanguage.UK,
             ),
             choices(AppLanguage.TR).map { it.language },
         )
@@ -31,7 +31,7 @@ class LanguageChoicesTest {
                 AppLanguage.SYSTEM, AppLanguage.ID, AppLanguage.CS, AppLanguage.DA, AppLanguage.DE, AppLanguage.EN, AppLanguage.ES,
                 AppLanguage.FR, AppLanguage.HR, AppLanguage.IT, AppLanguage.HU, AppLanguage.NL, AppLanguage.PL,
                 AppLanguage.PT, AppLanguage.RO, AppLanguage.FI, AppLanguage.SV, AppLanguage.VI,
-                AppLanguage.TR,
+                AppLanguage.TR, AppLanguage.RU, AppLanguage.UK,
             ),
             choices(AppLanguage.SYSTEM).map { it.language },
         )
@@ -41,6 +41,8 @@ class LanguageChoicesTest {
         assertEquals(listOf(AppLanguage.TR), found("turkce"))
         assertEquals(listOf(AppLanguage.TR), found(" TÜRKÇE "))
         assertEquals(listOf(AppLanguage.ES), found("espanol"))
+        assertEquals(listOf(AppLanguage.UK), found("УКРАЇНСЬКА"))
+        assertEquals(listOf(AppLanguage.RU), found("русск"))
     }
 
     @Test fun findsByTheNameInTheUiLanguage() {

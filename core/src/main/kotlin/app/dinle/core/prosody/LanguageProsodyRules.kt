@@ -94,6 +94,14 @@ class LanguageProsodyRules private constructor(
             closers = CLOSERS + "“‘«‹",
         )
 
+        // Ukrainian and Russian: the low-high marks, and "?.." / "!.." trail off as in Turkish.
+        internal val EAST_SLAVIC: LanguageProsodyRules = LanguageProsodyRules(
+            ellipsisEndings = listOf("...", "…", "?..", "!.."),
+            quotes = QUOTES + "„‹›",
+            openers = OPENERS + "„‚»›”’",
+            closers = CLOSERS + "“‘«‹",
+        )
+
         fun of(language: BookLanguage): LanguageProsodyRules = LanguageProfile.of(language).prosodyRules
     }
 }

@@ -32,6 +32,7 @@ object FontCatalog {
     const val BUILTIN_PREFIX: String = "builtin:"
 
     private val VIETNAMESE: Set<BookLanguage> = setOf(BookLanguage.VI)
+    private val CYRILLIC: Set<BookLanguage> = setOf(BookLanguage.UK, BookLanguage.RU)
 
     val builtIns: List<ReaderFont> = listOf(
         // Literata keeps the v1.3 family (Regular/Italic/SemiBold): the UI typography shares it.
@@ -43,7 +44,7 @@ object FontCatalog {
         builtIn(
             "source_serif_4", "Source Serif 4", FontCategory.SERIF,
             static(R.font.source_serif_4_regular, R.font.source_serif_4_italic, R.font.source_serif_4_bold, R.font.source_serif_4_bold_italic),
-            VIETNAMESE,
+            VIETNAMESE + CYRILLIC,
         ),
         builtIn("lora", "Lora", FontCategory.SERIF, variable(R.font.lora_variable, R.font.lora_italic_variable)),
         // The platform sans is Roboto on stock Android: nothing to bundle.
@@ -60,7 +61,7 @@ object FontCatalog {
         builtIn(
             "noto_sans", "Noto Sans", FontCategory.SANS_SERIF,
             static(R.font.noto_sans_regular, R.font.noto_sans_italic, R.font.noto_sans_bold, R.font.noto_sans_bold_italic),
-            VIETNAMESE,
+            VIETNAMESE + CYRILLIC,
         ),
         builtIn(
             "atkinson_hyperlegible", "Atkinson Hyperlegible", FontCategory.ACCESSIBILITY,
@@ -70,7 +71,7 @@ object FontCatalog {
                 R.font.atkinson_hyperlegible_bold,
                 R.font.atkinson_hyperlegible_bold_italic,
             ),
-            VIETNAMESE,
+            VIETNAMESE + CYRILLIC,
         ),
         builtIn(
             "opendyslexic", "OpenDyslexic", FontCategory.ACCESSIBILITY,
@@ -79,18 +80,19 @@ object FontCatalog {
         builtIn(
             "roboto_mono", "Roboto Mono", FontCategory.MONOSPACE,
             static(R.font.roboto_mono_regular, R.font.roboto_mono_italic, R.font.roboto_mono_bold, R.font.roboto_mono_bold_italic),
-            VIETNAMESE,
+            VIETNAMESE + CYRILLIC,
         ),
         builtIn(
             "source_code_pro", "Source Code Pro", FontCategory.MONOSPACE,
             variable(R.font.source_code_pro_variable, R.font.source_code_pro_italic_variable),
+            CYRILLIC,
         ),
         // Regular only: bold and italic are synthesized by the platform (spec §2).
         builtIn(
             "alice", "Alice", FontCategory.DECORATIVE, FontFamily(Font(R.font.alice_regular, FontWeight.Normal, FontStyle.Normal)),
             setOf(
                 BookLanguage.TR, BookLanguage.VI, BookLanguage.PL, BookLanguage.CS, BookLanguage.HU, BookLanguage.HR, BookLanguage.RO,
-            ),
+            ) + CYRILLIC,
         ),
         // No italic file: italic is synthesized from the upright one.
         builtIn("comfortaa", "Comfortaa", FontCategory.DECORATIVE, variable(R.font.comfortaa_variable, italic = null)),

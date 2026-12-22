@@ -58,15 +58,16 @@ class ModelManifestTest {
     }
 
     @Test fun aLocaleMustStandOnItsOwn() { // "de_" or "es_" inside a voice name is not a language
-        val dir = piper("vits-piper-ru_RU-code_de_xx", "ru_RU-code_de_xx.onnx")
+        val dir = piper("vits-piper-el_GR-code_de_xx", "el_GR-code_de_xx.onnx")
         assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
     }
 
-    @Test fun theWaveAVoicesAreRecognised() {
+    @Test fun theLaterVoicesAreRecognised() {
         listOf(
             "fr_FR-siwis-medium", "pt_BR-faber-medium", "pt_PT-tugao-medium", "id_ID-news_tts-medium", "vi_VN-vais1000-medium",
             "sv_SE-nst-medium", "da_DK-talesyntese-medium", "fi_FI-harri-medium", "it_IT-paola-medium", "nl_BE-nathalie-medium",
             "pl_PL-gosia-medium", "cs_CZ-jirka-medium", "hu_HU-anna-medium", "ro_RO-mihai-medium",
+            "uk_UA-ukrainian_tts-medium", "uk_UA-lada-x_low", "ru_RU-irina-medium", "ru_RU-denis-medium",
         ).forEach { voice ->
             val found = (ModelManifest.detect(piper("vits-piper-$voice", "$voice.onnx")) as ManifestResult.Valid).manifest.languages
             assertEquals(setOf(BookLanguage.fromTag(voice)), found)
@@ -131,7 +132,7 @@ class ModelManifestTest {
     }
 
     @Test fun ecoUnsupportedLanguageIsRejected() {
-        val dir = piper("vits-piper-ru_RU-irina-medium", "ru_RU-irina-medium.onnx")
+        val dir = piper("vits-piper-zh_CN-huayan-medium", "zh_CN-huayan-medium.onnx")
         assertEquals(Rejection.UnknownLanguage, (ModelManifest.detect(dir) as ManifestResult.Rejected).reason)
     }
 
