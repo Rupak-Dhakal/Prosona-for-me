@@ -133,7 +133,7 @@ jobs:
         run: |
           status=0
           python3 scripts/release_qa_sweep.py --merge parts || status=$?
-          cat build/release-qa/release-qa-report.md >> "$GITHUB_STEP_SUMMARY"
+          tee -a "$GITHUB_STEP_SUMMARY" < build/release-qa/release-qa-report.md
           # A part that died without a report must not look like a pass.
           if echo "$NEEDS" | grep -qE '"result": "(failure|cancelled)"'; then status=1; fi
           exit $status

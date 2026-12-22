@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +28,7 @@ from scripts.release_qa.report import Row  # noqa: E402
 
 BUILD = ROOT / "app/build/release-qa"
 PULLED = ROOT / "app/build/outputs/connected_android_test_additional_output"
+DEVICE_RESULTS = ROOT / "app/build/outputs/androidTest-results"
 UI_SUITES = {"layout", "anchors", "search", "bidi", "bidi-strings", "pdf"}
 
 
@@ -44,7 +46,18 @@ def device_ready() -> bool:
     return any(line.endswith("\tdevice") for line in listed.splitlines())
 
 
-def read_suites(directories: list[Path], host: str, finished: bool, out: Path) -> list[Row]:
+def crashes(results: Path) -> str:
+    """What Gradle's own test results say about suites that died, as opposed to suites that reported findings."""
+    found = []
+    for xml in sorted(results.rglob("*.xml")):
+        for case in ET.parse(xml).getroot().iter("testcase"):
+            text = (case.findtext("failure") or case.findtext("error") or "").strip()
+            if text and ".qa." in case.get("classname", "") and " findings in " not in text.partition("\n")[0]:
+                found.append(f"{case.get('name')}: " + " ".join(text.split("\n")[:6])[:600])
+    return "; ".join(found) or "see the Gradle test report"
+
+
+def read_suites(directories: list[Path], host: str, finished: bool, out: Path, results: Path) -> list[Row]:
     """A suite that crashed leaves no file, which must never read as a pass."""
     rows, seen = [], set()
     for directory in directories:
@@ -59,7 +72,7 @@ def read_suites(directories: list[Path], host: str, finished: bool, out: Path) -
                     shutil.copy(directory / shot, out / kept)
                 rows.append(Row(host, suite, lang, f"{surface} {scale}×" if suite == "layout" else surface, status, detail, kept))
     for missing in sorted(UI_SUITES - seen):
-        rows.append(Row(host, missing, "all", f"{host} suite “{missing}”", "FAIL", "did not finish: see the Gradle test report"))
+        rows.append(Row(host, missing, "all", f"{host} suite “{missing}”", "FAIL", f"did not finish. {crashes(results)}"))
     if not finished and not any(r.status == "FAIL" for r in rows):
         rows.append(Row(host, "gradle", "all", f"{host} run", "FAIL", "Gradle failed without a finding: see its output"))
     return rows
@@ -77,15 +90,16 @@ def export(langs: list[str], ui: bool) -> bool:
 
 
 def ui_rows(args: argparse.Namespace, finished: bool, out: Path) -> list[Row]:
-    rows = read_suites([BUILD / "robolectric"], "robolectric", finished, out)
+    rows = read_suites([BUILD / "robolectric"], "robolectric", finished, out, ROOT / "app/build/test-results/testDebugUnitTest")
     if args.device == "no" or (args.device == "auto" and not device_ready()):
         rows.append(Row("emulator", "device", "all", "Emulator half (AccessibilityChecks, dialogs, the phone's fonts)",
                         "SKIP" if args.device == "no" else "FAIL", "no device: start an emulator, or pass --device no to leave it to CI"))
         return rows
     shutil.rmtree(PULLED, ignore_errors=True)
+    shutil.rmtree(DEVICE_RESULTS, ignore_errors=True)
     finished = gradle(":app:connectedDebugAndroidTest", "-PreleaseQa",
                       f"-Pandroid.testInstrumentationRunnerArguments.langs={','.join(args.langs)}")
-    return rows + read_suites([p for p in PULLED.rglob("*") if p.is_dir()], "emulator", finished, out)
+    return rows + read_suites([p for p in PULLED.rglob("*") if p.is_dir()], "emulator", finished, out, DEVICE_RESULTS)
 
 
 def main() -> int:
@@ -138,6 +152,9 @@ def main() -> int:
         finished = export(args.langs, ui)
         if ui:
             rows += static_checks.strings(args.langs) + static_checks.offline() + ui_rows(args, finished, out)
+            for row in rows:
+                if row.status == "FAIL":
+                    print(f"FAIL {row.host} {row.lang} {row.what}: {row.detail}")
         if tts:
             exported = BUILD / "speaktext.json"
             if not exported.is_file():
