@@ -17,8 +17,8 @@ class AppLocaleControllerTest {
         }
     }
 
-    private val laterTranslations =
-        listOf(AppLanguage.ES, AppLanguage.DE, AppLanguage.FR, AppLanguage.IT, AppLanguage.PT, AppLanguage.RO)
+    /** Every translation that came after English and Turkish, so a new one is covered without being listed here. */
+    private val laterTranslations = AppLanguage.entries - setOf(AppLanguage.SYSTEM, AppLanguage.EN, AppLanguage.TR)
 
     @Test fun frameworkFromApi33() {
         assertFalse(AppLocaleController.usesFrameworkLocales(32))

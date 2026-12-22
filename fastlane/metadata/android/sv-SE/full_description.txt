@@ -1,0 +1,14 @@
+Prosona är en lugn EPUB- och PDF-läsare för Android där läsningen kommer först, med valfria neurala röster på enheten när det hjälper att lyssna: för att vila ögonen, för att läsa med nedsatt syn eller dyslexi, eller för handsfreelyssning på språng. Appen fungerar helt offline: inga nätverksbehörigheter, ingen telemetri och inga molnberoenden.
+
+Ta med dina egna EPUB-filer och textbaserade PDF-filer (Prosona innehåller inga förinstallerade böcker) och läs i din egen takt. Om du lägger till ett röstpaket kan Prosona läsa högt och markera mening för mening i takt med rösten.
+
+Fram till version 1.5.3 hette Prosona Dinle. Säkerhetskopior gjorda med Dinle (.dinle.json, .dinle.zip) går att återställa i Prosona som de är.
+
+Viktigaste funktionerna:
+- Bekväm läsning: Växla mellan Sidor i sidled och lodrät Rulla, välj bland 14 medföljande typsnitt eller importera egna .ttf/.otf-typsnitt, justera ljusstyrkan i läsaren utan behörighet för systeminställningar och välj temat Papper, Sepia, Natt eller AMOLED-svart.
+- Valfri neural talsyntes offline: Kör Supertonic 3 (hög kvalitet) eller Piper VITS (en lättare, batterisnål röst) lokalt på enheten via sherpa-onnx. Inget internet behövs när röstmodellerna har importerats.
+- Flera röster offline: Pjäser och prosa analyseras automatiskt så att berättaren och karaktärerna får egna röster, utan att talmotorn laddas om.
+- Bibliotek och dagbok: Ordna böcker i egna hyllor, följ din läs- och lyssningstid, spara bokmärken och citat med anteckningar och exportera citat till .txt eller .md.
+- Uttalsordlista: Rätta hur namn, förkortningar och främmande ord uttalas, för alla böcker eller per bok, samt sammanhangsberoende uppläsning av romerska siffror.
+- Lokal säkerhetskopiering: Exportera och återställ hela biblioteket, citat, statistik, rollbesättningar och, om du vill, EPUB- och PDF-filer som .prosona.json eller .prosona.zip.
+- Integritet från grunden: ingen INTERNET-behörighet, ingen bred lagringsbehörighet och öppen källkod under GNU GPL v3.0.
