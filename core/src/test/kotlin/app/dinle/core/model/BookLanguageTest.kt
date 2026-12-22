@@ -7,7 +7,7 @@ import org.junit.Test
 class BookLanguageTest {
     @Test
     fun theOrderIsAppendOnly() {
-        assertEquals("en tr es de fr pt id vi sv da fi it nl pl cs hu hr ro uk ru", BookLanguage.entries.joinToString(" ") { it.tag })
+        assertEquals("en tr es de fr pt id vi sv da fi it nl pl cs hu hr ro uk ru hi", BookLanguage.entries.joinToString(" ") { it.tag })
     }
 
     @Test
@@ -28,6 +28,7 @@ class BookLanguageTest {
             BookLanguage.SV to "swe", BookLanguage.DA to "dan", BookLanguage.FI to "fin", BookLanguage.IT to "ita",
             BookLanguage.NL to "dut nld", BookLanguage.PL to "pol", BookLanguage.CS to "cze ces", BookLanguage.HU to "hun",
             BookLanguage.HR to "hrv", BookLanguage.RO to "rum ron", BookLanguage.UK to "ukr", BookLanguage.RU to "rus",
+            BookLanguage.HI to "hin",
         )
         assertEquals(BookLanguage.entries.toSet(), codes.keys)
         codes.forEach { (language, list) -> list.split(' ').forEach { assertEquals(it, language, BookLanguage.fromTag(it)) } }
@@ -36,6 +37,6 @@ class BookLanguageTest {
 
     @Test
     fun anythingElseIsUnknown() {
-        listOf(null, "", "und", "ua", "be", "bel", "xx", "english", "f").forEach { assertNull(it, BookLanguage.fromTag(it)) }
+        listOf(null, "", "und", "ua", "mr", "sa", "hif", "be", "bel", "xx", "english", "f").forEach { assertNull(it, BookLanguage.fromTag(it)) }
     }
 }

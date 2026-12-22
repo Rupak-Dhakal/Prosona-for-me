@@ -138,11 +138,15 @@ class ChapterPaginator(private val measurer: BlockMeasurer) {
          */
         private fun wordSafe(s: Int, cut: Int): Int {
             if (cut <= s || cut >= text.length) return cut
-            if (!text[cut - 1].isLetterOrDigit() || !text[cut].isLetterOrDigit()) return cut
+            if (!isInWord(text[cut - 1]) || !isInWord(text[cut])) return cut
             var i = cut - 1
             while (i > s && !text[i - 1].isWhitespace()) i--
             return if (i > s) i else cut
         }
+
+        /** A Devanagari syllable often ends in a vowel sign, a virama or a joiner, none of which is a letter. */
+        private fun isInWord(c: Char): Boolean = c.isLetterOrDigit() || c == '\u200C' || c == '\u200D' ||
+            c.category == CharCategory.NON_SPACING_MARK || c.category == CharCategory.COMBINING_SPACING_MARK
 
         /** One line on a page of its own: the line is taller than the room a page offers. */
         private fun forcedCut(window: Window): Int {

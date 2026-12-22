@@ -1,0 +1,47 @@
+# Segmenter golden cases for Hindi, in the format of segmenter_wave_a.txt: "> <lang> | <input>".
+
+# Danda, question and exclamation marks: Devanagari has no capitals, so any letter may start a sentence.
+> hi | शाम हो गई थी। रमेश घर लौट आया। क्या वह थका हुआ था? नहीं, वह खुश था! उसने चाय बनाई।
+शाम हो गई थी।
+रमेश घर लौट आया।
+क्या वह थका हुआ था?
+नहीं, वह खुश था!
+उसने चाय बनाई।
+
+# A space before the danda, none after it, and a sentence that starts with a digit or in Latin script.
+> hi | वह बहुत देर तक सोया । फिर वह उठ बैठा।उसने खिड़की खोली। १९४७ में देश आज़ाद हुआ। 15 अगस्त का दिन था। iPhone बज उठा।
+वह बहुत देर तक सोया ।
+फिर वह उठ बैठा।
+उसने खिड़की खोली।
+१९४७ में देश आज़ाद हुआ।
+15 अगस्त का दिन था।
+iPhone बज उठा।
+
+# Quotes, curly and straight, stay with their sentence; a dash opens a line of dialogue.
+> hi | “तुम कब आओगे?” माँ ने पूछा। ‘कल सुबह आऊँगा।’ उसने कहा। 'ठीक है बेटा।' माँ मुस्कुराई। — चलो, अब चलते हैं।
+“तुम कब आओगे?”
+माँ ने पूछा।
+‘कल सुबह आऊँगा।’
+उसने कहा। 'ठीक है बेटा।'
+माँ मुस्कुराई।
+— चलो, अब चलते हैं।
+
+# A verse: the number between double dandas closes it.
+> hi | श्रीगुरु चरन सरोज रज निज मनु मुकुरु सुधारि। बरनउँ रघुबर बिमल जसु जो दायकु फल चारि॥ १ ॥ बुद्धिहीन तनु जानिके सुमिरौं पवन कुमार॥२॥ अब कथा सुनो॥
+श्रीगुरु चरन सरोज रज निज मनु मुकुरु सुधारि।
+बरनउँ रघुबर बिमल जसु जो दायकु फल चारि॥ १ ॥
+बुद्धिहीन तनु जानिके सुमिरौं पवन कुमार॥२॥
+अब कथा सुनो॥
+
+# The dot of an abbreviation, an initial or a list number ends nothing; dots that trail off do not either.
+> hi | कल डॉ. शर्मा और ए. पी. जे. अब्दुल कलाम मिले। वह रुका… फिर चल पड़ा। वह सोचती रही... पर बोली नहीं। 1. परिचय यहाँ है।
+कल डॉ. शर्मा और ए. पी. जे. अब्दुल कलाम मिले।
+वह रुका… फिर चल पड़ा।
+वह सोचती रही... पर बोली नहीं।
+1. परिचय यहाँ है।
+
+# Books that print a full stop in place of the danda.
+> hi | बारिश रुक गई थी. बच्चे बाहर खेलने लगे. सन् 1990. तब सब कुछ अलग था.
+बारिश रुक गई थी.
+बच्चे बाहर खेलने लगे.
+सन् 1990. तब सब कुछ अलग था.

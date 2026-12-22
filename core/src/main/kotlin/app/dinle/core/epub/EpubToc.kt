@@ -1,5 +1,6 @@
 package app.dinle.core.epub
 
+import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.Chapter
 import app.dinle.core.text.TextCleaner
 import org.jsoup.nodes.Element
@@ -38,26 +39,26 @@ object EpubToc {
 
     /** Never throws: a malformed or missing TOC yields an empty list. */
     fun parse(archive: EpubArchive, opf: OpfPackage, chapters: List<Chapter>): List<TocNode> {
-        val fromNav = safely { opf.navHref?.let { path -> archive.readText(path)?.let { navTree(path, it, chapters) } } }
+        val fromNav = safely { opf.navHref?.let { path -> archive.readText(path)?.let { navTree(path, it, chapters, opf.language) } } }
         if (fromNav.isNotEmpty()) return fromNav
-        return safely { opf.ncxHref?.let { path -> archive.readText(path)?.let { ncxTree(path, it, chapters) } } }
+        return safely { opf.ncxHref?.let { path -> archive.readText(path)?.let { ncxTree(path, it, chapters, opf.language) } } }
     }
 
     /** v1.6.2: the nav is located by [tocNav]: `epub:type="toc"`, `role="doc-toc"`, else the first untyped `<nav><ol>`. */
-    internal fun navTree(navPath: String, text: String, chapters: List<Chapter>): List<TocNode> {
+    internal fun navTree(navPath: String, text: String, chapters: List<Chapter>, language: BookLanguage? = null): List<TocNode> {
         val root = parseXhtml(text).tocNav() ?: return emptyList()
         return buildTree(root, root.descendantsNamed("li"), { it.isNamed("li") }, chapters) { li ->
             val a = ownLink(li) ?: return@buildTree null
-            Entry(TextCleaner.clean(a.text()), navPath, a.attr("href"))
+            Entry(TextCleaner.clean(a.text(), language), navPath, a.attr("href"))
         }
     }
 
-    internal fun ncxTree(ncxPath: String, text: String, chapters: List<Chapter>): List<TocNode> {
+    internal fun ncxTree(ncxPath: String, text: String, chapters: List<Chapter>, language: BookLanguage? = null): List<TocNode> {
         val root = parseXml(text).descendantsNamed("navMap").firstOrNull() ?: return emptyList()
         return buildTree(root, root.descendantsNamed("navPoint"), { it.isNamed("navPoint") }, chapters) { point ->
             val label = point.childNamed("navLabel")?.childNamed("text")?.text() ?: return@buildTree null
             val src = point.childNamed("content")?.attr("src") ?: return@buildTree null
-            Entry(TextCleaner.clean(label), ncxPath, src)
+            Entry(TextCleaner.clean(label, language), ncxPath, src)
         }
     }
 

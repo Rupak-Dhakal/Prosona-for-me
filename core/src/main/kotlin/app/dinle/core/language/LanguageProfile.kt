@@ -35,6 +35,11 @@ class LanguageProfile internal constructor(
 
     // ---- text → segments and speakText ----
 
+    /**
+     * Devanagari text: zero-width joiners are part of the spelling, a danda ends a sentence and no letter has a case. It
+     * decides the display text itself, so a book whose language changes across it is re-indexed (`EpubImporter`).
+     */
+    val devanagari: Boolean = false,
     /** Lowercase tokens, without the final dot, after which a "." never ends a sentence. */
     internal val nonBreaking: Set<String> = emptySet(),
     /** Written form → spoken form; longer keys that contain shorter ones come first. */

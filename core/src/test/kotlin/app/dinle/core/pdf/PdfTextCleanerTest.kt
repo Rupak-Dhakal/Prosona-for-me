@@ -2,6 +2,7 @@ package app.dinle.core.pdf
 
 import app.dinle.core.epub.RawBlock
 import app.dinle.core.model.BlockKind
+import app.dinle.core.model.BookLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,6 +30,27 @@ class PdfTextCleanerTest {
             listOf("It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness, it was the epoch of belief."),
             texts(blocks),
         )
+    }
+
+    /** v1.8.0: a danda ends a sentence, and with no capitals any letter may start the next paragraph. */
+    @Test
+    fun `a Hindi paragraph ends at a short line with a danda, in a Hindi book only`() {
+        val page = pages(
+            """
+            तीन दिन से बारिश रुकी नहीं थी और नदी का पानी इतनी तेज़ी से
+            बढ़ रहा था जितना किसी ने नहीं देखा था।
+            उस रात कोई नहीं सोया। बूढ़ा मल्लाह लालटेन लिए किनारे पर चलता
+            रहा जब तक आसमान धूसर न हो गया।
+            """,
+        )
+        assertEquals(
+            listOf(
+                "तीन दिन से बारिश रुकी नहीं थी और नदी का पानी इतनी तेज़ी से बढ़ रहा था जितना किसी ने नहीं देखा था।",
+                "उस रात कोई नहीं सोया। बूढ़ा मल्लाह लालटेन लिए किनारे पर चलता रहा जब तक आसमान धूसर न हो गया।",
+            ),
+            texts(PdfTextCleaner.clean(page, BookLanguage.HI)),
+        )
+        assertEquals(1, PdfTextCleaner.clean(page).size)
     }
 
     @Test

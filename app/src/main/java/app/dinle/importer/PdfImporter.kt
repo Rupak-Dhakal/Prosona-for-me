@@ -41,7 +41,7 @@ class PdfImporter(
      * [PdfRejectedException] for an encrypted, corrupted or scanned document; nothing is left behind then.
      */
     fun index(id: BookId, file: File, languageOverride: BookLanguage?, fallbackTitle: String?): Book {
-        val pdf = PdfChapterBuilder.build(reader.read(file), fallbackTitle)
+        val pdf = PdfChapterBuilder.build(reader.read(file), fallbackTitle, languageOverride)
         writeStore(id, pdf.blocks)
         val cover = coverFile(id).takeIf { reader.renderCover(file, it, THUMB_PX) && it.isFile }
         val indexed = pdf.indexed
@@ -59,7 +59,7 @@ class PdfImporter(
     /** Chapter [chapter] of PDF book [id] stored at [file]; assembled exactly as an EPUB chapter is. */
     fun chapterText(id: BookId, file: File, chapter: Chapter, language: BookLanguage): ChapterText {
         val blocks = synchronized(memoLock) { memo?.takeIf { it.first == id }?.second }
-            ?: (readStore(id) ?: rebuildStore(id, file)).also { loaded -> synchronized(memoLock) { memo = id to loaded } }
+            ?: (readStore(id) ?: rebuildStore(id, file, language)).also { loaded -> synchronized(memoLock) { memo = id to loaded } }
         return BookIndexer.assemble(chapter.index, blocks.getOrNull(chapter.index).orEmpty(), language)
     }
 
@@ -70,9 +70,9 @@ class PdfImporter(
         coverFile(id).delete()
     }
 
-    private fun rebuildStore(id: BookId, file: File): List<List<RawBlock>> {
-        // Same bytes ⇒ same blocks: chapter boundaries and offsets match the ones stored in Room at import.
-        val blocks = PdfChapterBuilder.build(reader.read(file), fallbackTitle = null).blocks
+    private fun rebuildStore(id: BookId, file: File, language: BookLanguage): List<List<RawBlock>> {
+        // Same bytes and language ⇒ same blocks: chapter boundaries and offsets match the ones stored in Room at import.
+        val blocks = PdfChapterBuilder.build(reader.read(file), fallbackTitle = null, language).blocks
         try {
             writeStore(id, blocks)
         } catch (e: IOException) {

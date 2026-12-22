@@ -20,12 +20,14 @@ data class IndexedBook(
 )
 
 object BookIndexer {
-    fun index(file: File): IndexedBook = EpubArchive(file).use { archive ->
+    /** [languageOverride]: the reader's own choice; it wins over the file's `dc:language` when the text is read. */
+    fun index(file: File, languageOverride: BookLanguage? = null): IndexedBook = EpubArchive(file).use { archive ->
         val opf = OpfParser.parse(archive)
+        val textLanguage = languageOverride ?: opf.language
         val toc = TocParser.parse(archive, opf)
         var start = 0
         val chapters = opf.linearSpine.mapIndexed { i, item ->
-            val blocks = blocks(archive, item.href)
+            val blocks = blocks(archive, item.href, textLanguage)
             // v1.5.3: a heading may hold a <br> ("ACT I\nElsinore"); a title is one line in the contents and top bar.
             val title = toc[item.href]
                 ?: blocks.firstOrNull { it.kind == BlockKind.HEADING }?.text?.let(LineBreaks::asSpaces)
@@ -38,27 +40,27 @@ object BookIndexer {
         IndexedBook(
             title = opf.title ?: file.nameWithoutExtension,
             author = opf.author,
-            language = BookLanguage.fromTag(opf.languageTag),
+            language = opf.language,
             chapters = chapters,
             coverHref = opf.coverHref,
         )
     }
 
     fun chapterText(file: File, chapter: Chapter, language: BookLanguage): ChapterText =
-        EpubArchive(file).use { archive -> assemble(chapter.index, blocks(archive, chapter.href), language) }
+        EpubArchive(file).use { archive -> assemble(chapter.index, blocks(archive, chapter.href, language), language) }
 
     /**
      * The book's own contents tree (§14.1) over [chapters] (from [index]), with each fragment's `charOffset`
      * filled in. Only chapters that some entry points into with a fragment are read, once each. Empty for no TOC,
-     * an unparseable one, or one where nothing maps; never throws.
+     * an unparseable one, or one where nothing maps; never throws. [language] is the book's, as in [chapterText].
      */
-    fun toc(file: File, chapters: List<Chapter>): List<TocNode> = try {
+    fun toc(file: File, chapters: List<Chapter>, language: BookLanguage? = null): List<TocNode> = try {
         EpubArchive(file).use { archive ->
             val tree = EpubToc.parse(archive, OpfParser.parse(archive), chapters)
             val byIndex = chapters.associateBy { it.index }
             val offsets: Map<Int, Map<String, Int>> = EpubToc.fragmentTargets(tree).keys.associateWith { index ->
                 byIndex[index]?.let { chapter ->
-                    archive.readText(chapter.href)?.let { XhtmlBlockExtractor.extractWithAnchors(it).charOffsets() }
+                    archive.readText(chapter.href)?.let { XhtmlBlockExtractor.extractWithAnchors(it, language).charOffsets() }
                 }.orEmpty()
             }
             EpubToc.withOffsets(tree) { chapterIndex, fragment -> offsets[chapterIndex]?.get(fragment) }
@@ -85,8 +87,8 @@ object BookIndexer {
         emptyList()
     }
 
-    private fun blocks(archive: EpubArchive, href: String): List<RawBlock> =
-        archive.readText(href)?.let { XhtmlBlockExtractor.extract(it) }.orEmpty()
+    private fun blocks(archive: EpubArchive, href: String, language: BookLanguage?): List<RawBlock> =
+        archive.readText(href)?.let { XhtmlBlockExtractor.extract(it, language) }.orEmpty()
 
     /** Pure: same blocks + language ⇒ same offsets and segments (§3.1 determinism). */
     fun assemble(chapterIndex: Int, raw: List<RawBlock>, language: BookLanguage): ChapterText {

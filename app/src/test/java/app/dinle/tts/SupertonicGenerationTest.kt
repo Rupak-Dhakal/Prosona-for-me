@@ -90,6 +90,18 @@ class SupertonicGenerationTest {
         }
     }
 
+    /** v1.8.0: the model reads straight through "॥"; the display text is never touched, only what the engine is given. */
+    @Test
+    fun dandasReachTheModelAsFullStops() {
+        fun hi(text: String) = SupertonicGeneration.sanitizeForSupertonic(text, BookLanguage.HI)
+        assertEquals("वह आया. फिर चला गया.", hi("वह आया। फिर चला गया॥"))
+        assertEquals("वह आया. फिर गया. बस.", hi("वह आया । फिर गया।बस।।"))
+        assertEquals("“चलो.” दायकु फल चारि. १.", hi("“चलो।” दायकु फल चारि॥ १ ॥"))
+        assertEquals("क्या? हाँ! 3.5 रुपये, ठीक है.", hi("क्या? हाँ! 3.5 रुपये, ठीक है."))
+        assertEquals("राम। गया॥", SupertonicGeneration.sanitizeForSupertonic("राम। गया॥", BookLanguage.EN))
+        assertEquals("hi", SupertonicGeneration.config(SynthesisParams(BookLanguage.HI), voiceCount = 10).extra?.get("lang"))
+    }
+
     @Test
     fun allTenVoicesAreSelectableInEveryLanguage() {
         for (language in BookLanguage.entries) {

@@ -22,6 +22,9 @@ object SpeechNormalizer {
     private val invertedMarks = Regex("[¿¡]")
     private val singleGuillemets = Regex("[‹›]")
 
+    // Spelling, not sound: espeak splits a word at U+200D, and the Supertonic model reads either as an unknown sign.
+    private val joiners = Regex("[\\u200C\\u200D]")
+
     private class Expansion(val regex: Regex, val spoken: String, val keepsPeriod: Boolean)
 
     private val patterns: Map<BookLanguage, List<Expansion>> =
@@ -35,6 +38,7 @@ object SpeechNormalizer {
         if (profile.foldsExtraMarks) {
             s = s.replace(invertedMarks, "").replace(singleGuillemets, "'")
         }
+        if (profile.devanagari) s = s.replace(joiners, "")
         // v1.4.1 §2.4: before abbreviations ("Vol." keeps its dot) and Turkish numbers ("IV. Murat" → "4. Murat" →
         // "dördüncü Murat").
         s = RomanNumerals.normalize(s, language)

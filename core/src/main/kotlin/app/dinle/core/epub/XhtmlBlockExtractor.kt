@@ -1,6 +1,7 @@
 package app.dinle.core.epub
 
 import app.dinle.core.model.BlockKind
+import app.dinle.core.model.BookLanguage
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
 
@@ -43,7 +44,8 @@ object XhtmlBlockExtractor {
     private val tableCells = setOf("td", "th")
     private const val CELL_SEPARATOR = " · "
 
-    fun extract(xhtml: String): List<RawBlock> = walkDocument(xhtml, sink = null)
+    /** [language] is the book's; it only decides which invisible characters stay (`TextCleaner.clean`). */
+    fun extract(xhtml: String, language: BookLanguage? = null): List<RawBlock> = walkDocument(xhtml, language, sink = null)
 
     /**
      * The same walk as [extract] (so `blocks` is byte-identical to it), also recording where each element `id`
@@ -51,16 +53,16 @@ object XhtmlBlockExtractor {
      * emitted after it. Elements inside dropped subtrees (script, nav, footnote asides, noterefs…) are not
      * recorded, and neither is an id with no block after it.
      */
-    fun extractWithAnchors(xhtml: String): AnchoredBlocks {
+    fun extractWithAnchors(xhtml: String, language: BookLanguage? = null): AnchoredBlocks {
         val sink = AnchorSink()
-        return AnchoredBlocks(walkDocument(xhtml, sink), sink.anchors)
+        return AnchoredBlocks(walkDocument(xhtml, language, sink), sink.anchors)
     }
 
-    private fun walkDocument(xhtml: String, sink: AnchorSink?): List<RawBlock> {
+    private fun walkDocument(xhtml: String, language: BookLanguage?, sink: AnchorSink?): List<RawBlock> {
         val doc = parseXhtml(xhtml)
         val body = doc.descendantsNamed("body").firstOrNull() ?: doc
         val out = mutableListOf<RawBlock>()
-        walk(body, BlockKind.PARAGRAPH, out, sink)
+        walk(body, BlockKind.PARAGRAPH, language, out, sink)
         return out
     }
 
@@ -68,9 +70,9 @@ object XhtmlBlockExtractor {
      * Text sitting directly in a container becomes its own block; nested block elements recurse.
      * [sink] only observes: it never changes what is emitted, which is what keeps [extract] stable.
      */
-    private fun walk(container: Element, kind: BlockKind, out: MutableList<RawBlock>, sink: AnchorSink?) {
+    private fun walk(container: Element, kind: BlockKind, language: BookLanguage?, out: MutableList<RawBlock>, sink: AnchorSink?) {
         sink?.enter(container)
-        val buffer = InlineBuffer()
+        val buffer = InlineBuffer(language)
         fun flush() {
             val text = buffer.cleaned()
             if (text.isNotEmpty()) {
@@ -89,7 +91,7 @@ object XhtmlBlockExtractor {
                         // Flushing first also keeps a block element's id off the text that precedes it. An <hr> (a
                         // scene break) has no text of its own: it only ends the text before it.
                         flush()
-                        if (isPlainRow(node)) emitRow(node, kind, out, sink) else walk(node, childKind(node.name(), kind), out, sink)
+                        if (isPlainRow(node)) emitRow(node, kind, language, out, sink) else walk(node, childKind(node.name(), kind), language, out, sink)
                     }
                 }
             }
@@ -116,13 +118,13 @@ object XhtmlBlockExtractor {
      * `<td>Alpha</td><td>Beta</td>` is "Alpha · Beta" (one pause per cell, never "AlphaBeta"). Empty cells are left
      * out. A row with block content in a cell is walked like any container instead (each block on its own).
      */
-    private fun emitRow(tr: Element, kind: BlockKind, out: MutableList<RawBlock>, sink: AnchorSink?) {
+    private fun emitRow(tr: Element, kind: BlockKind, language: BookLanguage?, out: MutableList<RawBlock>, sink: AnchorSink?) {
         sink?.enter(tr)
         val cells = ArrayList<String>()
         for (cell in tr.children()) {
             if (isSkipped(cell, "")) continue
             sink?.enter(cell)
-            val buffer = InlineBuffer()
+            val buffer = InlineBuffer(language)
             for (node in cell.childNodes()) {
                 when (node) {
                     is TextNode -> buffer.append(node.wholeText)
@@ -182,7 +184,7 @@ object XhtmlBlockExtractor {
      * One block's inline text as it is walked, with where its `<br>` elements fell. Each `<br>` is still written as
      * the one space it was up to v1.5.2, so [cleaned] can keep every offset ([LineBreaks]).
      */
-    private class InlineBuffer {
+    private class InlineBuffer(private val language: BookLanguage?) {
         private val text = StringBuilder()
         private val breaks = ArrayList<Int>()
 
@@ -198,7 +200,7 @@ object XhtmlBlockExtractor {
             text.append(' ')
         }
 
-        fun cleaned(): String = LineBreaks.clean(text.toString(), breaks)
+        fun cleaned(): String = LineBreaks.clean(text.toString(), breaks, language)
 
         fun clear() {
             text.setLength(0)

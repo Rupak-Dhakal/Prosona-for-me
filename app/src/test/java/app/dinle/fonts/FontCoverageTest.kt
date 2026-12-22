@@ -25,6 +25,7 @@ class FontCoverageTest {
         BookLanguage.CS to "áčďéěíňóřšťúůýž", BookLanguage.HU to "áéíóöőúüű", BookLanguage.HR to "čćđšž",
         BookLanguage.RO to "ăâîșț", BookLanguage.UK to "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
         BookLanguage.RU to "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+        BookLanguage.HI to "अआइईउऊऋएऐओऔकखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहािीुूृेैोौंःँ़्।",
     )
 
     private fun lettersOf(language: BookLanguage): String =
@@ -57,6 +58,14 @@ class FontCoverageTest {
                 FontCatalog.builtIns.filter { language in it.systemLettersFor }.map { it.id.removePrefix(FontCatalog.BUILTIN_PREFIX) },
             )
         }
+    }
+
+    /** v1.8.0: no Devanagari is bundled, so a Hindi book says "uses the phone's font" on all but the phone's own. */
+    @Test
+    fun everyBundledFontLeavesDevanagariToThePhone() {
+        val (phone, bundled) = FontCatalog.builtIns.partition { it.id == "builtin:roboto" }
+        assertEquals(13, bundled.count { BookLanguage.HI in it.systemLettersFor })
+        assertEquals(emptySet<BookLanguage>(), phone.single().systemLettersFor)
     }
 
     /** v1.8.0: Wave B's Cyrillic came with the same font pass. */

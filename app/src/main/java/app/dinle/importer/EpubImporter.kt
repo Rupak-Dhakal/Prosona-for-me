@@ -15,6 +15,7 @@ import app.dinle.core.backup.TranslationTarget
 import app.dinle.core.epub.BookIndexer
 import app.dinle.core.epub.EpubArchive
 import app.dinle.core.format.BookFormat
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
@@ -30,6 +31,7 @@ import app.dinle.data.ChapterTextCache
 import app.dinle.data.PositionRepository
 import app.dinle.data.db.BookmarkLocation
 import app.dinle.data.repository.BookmarkRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -187,13 +189,43 @@ class EpubImporter(
             val current = books.book(book.id) ?: return@withLock book
             if (current.textVersion == TEXT_PIPELINE_VERSION) return@withLock current
             val path = books.filePath(book.id) ?: return@withLock current
-            val file = File(path)
-            val fresh = indexToBook(book.id, file, languageOverride = current.language, fallbackTitle = current.title)
-            applyRemap(planRemap(current, fresh, file))
-            books.upsert(fresh, path, books.addedAt(book.id) ?: System.currentTimeMillis())
-            cache.invalidate(book.id)
-            onTextChanged(book.id)
-            fresh
+            reindex(current, path, current.language)
+        }
+    }
+
+    /** Indexes [current]'s file at [path] again as a [language] book and moves the saved offsets. Under [writeLock]. */
+    private suspend fun reindex(current: Book, path: String, language: BookLanguage): Book {
+        val file = File(path)
+        val fresh = indexToBook(current.id, file, languageOverride = language, fallbackTitle = current.title)
+        applyRemap(planRemap(current, fresh, file))
+        books.upsert(fresh, path, books.addedAt(current.id) ?: System.currentTimeMillis())
+        cache.invalidate(current.id)
+        onTextChanged(current.id)
+        return fresh
+    }
+
+    /**
+     * v1.8.0: the reader corrects a book's language. To or from Hindi the display text itself changes (`TextCleaner` keeps
+     * a Hindi book's joiners), so the book is re-indexed and its saved offsets move as in [reindexIfStale]; between any
+     * other two languages only the segments differ and the text stays. A pending book has no text yet.
+     */
+    suspend fun setLanguage(id: BookId, language: BookLanguage): Unit = withContext(Dispatchers.IO) {
+        writeLock.withLock {
+            val current = books.book(id) ?: return@withLock
+            val path = books.filePath(id)?.takeIf { it.isNotEmpty() }
+            if (path != null && changesText(current.language, language)) {
+                try {
+                    val _ = reindex(current, path, language)
+                    return@withLock
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The file went bad since it was imported: the choice still counts, for its voice and its lists.
+                    Log.w(TAG, "book not re-indexed for its new language", e)
+                }
+            }
+            books.setLanguage(id, language)
+            cache.invalidate(id)
         }
     }
 
@@ -380,7 +412,7 @@ class EpubImporter(
 
     private fun indexToBook(id: BookId, file: File, languageOverride: BookLanguage?, fallbackTitle: String?): Book {
         if (BookFormat.ofStoredFile(file) == BookFormat.PDF) return requirePdf().index(id, file, languageOverride, fallbackTitle)
-        val indexed = BookIndexer.index(file)
+        val indexed = BookIndexer.index(file, languageOverride)
         return Book(
             id = id,
             title = indexed.title,
@@ -449,15 +481,19 @@ class EpubImporter(
         null
     }
 
-    private companion object {
-        const val TAG = "EpubImporter"
-        const val THUMB_PX = 400
+    companion object {
+        /** Whether a book reads as other display text in [to] than in [from], and so has to be indexed again. */
+        fun changesText(from: BookLanguage, to: BookLanguage): Boolean =
+            LanguageProfile.of(from).devanagari != LanguageProfile.of(to).devanagari
+
+        private const val TAG = "EpubImporter"
+        private const val THUMB_PX = 400
 
         /** Failure reasons shown inside library_import_failed. */
-        const val CANNOT_OPEN = "cannot open file"
-        const val CANNOT_COPY = "cannot copy file"
+        private const val CANNOT_OPEN = "cannot open file"
+        private const val CANNOT_COPY = "cannot copy file"
 
         /** rehydrate()'s reason when the pending row's stored hash is not the file's. */
-        const val HASH_MISMATCH = "content hash mismatch"
+        private const val HASH_MISMATCH = "content hash mismatch"
     }
 }

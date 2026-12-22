@@ -46,7 +46,7 @@ class PronunciationReplacer(rules: List<PronunciationRule>, private val language
     init {
         var added = 0
         rules.forEachIndexed { order, rule ->
-            val source = Normalizer.normalize(rule.source.trim(), Normalizer.Form.NFC)
+            val source = Normalizer.normalize(rule.source.withoutJoiners().trim(), Normalizer.Form.NFC)
             if (source.isEmpty()) return@forEachIndexed
             val root = if (rule.caseSensitive) exact else folded
             var node = root
@@ -96,12 +96,14 @@ class PronunciationReplacer(rules: List<PronunciationRule>, private val language
      * The pre-synthesis seam (spec §2.2): [display] is a segment's display text and [speakText] its stored
      * normalized form. With no match the stored form is returned untouched (bit-identical to v1.1); otherwise the
      * replaced display text goes through [SpeechNormalizer] again, so a rule can be written as the book prints it
-     * ("Dr.", "1923") and a replacement still gets numbers and abbreviations spoken.
+     * ("Dr.", "1923") and a replacement still gets numbers and abbreviations spoken. Zero-width joiners (Hindi) never
+     * matter to a match: a keyboard seldom types the ones a book prints.
      */
     fun speakText(display: String, speakText: String): String {
         if (isEmpty) return speakText
-        val replaced = apply(display)
-        return if (replaced === display) speakText else SpeechNormalizer.normalize(replaced, language)
+        val written = display.withoutJoiners()
+        val replaced = apply(written)
+        return if (replaced === written) speakText else SpeechNormalizer.normalize(replaced, language)
     }
 
     private inline fun scan(text: String, emit: (PronunciationMatch) -> Unit) {
@@ -182,6 +184,9 @@ class PronunciationReplacer(rules: List<PronunciationRule>, private val language
     }
 
     companion object {
+        private fun String.withoutJoiners(): String =
+            if (any { it == '\u200C' || it == '\u200D' }) filterNot { it == '\u200C' || it == '\u200D' } else this
+
         /** "e.g.", "vb.", "a.k.a.", "et al.": a dot-terminated source with a word in it needs a boundary after it. */
         private fun isAbbreviation(source: String): Boolean = source.isNotEmpty() && source.last() == '.' && source.any(::isWordChar)
 

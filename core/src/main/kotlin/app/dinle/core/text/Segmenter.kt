@@ -22,25 +22,32 @@ object Segmenter {
 
     private fun sentences(text: String, language: BookLanguage): List<Span> {
         val marks = LanguageProfile.of(language).sentenceMarks
+        val terminators = TERMINATORS + marks.dandas
         val out = mutableListOf<Span>()
         val n = text.length
         var start = skipSpaces(text, 0)
         var i = start
         while (i < n) {
-            if (text[i] !in TERMINATORS) {
+            if (text[i] !in terminators) {
                 i++
                 continue
             }
             val runStart = i
-            while (i < n && text[i] in TERMINATORS) i++
+            while (i < n && text[i] in terminators) i++
             val runEnd = i
+            val danda = (runStart until runEnd).any { text[it] in marks.dandas }
+            if (danda) i = skipVerseNumber(text, runStart, runEnd, marks)
             i = skipClosers(text, i, marks)
             val pieceEnd = i
             // A break needs whitespace and then a sentence-start character; this alone covers
             // `"Gel!" dedi.` and "late... and" (lowercase never starts a sentence).
-            if (i >= n || !text[i].isWhitespace()) continue
+            if (i >= n || !(danda || text[i].isWhitespace())) continue
             val next = skipSpaces(text, i)
-            if (next >= n || !startsSentence(text, next, marks)) continue
+            if (next >= n) continue
+            val starts = startsSentence(text, next, marks) ||
+                (danda && text[next].isLetterOrDigit()) ||
+                (marks.caseless && isCaseless(text[next]) && !trailsOff(text, runStart, runEnd))
+            if (!starts) continue
             if (isSuppressed(text, runStart, runEnd, language, marks)) continue
             out += Span(start, pieceEnd)
             start = next
@@ -62,6 +69,25 @@ object Segmenter {
         }
     }
 
+    /** "॥ ४७ ॥" closes a verse with its number: past the second double danda, or [runEnd] when there is none. */
+    private fun skipVerseNumber(text: String, runStart: Int, runEnd: Int, marks: SentenceMarks): Int {
+        if (text[runStart] != '॥' && runEnd - runStart < 2) return runEnd
+        val number = skipSpaces(text, runEnd)
+        var i = number
+        while (i < text.length && (text[i].isDigit() || (i > number && text[i] in ".-–"))) i++
+        if (i == number) return runEnd
+        val close = skipSpaces(text, i)
+        i = close
+        while (i < text.length && text[i] in marks.dandas) i++
+        return if (i == close) runEnd else i
+    }
+
+    private fun isCaseless(c: Char): Boolean = Character.getType(c) == Character.OTHER_LETTER.toInt()
+
+    /** "वह… चला गया": without capitals, dots alone cannot be told from a pause inside the sentence. */
+    private fun trailsOff(text: String, runStart: Int, runEnd: Int): Boolean =
+        text[runStart] == '…' || (runEnd - runStart > 1 && (runStart until runEnd).all { text[it] in ".…" })
+
     private fun startsSentence(text: String, at: Int, marks: SentenceMarks): Boolean {
         val c = text[at]
         if (c in DASHES && marks.narrationDash) {
@@ -76,7 +102,8 @@ object Segmenter {
         val token = tokenBefore(text, runStart, marks.tokenPrefix)
         if (token.isEmpty()) return false
         if (token.lowercase(language.locale) in Abbreviations.nonBreaking(language)) return true
-        if (token.length == 1 && token[0].isUpperCase()) return true // initials: J. R. R.
+        if (token.length == 1 && (token[0].isUpperCase() || (marks.caseless && isCaseless(token[0])))) return true // initials: J. R. R.
+        if (marks.caseless && '.' in token && token.any(::isCaseless)) return true // "आई.ए.एस. अफ़सर"
         // "1. Dünya Savaşı", "3. Oktober": an ordinal. Block-final digits never reach here (no following text).
         return token.length <= marks.ordinalDigits && token.all { it.isDigit() }
     }

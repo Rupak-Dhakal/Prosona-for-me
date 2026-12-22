@@ -112,7 +112,7 @@ new input to the turn estimate becomes a key too.
   `narration_fallback_power_saver`). Change values, never keys. `StringResourcesTest` rejects `Quality` / `Eco` /
   `Standard` / `Power Saver` (and the Turkish words) in any value, and engine or model names outside `voices_*` /
   `reject_*`.
-- There are 20 book languages: never list them inline, open the shared `LanguageSheet` (`bookLanguageOptions`).
+- There are 21 book languages: never list them inline, open the shared `LanguageSheet` (`bookLanguageOptions`).
 - Never add a string per book language: pass `LanguageProfile.endonym` to a template (`pron_scope_global`). Book languages
   (`BookLanguage`, rows in `core/.../language/LanguageProfiles.kt`) and UI languages (`AppLanguage`, `values-*`,
   `locales_config`) are separate lists. `StringResourcesTest` finds translations by folder.

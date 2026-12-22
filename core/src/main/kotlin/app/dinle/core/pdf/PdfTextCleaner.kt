@@ -1,6 +1,7 @@
 package app.dinle.core.pdf
 
 import app.dinle.core.epub.RawBlock
+import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BlockKind
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.text.RomanNumerals
@@ -81,17 +82,22 @@ object PdfTextCleaner {
     private val headingNumberToken = Regex("^(?:\\d{1,4}|[ivxlcdm]{1,7})\\.?$", RegexOption.IGNORE_CASE)
     private val closers = "”\"’'»)]}"
     private val sentenceEnds = ".!?…:"
+    private val dandas = "।॥"
     private val paragraphStarters = "“\"‘'«—–-([¿¡"
 
     /** [cleanPages], then [join]: the whole document as reading blocks. */
-    fun clean(pages: List<PdfPageText>): List<RawBlock> = join(cleanPages(pages))
+    fun clean(pages: List<PdfPageText>, language: BookLanguage? = null): List<RawBlock> = join(cleanPages(pages, language), language)
 
-    /** Normalises lines, removes page furniture and builds each page's paragraphs (not yet joined across pages). */
-    fun cleanPages(pages: List<PdfPageText>): List<PdfCleanPage> {
+    /**
+     * Normalises lines, removes page furniture and builds each page's paragraphs (not yet joined across pages). In a
+     * Hindi book ([language]) a danda ends a sentence and any letter may start a paragraph; no other book's lines are
+     * read differently.
+     */
+    fun cleanPages(pages: List<PdfPageText>, language: BookLanguage? = null): List<PdfCleanPage> {
         val layouts = PdfLayoutAnalyzer.analyze(pages.map { it.layout })
         val lines = pages.mapIndexed { i, page -> layouts[i]?.let(::layoutLines) ?: plainLines(page.text) }
         val kept = stripFurniture(lines)
-        return pages.mapIndexed { i, page -> paragraphs(page.pageIndex, kept[i]) }
+        return pages.mapIndexed { i, page -> paragraphs(page.pageIndex, kept[i], language.isDevanagari()) }
     }
 
     /** §3.2.8: no usable text layer (a scan, an image-only or an empty document). */
@@ -112,14 +118,15 @@ object PdfTextCleaner {
      * complete, then follow it as standalone blocks, in page order. A sentence that runs over the page break is
      * therefore never cut by the notes printed under it, and a note is never continued into.
      */
-    fun join(pages: List<PdfCleanPage>): List<RawBlock> {
+    fun join(pages: List<PdfCleanPage>, language: BookLanguage? = null): List<RawBlock> {
+        val devanagari = language.isDevanagari()
         val out = ArrayList<PdfParagraph>()
         val notes = ArrayList<PdfParagraph>()
         for (page in pages) {
             page.paragraphs.forEachIndexed { i, p ->
                 val prev = out.lastOrNull()
                 if (i == 0 && prev != null && continues(prev, p)) {
-                    out[out.lastIndex] = merge(prev, p)
+                    out[out.lastIndex] = merge(prev, p, devanagari)
                 } else {
                     out += notes
                     notes.clear()
@@ -129,8 +136,10 @@ object PdfTextCleaner {
             notes += page.notes
         }
         out += notes
-        return out.mapNotNull { p -> TextCleaner.clean(p.text).takeIf { it.isNotEmpty() }?.let { RawBlock(p.kind, it) } }
+        return out.mapNotNull { p -> TextCleaner.clean(p.text, language).takeIf { it.isNotEmpty() }?.let { RawBlock(p.kind, it) } }
     }
+
+    private fun BookLanguage?.isDevanagari(): Boolean = this != null && LanguageProfile.of(this).devanagari
 
     // ---- lines ----
 
@@ -233,7 +242,7 @@ object PdfTextCleaner {
 
     // ---- paragraphs (§3.2.4–7) ----
 
-    private fun paragraphs(pageIndex: Int, lines: List<Line>): PdfCleanPage {
+    private fun paragraphs(pageIndex: Int, lines: List<Line>, devanagari: Boolean): PdfCleanPage {
         val lengths = lines.filter { it.kind == Kind.BODY }.map { it.text.length }.sorted()
         val typical = if (lengths.isEmpty()) 0 else lengths[((lengths.size - 1) * 0.9).toInt()]
         val out = ArrayList<PdfParagraph>()
@@ -246,12 +255,12 @@ object PdfTextCleaner {
         fun add(p: PdfParagraph) {
             val prev = out.lastOrNull()
             // A blank line PDFBox put mid-sentence (§3.2.7) is undone like a page seam.
-            if (afterBlank && prev != null && continues(prev, p)) out[out.lastIndex] = merge(prev, p) else out += p
+            if (afterBlank && prev != null && continues(prev, p)) out[out.lastIndex] = merge(prev, p, devanagari) else out += p
             afterBlank = false
         }
 
         fun flush() {
-            cur?.let { add(paragraph(it, standalone = false)) }
+            cur?.let { add(paragraph(it, standalone = false, devanagari)) }
             cur = null
         }
 
@@ -287,13 +296,13 @@ object PdfTextCleaner {
                 Kind.BODY -> Unit
             }
             val open = cur
-            val standalone = isStandalone(line, typical, nextLine(lines, i))
+            val standalone = isStandalone(line, typical, nextLine(lines, i), devanagari)
             // After a finished sentence, a standalone-shaped line (a verse line, a heading) starts its own paragraph.
-            if (open != null && !breaksBefore(last, line, typical) && !(standalone && endsSentence(last))) {
+            if (open != null && !breaksBefore(last, line, typical, devanagari) && !(standalone && endsSentence(last, devanagari))) {
                 cur = joinText(open, line)
             } else {
                 flush()
-                if (standalone) add(paragraph(line, standalone = true)) else cur = line
+                if (standalone) add(paragraph(line, standalone = true, devanagari)) else cur = line
             }
             last = line
         }
@@ -306,20 +315,20 @@ object PdfTextCleaner {
     private fun nextLine(lines: List<Line>, i: Int): String? =
         (i + 1 until lines.size).firstOrNull { lines[it].kind != Kind.BLANK && lines[it].kind != Kind.FOOTNOTE }?.let { lines[it].text }
 
-    private fun paragraph(text: String, standalone: Boolean): PdfParagraph {
+    private fun paragraph(text: String, standalone: Boolean, devanagari: Boolean): PdfParagraph {
         val kind = if (standalone && isHeadingCue(text)) BlockKind.HEADING else BlockKind.PARAGRAPH
-        return PdfParagraph(kind, text, open = !standalone && !endsSentence(text), standalone = standalone)
+        return PdfParagraph(kind, text, open = !standalone && !endsSentence(text, devanagari), standalone = standalone)
     }
 
     /** A soft wrap unless [prev] ends a sentence, is short (a paragraph's last line) and [next] starts like a paragraph. */
-    private fun breaksBefore(prev: String, next: String, typical: Int): Boolean =
-        endsSentence(prev) && prev.length < typical * PARAGRAPH_END_RATIO && startsParagraph(next)
+    private fun breaksBefore(prev: String, next: String, typical: Int, devanagari: Boolean): Boolean =
+        endsSentence(prev, devanagari) && prev.length < typical * PARAGRAPH_END_RATIO && startsParagraph(next, devanagari)
 
-    private fun isStandalone(line: String, typical: Int, next: String?): Boolean {
+    private fun isStandalone(line: String, typical: Int, next: String?, devanagari: Boolean): Boolean {
         // The floor keeps a page of one or two short lines (a title page) from measuring them against themselves.
         val measure = maxOf(typical, TYPICAL_FLOOR)
         if (line.length > STANDALONE_MAX_CHARS || line.length >= measure * STANDALONE_RATIO) return false
-        if (endsSentence(line) || line.last() in ",;-\u2010\u00AD") return false
+        if (endsSentence(line, devanagari) || line.last() in ",;-\u2010\u00AD") return false
         if (next != null && next.first().isLowerCase()) return false
         return true
     }
@@ -336,14 +345,14 @@ object PdfTextCleaner {
         }
     }
 
-    private fun endsSentence(text: String): Boolean {
+    private fun endsSentence(text: String, devanagari: Boolean): Boolean {
         val trimmed = text.trimEnd { it in closers || it == ' ' }
-        return trimmed.isNotEmpty() && trimmed.last() in sentenceEnds
+        return trimmed.isNotEmpty() && (trimmed.last() in sentenceEnds || (devanagari && trimmed.last() in dandas))
     }
 
-    private fun startsParagraph(line: String): Boolean {
+    private fun startsParagraph(line: String, devanagari: Boolean): Boolean {
         val c = line.first()
-        return c.isUpperCase() || c.isTitleCase() || c.isDigit() || c in paragraphStarters
+        return c.isUpperCase() || c.isTitleCase() || c.isDigit() || c in paragraphStarters || (devanagari && c.isLetter())
     }
 
     private fun startsLower(p: PdfParagraph): Boolean = p.text.firstOrNull()?.isLowerCase() == true
@@ -355,9 +364,9 @@ object PdfTextCleaner {
         return (prev.open && !next.standalone) || startsLower(next)
     }
 
-    private fun merge(prev: PdfParagraph, next: PdfParagraph): PdfParagraph {
+    private fun merge(prev: PdfParagraph, next: PdfParagraph, devanagari: Boolean): PdfParagraph {
         val text = joinText(prev.text, next.text)
-        return PdfParagraph(BlockKind.PARAGRAPH, text, open = !endsSentence(text), standalone = false)
+        return PdfParagraph(BlockKind.PARAGRAPH, text, open = !endsSentence(text, devanagari), standalone = false)
     }
 
     /** §3.2.5: one line break between [a] and [b], with de-hyphenation. */

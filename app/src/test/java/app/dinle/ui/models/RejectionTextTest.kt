@@ -32,7 +32,7 @@ class RejectionTextTest {
         assertArrayEquals(
             arrayOf<Any>(
                 "English, Türkçe, Español, Deutsch, Français, Português, Bahasa Indonesia, Tiếng Việt, Svenska, Dansk, Suomi, " +
-                    "Italiano, Nederlands, Polski, Čeština, Magyar, Română, Українська, Русский",
+                    "Italiano, Nederlands, Polski, Čeština, Magyar, Română, Українська, Русский, हिन्दी",
             ),
             rejectionArgs(Rejection.UnknownLanguage),
         )

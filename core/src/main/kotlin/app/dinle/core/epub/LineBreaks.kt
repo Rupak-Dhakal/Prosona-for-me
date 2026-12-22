@@ -1,5 +1,6 @@
 package app.dinle.core.epub
 
+import app.dinle.core.model.BookLanguage
 import app.dinle.core.text.TextCleaner
 
 /**
@@ -15,16 +16,16 @@ internal object LineBreaks {
      * and the rest are joined with '\n'. Should that ever differ from the v1.5.2 text by more than '\n' for ' ' (a
      * whitespace char [TextCleaner] keeps but a line trim drops), the v1.5.2 text wins: offsets never move.
      */
-    fun clean(raw: String, breaks: List<Int>): String {
-        val flat = TextCleaner.clean(raw)
+    fun clean(raw: String, breaks: List<Int>, language: BookLanguage? = null): String {
+        val flat = TextCleaner.clean(raw, language)
         if (breaks.isEmpty() || flat.isEmpty()) return flat
         val lines = ArrayList<String>(breaks.size + 1)
         var from = 0
         for (at in breaks) {
-            lines += TextCleaner.clean(raw.substring(from, at))
+            lines += TextCleaner.clean(raw.substring(from, at), language)
             from = at + 1 // past the ' ' that stands for the <br>
         }
-        lines += TextCleaner.clean(raw.substring(from))
+        lines += TextCleaner.clean(raw.substring(from), language)
         val joined = lines.filter { it.isNotEmpty() }.joinToString("\n")
         return if (asSpaces(joined) == flat) joined else flat
     }

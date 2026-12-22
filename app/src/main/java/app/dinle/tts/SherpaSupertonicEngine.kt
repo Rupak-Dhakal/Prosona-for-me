@@ -100,8 +100,24 @@ internal object SupertonicGeneration {
      * (MİLLÎ → MİLLİ). A decomposed vowel + U+0302 folds the same way, and a stray U+0302 is dropped. Every other
      * letter, ç ğ ı İ ö ş ü included, passes through unchanged. Piper is not affected; English text is untouched.
      */
-    fun sanitizeForSupertonic(text: String, language: BookLanguage): String {
-        if (language != BookLanguage.TR) return text
+    fun sanitizeForSupertonic(text: String, language: BookLanguage): String = when (language) {
+        BookLanguage.TR -> foldCircumflexes(text)
+        BookLanguage.HI -> dandasToFullStops(text)
+        else -> text
+    }
+
+    /**
+     * v1.8.0: with sherpa-onnx 2.0.3 the model reads straight through a "॥", and gives a "।" a longer gap than any other
+     * full stop. A "." pauses as in every other language. A space before the danda goes; one is added where a word follows.
+     */
+    private fun dandasToFullStops(text: String): String = danda.replace(text) { m ->
+        val next = text.getOrNull(m.range.last + 1)
+        if (next != null && next.isLetterOrDigit()) ". " else "."
+    }
+
+    private val danda = Regex("\\s*[।॥]+")
+
+    private fun foldCircumflexes(text: String): String {
         if (text.none { it in "âîûÂÎÛ" || it == COMBINING_CIRCUMFLEX }) return text
         val out = StringBuilder(text.length)
         for (c in text) {

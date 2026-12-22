@@ -14,6 +14,9 @@ import app.dinle.core.text.SentenceMarks
  * As in Wave A the abbreviations are only those that hardly ever end a sentence. Left out on purpose: "г.", "м." and "ст."
  * (year, metre or century as often as city or article), Russian "им." (also "them"), "рис." (also "rice"), and "д." and
  * "п.", which end "и т. д." and "и т. п.". They decide segments, so a later change is a pipeline change.
+ *
+ * Hindi ends a sentence with a danda and has no capitals ([SentenceMarks.HINDI]). A dot is its abbreviation mark ("डॉ.")
+ * and, in some modern books, a full stop, so the list holds the titles and the names of the Latin letters ("ए. पी. जे.").
  */
 internal object WaveBLanguages {
     val rows: List<LanguageProfile> = listOf(
@@ -44,6 +47,24 @@ internal object WaveBLanguages {
             introduction = "Привет, я %s.",
             // ё ы щ ъ, a word-final soft sign, and an abbreviation.
             voiceTestLine = "«Приедет ли проф. Щёголев 3 мая?» — Да, и вся его семья съест ещё тёплый хлеб с сыром!",
+        ),
+        LanguageProfile(
+            BookLanguage.HI,
+            endonym = "हिन्दी",
+            readBySupertonic = true,
+            devanagari = true,
+            // Not the initial "आई": it is also "came", which ends many a sentence in a book that prints full stops.
+            nonBreaking = words(
+                "डॉ डा प्रो श्री पं कु स्व मु पृ सं क्र मो रु नं जि कं लि वि.सं ई.पू उ.प्र म.प्र " +
+                    "ए बी सी डी ई एफ जी एच जे के एल एम एन ओ पी क्यू आर एस टी यू वी डब्ल्यू एक्स वाई",
+            ),
+            sentenceMarks = SentenceMarks.HINDI,
+            pageWord = "पृष्ठ",
+            pagesWord = "पृष्ठ",
+            previewLine = "शाम शांत थी, और सड़क के किनारे दीये एक-एक करके जल उठे।",
+            introduction = "नमस्ते, मैं %s हूँ।",
+            // Conjuncts, nukta letters, an abbreviation, and a danda after a question.
+            voiceTestLine = "“क्या डॉ. शर्मा ३ मई को आएँगे?” हाँ। वे ज़रूर पढ़ेंगे, क्योंकि ज्ञान ही सच्ची शक्ति है।",
         ),
     )
 

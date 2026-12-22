@@ -19,7 +19,7 @@ class LanguageChoicesTest {
                 AppLanguage.SYSTEM, AppLanguage.TR, AppLanguage.ID, AppLanguage.CS, AppLanguage.DA, AppLanguage.DE, AppLanguage.EN,
                 AppLanguage.ES, AppLanguage.FR, AppLanguage.HR, AppLanguage.IT, AppLanguage.HU, AppLanguage.NL,
                 AppLanguage.PL, AppLanguage.PT, AppLanguage.RO, AppLanguage.FI, AppLanguage.SV,
-                AppLanguage.VI, AppLanguage.RU, AppLanguage.UK,
+                AppLanguage.VI, AppLanguage.RU, AppLanguage.UK, AppLanguage.HI,
             ),
             choices(AppLanguage.TR).map { it.language },
         )
@@ -31,7 +31,7 @@ class LanguageChoicesTest {
                 AppLanguage.SYSTEM, AppLanguage.ID, AppLanguage.CS, AppLanguage.DA, AppLanguage.DE, AppLanguage.EN, AppLanguage.ES,
                 AppLanguage.FR, AppLanguage.HR, AppLanguage.IT, AppLanguage.HU, AppLanguage.NL, AppLanguage.PL,
                 AppLanguage.PT, AppLanguage.RO, AppLanguage.FI, AppLanguage.SV, AppLanguage.VI,
-                AppLanguage.TR, AppLanguage.RU, AppLanguage.UK,
+                AppLanguage.TR, AppLanguage.RU, AppLanguage.UK, AppLanguage.HI,
             ),
             choices(AppLanguage.SYSTEM).map { it.language },
         )
@@ -43,6 +43,8 @@ class LanguageChoicesTest {
         assertEquals(listOf(AppLanguage.ES), found("espanol"))
         assertEquals(listOf(AppLanguage.UK), found("УКРАЇНСЬКА"))
         assertEquals(listOf(AppLanguage.RU), found("русск"))
+        assertEquals(listOf(AppLanguage.HI), found("हिन्दी"))
+        assertEquals(listOf(AppLanguage.HI), found("hindi"))
     }
 
     @Test fun findsByTheNameInTheUiLanguage() {

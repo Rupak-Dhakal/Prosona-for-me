@@ -1,5 +1,7 @@
 package app.dinle.core.text
 
+import app.dinle.core.language.LanguageProfile
+import app.dinle.core.model.BookLanguage
 import java.text.Normalizer
 
 /**
@@ -8,12 +10,25 @@ import java.text.Normalizer
  */
 object TextCleaner {
     private val invisible = Regex("[­​-‍⁠﻿]")
+    // The same without the zero-width joiners, U+200C and U+200D, and a joiner that follows no Devanagari character.
+    private val invisibleButJoiners = Regex("[\\u00AD\\u200B\\u2060\\uFEFF]")
+    private val strayJoiner = Regex("(?<![\\u0900-\\u097F])[\\u200C\\u200D]")
     private val spaceLike = Regex("[  \t]")
     private val whitespaceRun = Regex("\\s+")
 
-    fun clean(raw: String): String {
+    /**
+     * [language] is the book's, null when unknown. A Hindi book keeps ZWJ and ZWNJ after a Devanagari character, where
+     * they choose between a half form and a conjunct. Every other book drops them as it always has, Devanagari quotations
+     * included: its stored offsets were taken in that text (`TEXT_PIPELINE_VERSION`).
+     */
+    fun clean(raw: String, language: BookLanguage? = null): String {
         val nfc = Normalizer.normalize(raw, Normalizer.Form.NFC)
-        return nfc.replace(invisible, "")
+        val visible = if (language != null && LanguageProfile.of(language).devanagari) {
+            nfc.replace(invisibleButJoiners, "").replace(strayJoiner, "")
+        } else {
+            nfc.replace(invisible, "")
+        }
+        return visible
             .replace(spaceLike, " ")
             .replace(whitespaceRun, " ")
             .trim()
