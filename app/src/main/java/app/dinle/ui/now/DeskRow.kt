@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.ui.common.BookCover
+import app.dinle.ui.common.forBookText
 import app.dinle.ui.theme.TABULAR_NUMS
 
 /** One "On your desk" book: a small cover, title, author and progress; the whole row opens the reader. */
@@ -45,11 +46,11 @@ fun DeskRow(item: DeskItem, onOpen: () -> Unit) {
     ) {
         BookCover(book, Modifier.size(width = 48.dp, height = 72.dp))
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(book.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(book.title, style = MaterialTheme.typography.titleSmall.forBookText(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (author.isNotEmpty()) {
                 Text(
                     author,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.forBookText(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

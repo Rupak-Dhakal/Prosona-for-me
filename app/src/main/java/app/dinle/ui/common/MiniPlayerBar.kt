@@ -55,7 +55,7 @@ fun MiniPlayerBar(item: MiniPlayerItem, onOpen: () -> Unit, onPlayPause: () -> U
             BookCover(item.book, Modifier.size(width = 32.dp, height = 48.dp))
             Text(
                 item.book.title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.forBookText(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp),

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.dinle.R
+import app.dinle.ui.common.UiDirection
 import app.dinle.ui.reader.paging.PageRowContent
 import app.dinle.ui.reader.paging.PageRowInk
 import app.dinle.ui.reader.paging.PageRowPart
@@ -58,6 +59,9 @@ internal fun PageRowPart.color(): Color {
  * Chrome visible: one row, `‹ X` link (optional), the scrubber (flexible width), the `X / Y` counter that opens
  * "Go to page". Chrome hidden: the row is not composed at all; only a passive, centred counter in the same slot, so
  * nothing moves on a toggle.
+ *
+ * The row runs in the book's direction, but the counter's figures keep the UI's order: they have no letter to go by, so
+ * a right-to-left book would turn `5 / 158` into `158 / 5` for a reader whose app is in English.
  */
 @Composable
 internal fun CompactPageRow(
@@ -74,7 +78,7 @@ internal fun CompactPageRow(
         contentAlignment = Alignment.Center,
     ) {
         if (!content.interactive) {
-            PassiveCounter(content.page, content.pageCount)
+            UiDirection { PassiveCounter(content.page, content.pageCount) }
             return@Box
         }
         Row(
@@ -93,7 +97,7 @@ internal fun CompactPageRow(
                 // A one-page chapter: nothing to scrub, the counter keeps its place at the end.
                 Spacer(Modifier.weight(1f))
             }
-            PageCounter(content.page, content.pageCount, onOpenGoTo)
+            UiDirection { PageCounter(content.page, content.pageCount, onOpenGoTo) }
         }
     }
 }

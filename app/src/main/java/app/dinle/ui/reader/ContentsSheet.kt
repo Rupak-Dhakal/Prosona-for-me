@@ -43,6 +43,7 @@ import app.dinle.data.db.BookmarkEntity
 import app.dinle.ui.common.AdaptiveSegments
 import app.dinle.ui.common.DinleSheet
 import app.dinle.ui.common.SegmentOption
+import app.dinle.ui.common.forBookText
 import app.dinle.ui.theme.TABULAR_NUMS
 import kotlin.math.max
 
@@ -216,7 +217,7 @@ private fun TreeRowItem(
             }
             Text(
                 title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.forBookText(),
                 fontWeight = if (isActive) FontWeight.Medium else null,
                 color = if (isActive) colors.primary else colors.onSurface,
                 maxLines = 2,
@@ -296,11 +297,11 @@ private fun SavedList(
                     Text(
                         // v1.5.3: a verse sentence keeps its <br> breaks; a two-line preview reads them as spaces.
                         oneLine(item.sentenceText),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.forBookText(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(chapter, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    Text(chapter, style = MaterialTheme.typography.bodyMedium.forBookText(), color = colors.onSurfaceVariant)
                     val note = item.note
                     if (!note.isNullOrBlank()) {
                         Text(
@@ -311,7 +312,7 @@ private fun SavedList(
                         )
                         Text(
                             note,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.forBookText(),
                             color = colors.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,

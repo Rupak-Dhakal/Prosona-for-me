@@ -45,6 +45,7 @@ import app.dinle.R
 import app.dinle.data.db.BookmarkEntity
 import app.dinle.data.repository.BookmarkRepository
 import app.dinle.ui.common.DinleSheet
+import app.dinle.ui.common.forBookText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -73,7 +74,7 @@ fun SentenceActionSheet(
         Text(
             // v1.5.3: a two-line preview reads a <br> line break as a space; Copy keeps the breaks.
             oneLine(sentenceText),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.forBookText(),
             fontStyle = FontStyle.Italic,
             color = colors.onSurfaceVariant,
             maxLines = 2,

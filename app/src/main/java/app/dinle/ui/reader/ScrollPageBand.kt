@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.dinle.ui.common.UiDirection
 import app.dinle.ui.reader.paging.PageSlice
 import app.dinle.ui.reader.paging.ScrollJumpBackState
 import app.dinle.ui.reader.paging.ScrollPageMapper
@@ -42,14 +43,16 @@ internal fun ScrollPageBand(
         modifier = modifier,
     )
     if (goToOpen) {
-        GoToPageDialog(
-            currentPage = currentPage,
-            pageCount = slices.size,
-            onGo = { page ->
-                goToOpen = false
-                onJump(page)
-            },
-            onDismiss = { goToOpen = false },
-        )
+        UiDirection {
+            GoToPageDialog(
+                currentPage = currentPage,
+                pageCount = slices.size,
+                onGo = { page ->
+                    goToOpen = false
+                    onJump(page)
+                },
+                onDismiss = { goToOpen = false },
+            )
+        }
     }
 }

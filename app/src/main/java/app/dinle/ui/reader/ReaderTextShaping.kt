@@ -5,23 +5,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextDirection
 import app.dinle.core.model.BookLanguage
+import app.dinle.ui.common.isRtl
 
 /**
- * How Literata shapes the book's text: the paragraph locale (hyphenation, Turkish casing) and any OpenType overrides.
+ * How Literata shapes the book's text: the paragraph locale (hyphenation, Turkish casing), any OpenType overrides and
+ * the book's reading direction ([rtl]; null, for no known book language, leaves the layout's own).
  *
  * N8: on a phone, Turkish text still drew `fi` as a ligature whose `f` hook swallows the dot on `i`, although the
  * bundled subset keeps `latn/TRK` `locl`; the platform shaper does not reliably pass the paragraph language to
  * HarfBuzz. So Turkish turns `liga`/`clig` off outright, which only loses `ff`/`fl` ligatures that Turkish
  * typesetting does not expect anyway. English keeps the font's default features, ligatures included.
  */
-data class ReaderTextShaping(val localeTag: String, val fontFeatureSettings: String?) {
+data class ReaderTextShaping(val localeTag: String, val fontFeatureSettings: String?, val rtl: Boolean? = null) {
     val localeList: LocaleList get() = LocaleList(localeTag)
 
-    /** Sets the locale and adds the overrides to any features [style] already has (e.g. `tnum`). */
+    /** The paragraph direction, said outright: it must not follow the UI's (an English book under an Arabic UI). */
+    private val textDirection: TextDirection?
+        get() = rtl?.let { if (it) TextDirection.Rtl else TextDirection.Ltr }
+
+    /** Sets the locale and direction, and adds the overrides to any features [style] already has (e.g. `tnum`). */
     fun applyTo(style: TextStyle): TextStyle = style.copy(
         localeList = localeList,
         fontFeatureSettings = listOfNotNull(style.fontFeatureSettings, fontFeatureSettings).joinToString(", ").ifEmpty { null },
+        textDirection = textDirection ?: style.textDirection,
     )
 
     companion object {
@@ -30,11 +38,11 @@ data class ReaderTextShaping(val localeTag: String, val fontFeatureSettings: Str
 
         /**
          * [bookLanguage] is the book's tag (`dc:language` or the user's override); when it is blank or names no
-         * language, the UI language [uiLanguageTag] decides.
+         * language, the UI language [uiLanguageTag] decides. [rtl] is the book language's direction.
          */
-        fun resolve(bookLanguage: String?, uiLanguageTag: String): ReaderTextShaping {
+        fun resolve(bookLanguage: String?, uiLanguageTag: String, rtl: Boolean? = null): ReaderTextShaping {
             val tag = primaryLanguage(bookLanguage) ?: primaryLanguage(uiLanguageTag) ?: FALLBACK_TAG
-            return ReaderTextShaping(tag, if (tag == "tr") TURKISH_FEATURES else null)
+            return ReaderTextShaping(tag, if (tag == "tr") TURKISH_FEATURES else null, rtl)
         }
 
         /** "tr", "tr-TR", "TR", "tr_TR", "tur" → "tr"; "en-US", "eng" → "en"; another language keeps its own subtag. */
@@ -56,5 +64,5 @@ data class ReaderTextShaping(val localeTag: String, val fontFeatureSettings: Str
 @Composable
 fun rememberReaderTextShaping(language: BookLanguage?): ReaderTextShaping {
     val uiTag = LocalResources.current.configuration.locales[0].toLanguageTag()
-    return remember(language, uiTag) { ReaderTextShaping.resolve(language?.tag, uiTag) }
+    return remember(language, uiTag) { ReaderTextShaping.resolve(language?.tag, uiTag, language?.isRtl) }
 }

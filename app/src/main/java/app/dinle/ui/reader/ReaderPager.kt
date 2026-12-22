@@ -70,6 +70,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dinle.R
 import app.dinle.core.model.Book
 import app.dinle.core.model.ChapterText
+import app.dinle.ui.common.UiDirection
+import app.dinle.ui.common.forUiTextOnPage
 import app.dinle.ui.reader.paging.ChapterPaginator
 import app.dinle.ui.reader.paging.PageFragment
 import app.dinle.ui.reader.paging.PageReturn
@@ -117,6 +119,9 @@ private const val TAG = "ReaderPager"
  * opens the neighbouring chapter), and landed on the ViewModel's anchor offset (§3.3) every time it is paginated.
  * One gesture detector per page: a tap turns the page (outer quarters) or toggles the chrome (middle half); a
  * long-press opens the sentence's actions and never turns a page.
+ *
+ * Swipe, tap zones and the page row all read `LocalLayoutDirection`, which here is the book's (`BookDirection` in
+ * ReaderScreen): in a right-to-left book the next page lies to the left, whatever the UI's direction.
  */
 @Composable
 internal fun ReaderPager(
@@ -187,6 +192,7 @@ private data class PaginationKey(
     val density: Float,
     val fontScale: Float,
     val locales: LocaleList,
+    val direction: LayoutDirection,
 )
 
 private class Paginated(val key: PaginationKey, val slices: List<PageSlice>)
@@ -204,19 +210,19 @@ private fun rememberPagination(chapter: ChapterText, bookStyle: TextStyle, width
     if (widthPx <= 0 || heightPx <= 0) return null
     // Colour never changes a line break: a theme switch must not re-paginate (or flash the spinner).
     val measuredStyle = bookStyle.copy(color = Color.Unspecified)
-    val key = PaginationKey(chapter, measuredStyle, widthPx, heightPx, reservePx, density.density, density.fontScale, locales)
+    val key = PaginationKey(chapter, measuredStyle, widthPx, heightPx, reservePx, density.density, density.fontScale, locales, direction)
     var result by remember { mutableStateOf<Paginated?>(null) }
     LaunchedEffect(key) {
-        val slices = withContext(Dispatchers.Default) { paginate(key, resolver, density, direction) }
+        val slices = withContext(Dispatchers.Default) { paginate(key, resolver, density) }
         result = Paginated(key, slices)
     }
     return result?.takeIf { it.key == key }?.slices
 }
 
-private fun paginate(key: PaginationKey, resolver: FontFamily.Resolver, density: Density, direction: LayoutDirection): List<PageSlice> {
+private fun paginate(key: PaginationKey, resolver: FontFamily.Resolver, density: Density): List<PageSlice> {
     val geometry = readerPageGeometry(key.widthPx, key.heightPx, key.bookStyle, density, key.reservePx)
     return try {
-        val measurer = TextMeasurerBlockMeasurer(TextMeasurer(resolver, key.locales, density, direction, 0), key.bookStyle, density)
+        val measurer = TextMeasurerBlockMeasurer(TextMeasurer(resolver, key.locales, density, key.direction, 0), key.bookStyle, density)
         ChapterPaginator(measurer).paginate(key.chapter, geometry)
     } catch (e: CancellationException) {
         throw e
@@ -459,15 +465,17 @@ private fun ChapterPages(
     }
 
     if (goToOpen.value && currentSlice != null && !isCover) {
-        GoToPageDialog(
-            currentPage = currentSlice,
-            pageCount = slices.size,
-            onGo = { page ->
-                goToOpen.value = false
-                userJump(page, record = true)
-            },
-            onDismiss = { goToOpen.value = false },
-        )
+        UiDirection {
+            GoToPageDialog(
+                currentPage = currentSlice,
+                pageCount = slices.size,
+                onGo = { page ->
+                    goToOpen.value = false
+                    userJump(page, record = true)
+                },
+                onDismiss = { goToOpen.value = false },
+            )
+        }
     }
 }
 
@@ -493,11 +501,13 @@ private fun PagerColumn(pagerState: PagerState, pagerHeight: Dp, page: @Composab
  */
 @Composable
 private fun PagerChipsRow(returnVisible: Boolean, onReturn: () -> Unit, modifier: Modifier = Modifier) {
-    ReturnPill(
-        visible = returnVisible,
-        onClick = onReturn,
-        modifier = modifier.padding(bottom = PagerOverlayLayout.CHIPS_BOTTOM_DP.dp),
-    )
+    UiDirection {
+        ReturnPill(
+            visible = returnVisible,
+            onClick = onReturn,
+            modifier = modifier.padding(bottom = PagerOverlayLayout.CHIPS_BOTTOM_DP.dp),
+        )
+    }
 }
 
 /** Like VERTICAL's ManualSaveEffect: a page turned but not yet saved is saved at Activity stop or when leaving. */
@@ -570,6 +580,7 @@ private fun PageGestures(
 ) {
     val hitTester = remember { FragmentHitTester() }
     val haptics = LocalHapticFeedback.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val turn by rememberUpdatedState(onTurn)
     val toggle by rememberUpdatedState(onToggleChrome)
     val previousLabel = stringResource(R.string.cd_page_previous)
@@ -579,10 +590,10 @@ private fun PageGestures(
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { hitTester.page = it }
-            .pointerInput(hitTester) {
+            .pointerInput(hitTester, rtl) {
                 detectTapGestures(
                     onTap = { pos ->
-                        when (tapZone(pos.x, size.width.toFloat())) {
+                        when (tapZone(pos.x, size.width.toFloat(), rtl)) {
                             TapZone.PREVIOUS_PAGE -> turn(-1)
                             TapZone.NEXT_PAGE -> turn(1)
                             TapZone.TOGGLE_CHROME -> toggle()
@@ -637,7 +648,7 @@ private fun PageText(
         if (chapter.blocks.isEmpty()) {
             Text(
                 stringResource(R.string.reader_empty_chapter),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.forUiTextOnPage(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -677,7 +688,7 @@ private fun CompactChapterHeader(book: Book, chapter: ChapterText, index: Int, s
                 ReadableChapters.displayNumber(book.chapters, index),
                 ReadableChapters.displayTotal(book.chapters),
             ),
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMS),
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMS).forUiTextOnPage(),
             color = colors.onSurfaceVariant,
         )
         val title = book.chapters.getOrNull(index)?.title.orEmpty()
@@ -706,7 +717,7 @@ private fun PreviousChapterSentinel(book: Book, index: Int, isCover: Boolean) {
     ) {
         Text(
             stringResource(R.string.reader_chapter_previous_swipe),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.forUiTextOnPage(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(

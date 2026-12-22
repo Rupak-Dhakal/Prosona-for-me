@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +42,8 @@ import app.dinle.R
 import app.dinle.core.model.Book
 import app.dinle.core.tts.PlaybackStatus
 import app.dinle.ui.common.BookCover
+import app.dinle.ui.common.MediaDirection
+import app.dinle.ui.common.progressSpan
 
 /** Below this height (dp) or in landscape the stage puts the cover beside the controls instead of above them. */
 internal const val LISTEN_STAGE_SIDE_BY_SIDE_BELOW_DP: Float = 560f
@@ -191,22 +194,28 @@ private fun ColumnScope.StageDetails(
     StageActions(bookmarked, canActOnSentence, onOpenContents, onToggleBookmark, onQuote)
 }
 
-/** The chapter's progress as a rounded 4 dp bar; decorative (TalkBack reads no percentage), empty when unknown. */
+/**
+ * The chapter's progress as a rounded 4 dp bar; decorative (TalkBack reads no percentage), empty when unknown. It is
+ * the time heard, so it fills from the left in every UI, like the transport under it ([MediaDirection]).
+ */
 @Composable
 private fun StageProgress(progress: Float?, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    Box(
-        modifier
-            .height(4.dp)
-            .clearAndSetSemantics {}
-            .drawBehind {
-                val r = CornerRadius(size.height / 2f)
-                drawRoundRect(colors.outlineVariant, cornerRadius = r)
-                if (progress != null) {
-                    drawRoundRect(colors.primary, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = r)
-                }
-            },
-    )
+    MediaDirection {
+        Box(
+            modifier
+                .height(4.dp)
+                .clearAndSetSemantics {}
+                .drawBehind {
+                    val r = CornerRadius(size.height / 2f)
+                    drawRoundRect(colors.outlineVariant, cornerRadius = r)
+                    if (progress != null) {
+                        val span = progressSpan(progress, size.width, layoutDirection)
+                        drawRoundRect(colors.primary, Offset(span.start, 0f), Size(span.endInclusive - span.start, size.height), r)
+                    }
+                },
+        )
+    }
 }
 
 /** Contents, bookmark and quote: what an offline audiobook needs, on the sentence heard. */

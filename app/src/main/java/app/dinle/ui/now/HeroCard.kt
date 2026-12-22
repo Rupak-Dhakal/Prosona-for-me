@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,7 +32,9 @@ import app.dinle.core.tts.PlaybackStatus
 import app.dinle.domain.library.BookProgress
 import app.dinle.playback.PlaybackEngine
 import app.dinle.ui.common.BookCover
+import app.dinle.ui.common.forBookText
 import app.dinle.ui.common.minutesText
+import app.dinle.ui.common.progressSpan
 import app.dinle.ui.theme.CardShape
 import app.dinle.ui.theme.TABULAR_NUMS
 
@@ -59,11 +62,11 @@ fun HeroCard(item: HeroItem, onOpen: () -> Unit, onPause: () -> Unit, onResume: 
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant,
                     )
-                    Text(item.book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(item.book.title, style = MaterialTheme.typography.titleMedium.forBookText(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val chapterTitle = item.book.chapters.getOrNull(item.chapterIndex)?.title.orEmpty()
                     Text(
                         chapterTitle.ifBlank { stringResource(R.string.chapter_number, item.chapterIndex + 1) },
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.forBookText(),
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -112,7 +115,9 @@ private fun ProgressLine(percent: Int, modifier: Modifier = Modifier) {
                 .clearAndSetSemantics {}
                 .drawBehind {
                     drawRect(colors.outlineVariant)
-                    drawRect(colors.primary, size = Size(size.width * fraction, size.height))
+                    // Fills from the UI's start edge, like Material's own progress bar.
+                    val span = progressSpan(fraction, size.width, layoutDirection)
+                    drawRect(colors.primary, Offset(span.start, 0f), Size(span.endInclusive - span.start, size.height))
                 },
         )
         Text(

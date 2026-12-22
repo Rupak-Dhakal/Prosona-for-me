@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.data.db.BookmarkEntity
+import app.dinle.ui.common.forBookText
 import app.dinle.ui.theme.CardShape
 
 /** Width of the ember bar beside the sentence; drawn behind, so it never reflows the text. */
@@ -100,7 +101,7 @@ fun QuoteCard(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     item.sentenceText,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.forBookText(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .drawBehind {
@@ -118,7 +119,7 @@ fun QuoteCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 12.dp),
                     )
-                    Text(note, style = MaterialTheme.typography.bodyMedium)
+                    Text(note, style = MaterialTheme.typography.bodyMedium.forBookText())
                 }
                 Text(
                     savedLabel,

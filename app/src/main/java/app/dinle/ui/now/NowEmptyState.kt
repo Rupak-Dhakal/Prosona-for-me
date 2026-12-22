@@ -4,9 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -38,7 +38,8 @@ fun NowEmptyState(importing: Boolean, onImport: () -> Unit) {
                 listOf(-6f to -24.dp, 0f to 0.dp, 6f to 24.dp).forEachIndexed { i, (angle, dx) ->
                     Box(
                         Modifier
-                            .offset(x = dx)
+                            // Absolute: a mirrored offset under an unmirrored tilt would make them fall inwards.
+                            .absoluteOffset(x = dx)
                             .size(width = 48.dp, height = 72.dp)
                             .rotate(angle)
                             .background(COVER_CLOTHS[i % COVER_CLOTHS.size], CoverShape),

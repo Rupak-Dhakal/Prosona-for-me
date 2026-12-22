@@ -74,6 +74,14 @@ class LanguageProfileTest {
         }
     }
 
+    /** The reader mirrors on this flag alone, so a shipped left-to-right language must never pick it up. */
+    @Test fun everyShippedLanguageReadsLeftToRight() {
+        assertEquals(21, BookLanguage.entries.size)
+        assertEquals(emptyList<BookLanguage>(), BookLanguage.entries.filter { LanguageProfile.of(it).isRtl })
+        assertFalse(LanguageProfile(BookLanguage.EN).isRtl)
+        assertTrue(LanguageProfile(BookLanguage.EN, isRtl = true).isRtl)
+    }
+
     @Test fun onlyCroatianHasNoPiperVoices() {
         assertEquals(listOf(BookLanguage.HR), BookLanguage.entries.filterNot { LanguageProfile.of(it).hasPiperVoices })
         assertEquals("pt-br", LanguageProfile.of(BookLanguage.PT).espeakVoice)

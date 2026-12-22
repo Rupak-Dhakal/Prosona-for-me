@@ -26,6 +26,7 @@ import app.dinle.R
 import app.dinle.core.language.LanguageProfile
 import app.dinle.core.model.BookLanguage
 import app.dinle.ui.common.BookCover
+import app.dinle.ui.common.forBookText
 import app.dinle.ui.theme.TABULAR_NUMS
 
 /**
@@ -54,7 +55,7 @@ fun BookCard(item: LibraryItem, onOpen: () -> Unit, onOptions: () -> Unit) {
             BookCover(book, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
             Text(
                 book.title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.forBookText(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 8.dp),
@@ -62,7 +63,7 @@ fun BookCard(item: LibraryItem, onOpen: () -> Unit, onOptions: () -> Unit) {
             if (author.isNotEmpty()) {
                 Text(
                     author,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.forBookText(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

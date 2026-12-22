@@ -33,6 +33,14 @@ class LanguageProfile internal constructor(
     /** The Supertonic voices after their ear audit; null while they only have provisional profiles. */
     internal val auditedVoices: List<VoiceProfile>? = null,
 
+    // ---- reading direction ----
+
+    /**
+     * Books in this language read right to left: their pages, taps and margins mirror, whatever the app's own language
+     * is. It is display only (offsets stay logical), so it never needs a `TEXT_PIPELINE_VERSION` bump.
+     */
+    val isRtl: Boolean = false,
+
     // ---- text → segments and speakText ----
 
     /**
