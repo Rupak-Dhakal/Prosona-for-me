@@ -18,4 +18,6 @@
     <locale android:name="hr" />
     <locale android:name="id" />
     <locale android:name="vi" />
+    <locale android:name="uk" />
+    <locale android:name="ru" />
 </locale-config>

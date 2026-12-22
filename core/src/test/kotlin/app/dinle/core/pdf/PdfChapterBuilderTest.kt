@@ -156,7 +156,8 @@ class PdfChapterBuilderTest {
         assertEquals(BookLanguage.DE, PdfChapterBuilder.build(document(1, lang = "de"), null).indexed.language)
         assertEquals(BookLanguage.ES, PdfChapterBuilder.build(document(1, lang = "es-MX"), null).indexed.language)
         assertEquals(BookLanguage.FR, PdfChapterBuilder.build(document(1, lang = "fra"), null).indexed.language)
-        assertNull(PdfChapterBuilder.build(document(1, lang = "ru"), null).indexed.language)
+        assertEquals(BookLanguage.UK, PdfChapterBuilder.build(document(1, lang = "uk-UA"), null).indexed.language)
+        assertNull(PdfChapterBuilder.build(document(1, lang = "ja"), null).indexed.language)
     }
 
     @Test

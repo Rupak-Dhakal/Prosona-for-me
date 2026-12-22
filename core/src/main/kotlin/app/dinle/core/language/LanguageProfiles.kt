@@ -14,7 +14,7 @@ import app.dinle.core.text.TurkishNumbers
 /**
  * The one table of book languages. Adding a language is a `BookLanguage` entry and, once something about it is known,
  * a row here; without a row it gets the Tier-1 defaults of [LanguageProfile]. Long word lists live beside the code that
- * explains them and are only referenced from here. The Tier-1 rows of v1.8.0 are in [WaveALanguages].
+ * explains them and are only referenced from here. The Tier-1 rows of v1.8.0 are in [WaveALanguages] and [WaveBLanguages].
  */
 internal object LanguageProfiles {
     private val rows: List<LanguageProfile> = listOf(
@@ -105,7 +105,7 @@ internal object LanguageProfiles {
             // ä ö ü ß, "z. B." → zum Beispiel, and an ordinal date.
             voiceTestLine = "Der 3. Oktober ist schön: Käthe hört z. B. fröhliche Grüße von der Straße.",
         ),
-    ) + WaveALanguages.rows
+    ) + WaveALanguages.rows + WaveBLanguages.rows
 
     val byLanguage: Map<BookLanguage, LanguageProfile> = resolve(rows)
 

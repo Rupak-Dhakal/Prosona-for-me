@@ -67,6 +67,8 @@ class StringResourcesTest {
         "hr" to "Kvaliteta|Eko|Štednja energije|Štednja baterije",
         "id" to "Kualitas|Standar|Eko|Hemat daya|Hemat baterai",
         "vi" to "Chất lượng|Tiêu chuẩn|Tiết kiệm pin|Tiết kiệm điện",
+        "uk" to "Якість|Стандарт|Стандартний|Еко|Енергозбереження|Енергоощадний|Заощадження енергії",
+        "ru" to "Качество|Стандарт|Стандартный|Эко|Энергосбережение|Экономия энергии|Экономия заряда",
     )
 
     private fun placeholders(values: List<String>): Set<String> =
@@ -98,13 +100,13 @@ class StringResourcesTest {
         }
     }
 
-    /** English writes "37%", Turkish "%37", Spanish, German, French, Swedish, Danish, Finnish, Czech and Croatian "37 %" (with a no-break space); others one of the three. */
+    /** English writes "37%", Turkish "%37", Spanish, German, French, Swedish, Danish, Finnish, Czech, Croatian, Ukrainian and Russian "37 %" (with a no-break space); others one of the three. */
     @Test fun percentSignSidesFollowTheLanguage() {
         en.filterValues { e -> e.values.any { "%1\$d%%" in it } }.keys.forEach { key ->
             val trValues = tr.getValue(key).values
             assertTrue(key, trValues.all { "%%%1\$d" in it })
             assertTrue(key, trValues.none { "%1\$d%%" in it })
-            listOf("es", "de", "fr", "sv", "da", "fi", "cs", "hr").forEach { assertTrue("$it $key", all.getValue(it).getValue(key).values.all { v -> "%1\$d\u00A0%%" in v }) }
+            listOf("es", "de", "fr", "sv", "da", "fi", "cs", "hr", "uk", "ru").forEach { assertTrue("$it $key", all.getValue(it).getValue(key).values.all { v -> "%1\$d\u00A0%%" in v }) }
             translations.forEach { (language, map) ->
                 val sides = listOf("%%%1\$d", "%1\$d%%", "%1\$d\u00A0%%")
                 assertTrue("$language $key", map.getValue(key).values.all { v -> sides.any { it in v } })
@@ -202,7 +204,8 @@ class StringResourcesTest {
         val banned = "piper|supertonic|\\beco\\b|\\beko\\b|power saver|güç tasarrufu|standart|thermal|termal|" +
             "térmic|thermisch|ahorro de energía|energiesparmodus|thermique|termic|économie d’énergie|risparmio energetico|" +
             "economia de energia|economisire|termisk|energisparläge|strömsparläge|strømspar|energiebesparing|virransäästö|" +
-            "standaard|termiczn|termáln|termikus|termičk|hemat daya|standar|tiêu chuẩn|tiết kiệm"
+            "standaard|termiczn|termáln|termikus|termičk|hemat daya|standar|tiêu chuẩn|tiết kiệm|" +
+            "термічн|термическ|стандарт|\\bеко\\b|\\bэко\\b|енергозбереж|енергоощад|энергосбереж|экономи[ия] (энергии|заряда)"
         val notices = listOf("autoeco_", "listening_notice_", "listening_lowered_help", "narration_fallback_", "cd_engine", "settings_voices_help")
         all.forEach { (language, lang) ->
             // German "Standard" is plain speech; everywhere else it named the retired engine. Swedish, Danish and Dutch use

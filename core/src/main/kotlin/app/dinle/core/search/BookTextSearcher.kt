@@ -39,12 +39,16 @@ data class SearchResult(val hits: List<SearchHit>, val capped: Boolean) {
  * `cancion`); `ẞ` lowercases to `ß`, and `ß` ↔ `ss` is matched by the searcher, not here, to keep the fold one-to-one.
  * Every accented Latin letter does too (`ệ` → `e`, `ő` → `o`, `ș` → `s`), and the stroked ones that Unicode does not
  * decompose (`ł`, `đ`, `ø`). A letter that stands for two (`œ`, `æ`) only loses its case.
+ * Cyrillic drops only marks that spelling leaves optional: `ё` → `е`, which most Russian books print anyway, and the
+ * stressed `ѐ` and `ѝ`. `й`, `ї`, `і`, `є` and `ґ` are letters of their own ("їсти" is not "істи") and only lose case.
  */
 object TurkishFold {
     /** The folded form of [c]; any whitespace becomes a plain space, so a query's space matches a line break. */
     fun fold(c: Char): Char = when (c) {
         in LATIN -> latin[c - LATIN.first]
         in LATIN_ADDITIONAL -> latinAdditional[c - LATIN_ADDITIONAL.first]
+        'ё', 'Ё', 'ѐ', 'Ѐ' -> 'е'
+        'ѝ', 'Ѝ' -> 'и'
         else -> if (c.isWhitespace()) ' ' else c.lowercaseChar()
     }
 
@@ -125,8 +129,9 @@ class BookTextSearcher(
     /** Trims, collapses whitespace runs to one space and folds, so the query compares with folded text directly. */
     fun normalizeQuery(query: String): String {
         val out = StringBuilder(query.length)
-        for (c in query) {
-            if (c in COMBINING_MARKS) continue // a keyboard that types "e" + accent: the letter alone is its fold
+        // Composed first: a mark typed on its own must still make й or ї, whose bare и and і are other letters.
+        for (c in Normalizer.normalize(query, Normalizer.Form.NFC)) {
+            if (c in COMBINING_MARKS) continue // a mark with no composed letter: the letter alone is its fold
             val f = TurkishFold.fold(c)
             if (f != ' ') {
                 out.append(f)

@@ -175,10 +175,10 @@ class PreferencesBackupTest {
     @Test
     fun voicesMergePerKindAndKnownLanguageOnly() {
         val p = BackupPreferences(
-            voices = mapOf("QUALITY" to mapOf("tr" to 2, "de" to 5, "ru" to 4), "ECO" to mapOf("tr" to -1), "TURBO" to mapOf("en" to 9)),
+            voices = mapOf("QUALITY" to mapOf("tr" to 2, "de" to 5, "ja" to 4), "ECO" to mapOf("tr" to -1), "TURBO" to mapOf("en" to 9)),
         )
         val restored = PreferencesBackup.applyPreferences(custom, p)
-        // v1.8.0: "de" is a known language now; "ru" still is not.
+        // v1.8.0: "de" is a known language now; "ja" still is not.
         assertEquals(mapOf(BookLanguage.EN to 3, BookLanguage.TR to 2, BookLanguage.DE to 5), restored.qualityVoiceIds)
         assertEquals(mapOf(BookLanguage.TR to 1), restored.ecoVoiceIds)
     }

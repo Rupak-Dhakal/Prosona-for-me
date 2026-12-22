@@ -77,11 +77,13 @@ class SupertonicGenerationTest {
     }
 
     @Test
-    fun spanishAndGermanReachTheModelUntouched() {
-        // sherpa decomposes accents itself: with 2.0.3, NFC and NFD input give the same samples for both languages.
+    fun otherLanguagesReachTheModelUntouched() {
+        // sherpa decomposes accents itself: with 2.0.3, NFC and NFD input give the same samples for Spanish and German.
         for ((language, text) in listOf(
             BookLanguage.ES to "Mañana el pingüino comió allá, ¿sí? ¡Él también! ÁÉÍÓÚÜÑ",
             BookLanguage.DE to "Schöne Grüße, Mädchen, über die Straße. ÄÖÜẞ",
+            BookLanguage.UK to "Їхній ґанок і п'ять єдиних щитів. ІЇЄҐЙ",
+            BookLanguage.RU to "Ещё ёлка, объём и мышь. ЁЙЪЫЭ",
         )) {
             assertEquals(text, SupertonicGeneration.sanitizeForSupertonic(text, language))
             assertEquals(language.tag, SupertonicGeneration.config(SynthesisParams(language), voiceCount = 10).extra?.get("lang"))

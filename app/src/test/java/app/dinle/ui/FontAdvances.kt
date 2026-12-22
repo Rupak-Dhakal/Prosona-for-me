@@ -6,9 +6,10 @@ import java.nio.ByteBuffer
 /**
  * Real glyph widths for the fit budgets, read from a bundled font's `cmap` (format 4) and `hmtx` tables, with no
  * Android or AWT needed. [BOLD] is Noto Sans Bold: a little wider than the Roboto Medium the UI labels are drawn in,
- * so a label that fits by it fits on the phone.
+ * so a label that fits by it fits on the phone. The bundled Noto Sans has no Cyrillic, so those letters are measured in
+ * Literata SemiBold, whose Cyrillic is as wide as Noto Sans Bold's (within about 3%) and wider than Roboto Medium's.
  */
-internal class FontAdvances(file: File) {
+internal class FontAdvances(file: File, private val fallback: FontAdvances? = null) {
     private val data: ByteBuffer = ByteBuffer.wrap(file.readBytes())
     private val tables: Map<String, Int> = (0 until u16(4)).associate { i ->
         val at = 12 + 16 * i
@@ -43,13 +44,17 @@ internal class FontAdvances(file: File) {
     /** Whether the font has a glyph of its own for [c]. */
     fun has(c: Char): Boolean = glyph(c) != 0
 
-    /** The width of [text] in sp at [sizeSp]. A character the font lacks counts as a full em. */
-    fun widthSp(text: String, sizeSp: Float): Float = text.sumOf { c ->
+    /** The width of [text] in sp at [sizeSp]. A character neither the font nor its fallback has counts as a full em. */
+    fun widthSp(text: String, sizeSp: Float): Float = text.sumOf { em(it) ?: fallback?.em(it) ?: 1.0 }.toFloat() * sizeSp
+
+    private fun em(c: Char): Double? {
         val g = glyph(c)
-        if (g == 0) 1.0 else u16(tables.getValue("hmtx") + 4 * minOf(g, hMetrics - 1)).toDouble() / unitsPerEm
-    }.toFloat() * sizeSp
+        return if (g == 0) null else u16(tables.getValue("hmtx") + 4 * minOf(g, hMetrics - 1)).toDouble() / unitsPerEm
+    }
 
     companion object {
-        val BOLD: FontAdvances by lazy { FontAdvances(File("src/main/res/font/noto_sans_bold.ttf")) }
+        val BOLD: FontAdvances by lazy { 
+            FontAdvances(File("src/main/res/font/noto_sans_bold.ttf"), FontAdvances(File("src/main/res/font/literata_semibold.ttf")))
+        }
     }
 }
