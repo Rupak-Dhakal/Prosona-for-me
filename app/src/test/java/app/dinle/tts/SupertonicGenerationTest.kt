@@ -12,16 +12,38 @@ import org.junit.Test
 class SupertonicGenerationTest {
     @Test
     fun normalSpeedReachesTheModelAsOnePointZero() {
-        val config = SupertonicGeneration.config(SynthesisParams(BookLanguage.TR, speed = 1.0f), voiceCount = 10)
+        val config = SupertonicGeneration.config(SynthesisParams(BookLanguage.TR, speed = 1.0f), voiceCount = 10, text = "")
         assertEquals(1.0f, config.speed, 0f)
     }
 
     @Test
     fun theCalibratedTempoIsForwardedUnscaled() {
-        for (speed in listOf(0.5f, 0.9f, 0.96f, 1.05f, 2.0f)) {
-            val config = SupertonicGeneration.config(SynthesisParams(BookLanguage.EN, speed = speed), voiceCount = 10)
-            assertEquals("speed $speed", speed, config.speed, 0f)
+        for (language in BookLanguage.entries - BookLanguage.VI) for (speed in listOf(0.5f, 0.9f, 0.96f, 1.05f, 2.0f)) {
+            for (text in listOf("", "x".repeat(240))) {
+                val config = SupertonicGeneration.config(SynthesisParams(language, speed = speed), voiceCount = 10, text = text)
+                assertEquals("$language at speed $speed", speed, config.speed, 0f)
+            }
         }
+    }
+
+    /** v1.8.0: in long Vietnamese sentences the model plans twice the time they need: stalls, repeats, lost words. */
+    @Test
+    fun longVietnameseSentencesArePacedInsideTheRangeTheModelCanSpeak() {
+        fun vi(speed: Float, length: Int) =
+            SupertonicGeneration.config(SynthesisParams(BookLanguage.VI, speed = speed), voiceCount = 10, text = "x".repeat(length)).speed
+        for (speed in listOf(0.5f, 0.9f, 1.05f, 2.0f)) assertEquals("a short one is right as it is", speed, vi(speed, 30), 1e-4f)
+        for (length in listOf(75, 240)) {
+            // The three presets stay apart, in the same proportion as in every other language.
+            assertEquals(1.44f, vi(0.90f, length), 1e-4f)
+            assertEquals(1.536f, vi(0.96f, length), 1e-4f)
+            assertEquals(1.68f, vi(1.05f, length), 1e-4f)
+            // Outside 1.2 to 2.0 words are lost, so the slowest and the fastest settings stop there.
+            assertEquals(1.2f, vi(0.5f, length), 1e-4f)
+            assertEquals(2.0f, vi(2.0f, length), 1e-4f)
+        }
+        val byLength = (0..240).map { vi(0.9f, it) }
+        assertEquals("no jump back and no step between two lengths", byLength.sorted(), byLength)
+        assertTrue(byLength.zipWithNext().all { (a, b) -> b - a < 0.02f })
     }
 
     @Test
@@ -29,6 +51,7 @@ class SupertonicGenerationTest {
         val config = SupertonicGeneration.config(
             SynthesisParams(BookLanguage.TR, voiceId = 12, speed = 0.9f, numSteps = 3),
             voiceCount = 10,
+            text = "",
         )
         assertEquals(3, config.numSteps)
         assertEquals(9, config.sid) // clamped to the model's speakers
@@ -88,7 +111,7 @@ class SupertonicGenerationTest {
             BookLanguage.RU to "Ещё ёлка, объём и мышь. ЁЙЪЫЭ",
         )) {
             assertEquals(text, SupertonicGeneration.sanitizeForSupertonic(text, language))
-            assertEquals(language.tag, SupertonicGeneration.config(SynthesisParams(language), voiceCount = 10).extra?.get("lang"))
+            assertEquals(language.tag, SupertonicGeneration.config(SynthesisParams(language), voiceCount = 10, text = "").extra?.get("lang"))
         }
     }
 
@@ -101,7 +124,7 @@ class SupertonicGenerationTest {
         assertEquals("“चलो.” दायकु फल चारि. एक.", hi("“चलो।” दायकु फल चारि॥ १ ॥"))
         assertEquals("क्या? हाँ! तीन दशमलव पाँच रुपये, ठीक है.", hi("क्या? हाँ! 3.5 रुपये, ठीक है."))
         assertEquals("राम। गया॥", SupertonicGeneration.sanitizeForSupertonic("राम। गया॥", BookLanguage.EN))
-        assertEquals("hi", SupertonicGeneration.config(SynthesisParams(BookLanguage.HI), voiceCount = 10).extra?.get("lang"))
+        assertEquals("hi", SupertonicGeneration.config(SynthesisParams(BookLanguage.HI), voiceCount = 10, text = "").extra?.get("lang"))
     }
 
     /** v1.8.0: digits and "؛" come out garbled, so words and "،" are given instead. Harakat and "؟" stay as they are. */
@@ -115,7 +138,7 @@ class SupertonicGenerationTest {
             assertEquals(ar("قرأ 25 صفحة."), ar(text))
         }
         assertEquals("पच्चीस؛", SupertonicGeneration.sanitizeForSupertonic("25؛", BookLanguage.HI))
-        assertEquals("ar", SupertonicGeneration.config(SynthesisParams(BookLanguage.AR), voiceCount = 10).extra?.get("lang"))
+        assertEquals("ar", SupertonicGeneration.config(SynthesisParams(BookLanguage.AR), voiceCount = 10, text = "").extra?.get("lang"))
     }
 
     /** v1.8.0: the main voice garbles digits everywhere but in English; Turkish arrives spelled (speakText). */
@@ -131,7 +154,7 @@ class SupertonicGenerationTest {
     @Test
     fun allTenVoicesAreSelectableInEveryLanguage() {
         for (language in BookLanguage.entries) {
-            val sids = (0..9).map { SupertonicGeneration.config(SynthesisParams(language, voiceId = it), voiceCount = 10).sid }
+            val sids = (0..9).map { SupertonicGeneration.config(SynthesisParams(language, voiceId = it), voiceCount = 10, text = "").sid }
             assertEquals((0..9).toList(), sids)
         }
     }

@@ -62,8 +62,8 @@ class SherpaSupertonicEngine(
 
     override fun synthesize(text: String, params: SynthesisParams, isCancelled: () -> Boolean): ShortArray? {
         check(!closed) { "engine closed" }
-        val config = SupertonicGeneration.config(params, voiceCount)
         val spoken = SupertonicGeneration.sanitizeForSupertonic(text, params.language)
+        val config = SupertonicGeneration.config(params, voiceCount, spoken)
         val audio = tts.generateWithConfigAndCallback(spoken, config, SherpaProgressCallback(isCancelled))
         if (isCancelled()) return null
         return Pcm.toTrimmedPcm16(audio.samples, audio.sampleRate)
@@ -84,14 +84,36 @@ internal object SupertonicGeneration {
     /**
      * Spec v3 §5.1: [SynthesisParams.speed] is already the final tempo (ProsodyPlanner.calibrateTempo, 0.5..2.0), so it
      * reaches the model unscaled, exactly as on Piper. The old hidden ×1.05 "natural pace" is now the BRISK preset.
+     * Vietnamese is the one exception ([modelSpeed]).
      */
-    fun config(params: SynthesisParams, voiceCount: Int): GenerationConfig = GenerationConfig(
-        speed = params.speed,
+    fun config(params: SynthesisParams, voiceCount: Int, text: String): GenerationConfig = GenerationConfig(
+        speed = modelSpeed(params, text),
         sid = params.voiceId.coerceIn(0, voiceCount - 1),
         numSteps = params.numSteps,
         // Fixed seed: re-listening to a sentence sounds the same (PLAN §3.5 baseline).
         extra = mapOf("lang" to params.language.tag, "seed" to SEED.toString()),
     )
+
+    /**
+     * v1.8.0, measured with sherpa-onnx 2.0.3: the longer a Vietnamese sentence, the more time the model plans for each
+     * word, up to about twice what it needs, and it fills that time with stalls and repeated words. Up to
+     * [VI_SHORT] characters its pace is right; from [VI_LONG] on it needs [VI_PACE] and at least [VI_SLOWEST], and
+     * above [VI_FASTEST] it drops words. With this every length is read at one pace, close to Piper's. It corrects the
+     * model's own clock, not the reader's tempo: the planner, the pauses and Piper keep [SynthesisParams.speed].
+     */
+    private fun modelSpeed(params: SynthesisParams, text: String): Float {
+        if (params.language != BookLanguage.VI) return params.speed
+        val long = ((text.length - VI_SHORT) / (VI_LONG - VI_SHORT)).coerceIn(0f, 1f)
+        val slowest = SLOWEST + (VI_SLOWEST - SLOWEST) * long
+        return (params.speed * (1f + (VI_PACE - 1f) * long)).coerceIn(slowest, VI_FASTEST)
+    }
+
+    private const val VI_SHORT = 30f
+    private const val VI_LONG = 75f
+    private const val VI_PACE = 1.6f
+    private const val VI_SLOWEST = 1.2f
+    private const val VI_FASTEST = 2.0f
+    private const val SLOWEST = 0.5f // the least SynthesisParams allows
 
     private const val COMBINING_CIRCUMFLEX = '\u0302'
 

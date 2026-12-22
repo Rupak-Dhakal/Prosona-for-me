@@ -75,14 +75,16 @@ class SpeakTextExportTest {
             }
             val calls = if (CommaBreathStitcher.breathes(plan.commaPauseMs, clauses)) clauses else listOf(segment.speakText)
             val params = SynthesisParams(language, speed = plan.ttsSpeed)
-            val generation = SupertonicGeneration.config(params, voiceCount = 10)
+            val supertonic = calls.map { SupertonicGeneration.sanitizeForSupertonic(it, language) }
+            val generations = supertonic.map { SupertonicGeneration.config(params, voiceCount = 10, text = it) }
+            val generation = generations.first()
             "{\"display\":${display.json()},\"speakText\":${segment.speakText.json()}," +
-                "\"supertonic\":${calls.map { SupertonicGeneration.sanitizeForSupertonic(it, language) }.json()}," +
+                "\"supertonic\":${supertonic.json()}," +
                 "\"piper\":${calls.map { PiperSentences.joinAbbreviations(it, language) }.json()}," +
                 "\"piperLetters\":${calls.joinToString(",", "[", "]") { call ->
                     PiperLetters.sentences(call, language).map { String(it, 0, it.size) }.json()
                 }}," +
-                "\"speed\":${plan.ttsSpeed},\"numSteps\":${generation.numSteps},\"seed\":${generation.extra!!.getValue("seed")}," +
+                "\"speed\":${plan.ttsSpeed},\"supertonicSpeeds\":${generations.map { it.speed }},\"numSteps\":${generation.numSteps},\"seed\":${generation.extra!!.getValue("seed")}," +
                 "\"gapMs\":${plan.trailingPauseMs},\"commaPauseMs\":${plan.commaPauseMs}}"
         }
     }
