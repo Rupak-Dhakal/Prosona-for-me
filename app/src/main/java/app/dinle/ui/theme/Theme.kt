@@ -1,14 +1,17 @@
 package app.dinle.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import app.dinle.data.AccentPalette
 import app.dinle.data.AppTheme
 import app.dinle.data.ReaderTheme
+import app.dinle.ui.common.readInLayoutDirection
 
 /** Spec §4.1: Paper and Sepia are light; Night and Black are dark. Black is the AMOLED palette (pure #000000). */
 enum class Palette(val isLight: Boolean) { PAPER(true), SEPIA(true), NIGHT(false), BLACK(false) }
@@ -56,7 +59,10 @@ val LocalAccentPalette = staticCompositionLocalOf { AccentPalette.TERRACOTTA }
 fun DinleTheme(appTheme: AppTheme, accent: AccentPalette, content: @Composable () -> Unit) {
     val palette = appTheme.resolve(isSystemInDarkTheme())
     CompositionLocalProvider(LocalAppPalette provides palette, LocalAccentPalette provides accent) {
-        DinleTheme(palette, content)
+        DinleTheme(palette) {
+            // The app's outermost node: it gives TalkBack the UI's direction, which the window's own root does not.
+            Box(Modifier.readInLayoutDirection(), propagateMinConstraints = true) { content() }
+        }
     }
 }
 

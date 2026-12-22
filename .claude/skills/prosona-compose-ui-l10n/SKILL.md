@@ -142,6 +142,9 @@ new input to the turn estimate becomes a key too.
 - **Time's** (`MediaDirection`, always left to right, Material's rule for media): the transport and the audio progress
   in `ListenBar` and the Listen stage. Their icons are never `autoMirrored`.
 
+TalkBack reads a window left to right unless a traversal group says otherwise (Material's `Surface` is not one):
+`DinleTheme` sets it for the app; every `AlertDialog` / `Dialog` needs `Modifier.readInLayoutDirection()`.
+
 A book's title in the chrome takes `forBookText()`, a figure such as `1.2×` takes `forFigures()`, a hand-drawn progress
 bar goes through `progressSpan`. Tests: `LayoutDirectionsTest`, `RtlAuditTest`, `HighlightGeometryTest`.
 

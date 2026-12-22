@@ -1,11 +1,13 @@
 package app.dinle.ui.reader
 
+import androidx.compose.ui.unit.dp
 import app.dinle.ui.ALL_LOCALES
 import app.dinle.ui.FontAdvances
 import app.dinle.ui.common.PILL_ICON_DP
 import app.dinle.ui.common.PILL_ICON_GAP_DP
 import app.dinle.ui.common.PILL_ICON_SIDE_DP
 import app.dinle.ui.common.PILL_LABEL_SIDE_DP
+import app.dinle.ui.common.pillWidth
 import app.dinle.ui.localeStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,6 +40,19 @@ class ListenBarFitTest {
                 assertTrue("$language $scale off: $name", textDp(name, scale) <= voiceRoomDp(null, scale))
             }
             assertTrue(language, textDp(strings.getValue("engine_quality"), 1.15f) <= voiceRoomDp("23:45", 1.15f))
+        }
+    }
+
+    /** "Lighter voice · auto" was cut in seven languages: beside "Chapter" the speed pill now gives up its icon for it. */
+    @Test
+    fun theSafetyNetsNameIsWholeBesideAnEndOfChapterTimer() {
+        for (language in ALL_LOCALES) {
+            val strings = localeStrings(language)
+            val label = { text: String -> textDp(text, 1.0f).dp }
+            val row = pillWidth(label(strings.getValue("engine_eco_auto")), icon = true) + pillWidth(label("1.2×"), icon = false) +
+                pillWidth(label(strings.getValue("dock_sleep_chapter_end")), icon = true) + DOCK_PILL_GAP_DP.dp * 2
+            // FontAdvances is a little wider than the phone's Roboto Medium; what it overstates here stays under 5 %.
+            assertTrue("$language $row", row <= (360 - 2 * DOCK_SIDE_PADDING_DP).dp * 1.05f)
         }
     }
 

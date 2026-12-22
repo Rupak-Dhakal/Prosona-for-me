@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -39,6 +40,7 @@ import app.dinle.data.AppTheme
 import app.dinle.playback.DowngradeReason
 import app.dinle.playback.EffectivePlaybackState
 import app.dinle.qa.ScreenAudit.flatten
+import app.dinle.ui.common.ConfirmRemoveDialog
 import app.dinle.ui.common.MiniPlayerBar
 import app.dinle.ui.common.MiniPlayerItem
 import app.dinle.ui.nav.Navigator
@@ -184,6 +186,10 @@ class LayoutMatrixTest {
                 fromStart = listOf(R.string.tab_now, R.string.tab_library, R.string.tab_journal),
                 part = { root -> root.flatten().lastOrNull { n -> n.children.count { it.isTab() } == MainTab.entries.size } },
             ) { app -> MainShell(app.container, remember { Navigator() }, MainTab.LIBRARY, onTab = {}, tabStates = rememberSaveableStateHolder()) },
+            // A dialog is a window of its own, with a reading order of its own.
+            Surface("ConfirmDialog") { _ ->
+                ConfirmRemoveDialog(stringResource(R.string.font_delete_title), stringResource(R.string.pending_delete_body), onConfirm = {}, onDismiss = {})
+            },
             Surface("MiniPlayer") { _ -> AtBottom { MiniPlayerBar(MiniPlayerItem(BOOK, playing = true), onOpen = {}, onPlayPause = {}) } },
         )
 

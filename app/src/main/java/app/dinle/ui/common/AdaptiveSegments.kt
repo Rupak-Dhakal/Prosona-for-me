@@ -122,7 +122,7 @@ private fun <T> SegmentRow(
     }
 }
 
-/** The same choice as full-width rows sharing one outline, each at least 48 dp tall. */
+/** The same choice as full-width rows sharing one outline, each with at least 48 dp of its own. */
 @Composable
 private fun <T> SegmentStack(options: List<SegmentOption<T>>, selected: T, onSelect: (T) -> Unit) {
     val colors = SegmentedButtonDefaults.colors()
@@ -206,7 +206,9 @@ private fun stackShape(index: Int, count: Int): Shape {
 internal val SEGMENT_PADDING: Dp = 12.dp
 private val SEGMENT_VERTICAL_PADDING = 8.dp
 private val STACK_PADDING = 16.dp
-private val STACK_ROW_MIN_HEIGHT = 48.dp
+
+/** 48 dp stay free for touch: a row in the middle gives one shared outline to the row above and one to the row below. */
+private val STACK_ROW_MIN_HEIGHT = 48.dp + SegmentedButtonDefaults.BorderWidth * 2
 
 /** Material's private IconSpacing beside a segment's check mark (SegmentedButton.kt, material3 1.5.0). */
 private val SEGMENT_ICON_SPACING = 8.dp
@@ -221,7 +223,7 @@ internal val STACK_RESERVED_WIDTH: Dp = STACK_PADDING * 2 + SegmentedButtonDefau
 /** The pieces a line break can separate. A no-break space keeps its neighbours together, so it does not split here. */
 internal fun segmentWords(label: String): List<String> = label.split(' ', '\n').filter { it.isNotEmpty() }
 
-private fun TextMeasurer.longestWordPx(label: String, style: TextStyle): Float =
+internal fun TextMeasurer.longestWordPx(label: String, style: TextStyle): Float =
     segmentWords(label).maxOfOrNull { measure(it, style, softWrap = false, maxLines = 1).size.width.toFloat() } ?: 0f
 
 /**

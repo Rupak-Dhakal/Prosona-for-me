@@ -31,6 +31,7 @@ import app.dinle.core.cast.VoiceCatalog
 import app.dinle.core.cast.VoiceGender
 import app.dinle.core.model.BookLanguage
 import app.dinle.data.cast.CastCharacter
+import app.dinle.ui.common.readInLayoutDirection
 
 @Composable
 internal fun traitBadge(gender: VoiceGender, age: VoiceAgeTone): String = stringResource(
@@ -71,6 +72,7 @@ internal fun VoicePickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.readInLayoutDirection(),
         title = { Text(title) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         text = {
@@ -114,6 +116,7 @@ internal fun VoicePickerDialog(
 internal fun MergeDialog(from: CastCharacter, candidates: List<CastCharacter>, onMerge: (CastCharacter) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.readInLayoutDirection(),
         title = { Text(stringResource(R.string.cast_merge_title, from.name)) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         text = {
@@ -145,6 +148,7 @@ internal fun MergeDialog(from: CastCharacter, candidates: List<CastCharacter>, o
 internal fun ResetDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.readInLayoutDirection(),
         title = { Text(stringResource(R.string.cast_reset_title)) },
         text = { Text(stringResource(R.string.cast_reset_body)) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

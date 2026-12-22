@@ -5,7 +5,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -54,6 +57,15 @@ fun UiDirection(content: @Composable () -> Unit) {
 fun MediaDirection(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
 }
+
+/**
+ * TalkBack reads what is inside in this place's own direction. Compose sorts each traversal group by the direction of
+ * the group's node, and the root of every window stays left to right whatever the language, so an Arabic row without a
+ * group of its own was read backwards. Material's `Surface` does not help: it only sets the retired `isContainer`.
+ * One at the top of each window ([app.dinle.ui.theme.DinleTheme], every dialog; `ModalBottomSheet` brings its own) and
+ * one wherever the direction changes inside it.
+ */
+fun Modifier.readInLayoutDirection(): Modifier = semantics { isTraversalGroup = true }
 
 /**
  * A book's own words (title, sentence) in the app's chrome: the order of the words and their punctuation follows the

@@ -67,12 +67,13 @@ import app.dinle.data.InstalledModel
 import app.dinle.ui.common.ConfirmRemoveDialog
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.SettingsGroup
+import app.dinle.ui.common.readInLayoutDirection
 import app.dinle.ui.common.screenMargin
 import app.dinle.ui.theme.CardShape
 import app.dinle.ui.theme.LocalPalette
 import app.dinle.ui.theme.TABULAR_NUMS
-import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /** Offline by construction: models come from the user's files; this link only opens the browser. */
 private const val MODELS_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models"
@@ -182,6 +183,7 @@ fun ModelsScreen(container: AppContainer, onBack: () -> Unit) {
     state.license?.let { notice ->
         AlertDialog(
             onDismissRequest = vm::licenseShown,
+            modifier = Modifier.readInLayoutDirection(),
             confirmButton = { TextButton(onClick = vm::licenseShown) { Text(stringResource(R.string.action_ok)) } },
             title = { Text(stringResource(R.string.voices_licence_title, notice.modelName)) },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

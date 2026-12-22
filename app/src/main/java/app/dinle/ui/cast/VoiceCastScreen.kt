@@ -50,6 +50,7 @@ import app.dinle.core.model.BookLanguage
 import app.dinle.data.cast.CastCharacter
 import app.dinle.tts.PreviewAvailability
 import app.dinle.ui.common.SectionTitle
+import app.dinle.ui.common.readInLayoutDirection
 import app.dinle.ui.settings.SettingsSwitchRow
 import app.dinle.ui.theme.CardShape
 
@@ -79,7 +80,7 @@ fun VoiceCastScreen(vm: VoiceCastViewModel, onDismiss: () -> Unit) {
     val canPreview = ui.preview == PreviewAvailability.READY
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Surface(Modifier.fillMaxSize().readInLayoutDirection(), color = MaterialTheme.colorScheme.surface) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.surface,
                 topBar = {
