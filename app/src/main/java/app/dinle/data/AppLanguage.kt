@@ -12,6 +12,10 @@ enum class AppLanguage(val tag: String?, val endonym: String?) {
     TR("tr", "Türkçe"),
     ES("es", "Español"),
     DE("de", "Deutsch"),
+    FR("fr", "Français"),
+    IT("it", "Italiano"),
+    PT("pt", "Português"),
+    RO("ro", "Română"),
     ;
 
     companion object {

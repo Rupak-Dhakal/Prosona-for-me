@@ -52,6 +52,10 @@ class StringResourcesTest {
         "tr" to "Kalite|Eko|Standart|Güç Tasarrufu",
         "es" to "Calidad|Estándar|Ahorro de energía",
         "de" to "Qualität|Öko|Stromsparmodus|Energiesparmodus",
+        "fr" to "Qualité|Standard|Éco|Économie d’énergie",
+        "it" to "Qualità|Risparmio energetico",
+        "pt" to "Qualidade|Economia de energia",
+        "ro" to "Calitate|Standard|Economisire energie",
     )
 
     private fun placeholders(values: List<String>): Set<String> =
@@ -83,13 +87,13 @@ class StringResourcesTest {
         }
     }
 
-    /** English writes "37%", Turkish "%37", Spanish and German "37 %" (with a no-break space); others one of the three. */
+    /** English writes "37%", Turkish "%37", Spanish, German and French "37 %" (with a no-break space); others one of the three. */
     @Test fun percentSignSidesFollowTheLanguage() {
         en.filterValues { e -> e.values.any { "%1\$d%%" in it } }.keys.forEach { key ->
             val trValues = tr.getValue(key).values
             assertTrue(key, trValues.all { "%%%1\$d" in it })
             assertTrue(key, trValues.none { "%1\$d%%" in it })
-            listOf("es", "de").forEach { assertTrue("$it $key", all.getValue(it).getValue(key).values.all { v -> "%1\$d\u00A0%%" in v }) }
+            listOf("es", "de", "fr").forEach { assertTrue("$it $key", all.getValue(it).getValue(key).values.all { v -> "%1\$d\u00A0%%" in v }) }
             translations.forEach { (language, map) ->
                 val sides = listOf("%%%1\$d", "%1\$d%%", "%1\$d\u00A0%%")
                 assertTrue("$language $key", map.getValue(key).values.all { v -> sides.any { it in v } })
@@ -160,7 +164,8 @@ class StringResourcesTest {
         assertEquals("Hafif ses", single(tr, "engine_eco"))
         listOf("engine_quality", "engine_eco").forEach { assertTrue(it, single(tr, it).length <= 10) }
         all.forEach { (language, map) ->
-            val retired = Regex("\\b(${listOfNotNull("Eco|Power Saver", retiredModeWords[language]).joinToString("|")})\\b")
+            // (?U): Java's \b is ASCII-only by default, so "Éco" or "Öko" after a space would never match.
+            val retired = Regex("(?U)\\b(${listOfNotNull("Eco|Power Saver", retiredModeWords[language]).joinToString("|")})\\b")
             map.forEach { (key, e) -> e.values.forEach { assertTrue("$language $key: $it", !retired.containsMatchIn(it)) } }
         }
     }
@@ -184,11 +189,12 @@ class StringResourcesTest {
         assertEquals("Cihaz ısındı — geçici olarak daha hafif bir ses kullanılıyor.", single(tr, "autoeco_hot"))
         assertEquals("Kesintisiz dinleme için geçici olarak daha hafif bir ses kullanılıyor.", single(tr, "autoeco_runway"))
         val banned = "piper|supertonic|\\beco\\b|\\beko\\b|power saver|güç tasarrufu|standart|thermal|termal|" +
-            "térmic|thermisch|ahorro de energía|energiesparmodus"
+            "térmic|thermisch|ahorro de energía|energiesparmodus|thermique|termic|économie d’énergie|risparmio energetico|" +
+            "economia de energia|economisire"
         val notices = listOf("autoeco_", "listening_notice_", "listening_lowered_help", "narration_fallback_", "cd_engine", "settings_voices_help")
         all.forEach { (language, lang) ->
             // German "Standard" is plain speech; everywhere else it named the retired engine.
-            val words = Regex("(?i)$banned" + if (language == "de") "" else "|standard|estándar")
+            val words = Regex("(?iU)$banned" + if (language == "de") "" else "|standard|estándar")
             lang.filterKeys { key -> notices.any { key.startsWith(it) } }.also { assertTrue(it.size >= 10) }.forEach { (key, e) ->
                 e.values.forEach { assertTrue("$key: $it", !words.containsMatchIn(it)) }
             }
