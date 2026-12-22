@@ -47,10 +47,12 @@ def canonical(text: str, probe: Probe) -> str:
     out = f" {normalize(text, probe.lang)} "
     for group in probe.same:
         first = normalize(group[0], probe.lang)
-        for form in sorted((normalize(g, probe.lang) for g in group[1:]), key=len, reverse=True):
+        for form in sorted((normalize(g, probe.lang) for g in group), key=len, reverse=True):
             # Whisper may write a compound number with or without its spaces.
             pattern = r"\s?".join(map(re.escape, form.replace(" ", "")))
-            out = re.sub(rf"(?<=\s){pattern}(?=\s)", first, out)
+            # Arabic writes "and" onto the next word.
+            joined = "(و?)" if probe.lang == "ar" else "()"
+            out = re.sub(rf"(?<=\s){joined}{pattern}(?=\s)", rf"\g<1> {first}", out)
     return " ".join(out.split())
 
 

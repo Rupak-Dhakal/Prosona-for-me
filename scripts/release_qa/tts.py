@@ -36,9 +36,19 @@ class Sweep:
             for engine in engines:
                 for key, probe in probes.items():
                     if key[0] == lang:
-                        yield from self._judge(engine.speak(lang, probe.id, chunks[key]), probe)
+                        yield from self._spoken(engine, probe, chunks[key])
             if info["supertonic"]:
                 yield from self._voices(supertonic, print_of, lang, info)
+
+    def _spoken(self, engine: Supertonic | Piper, probe: corpus.Probe, chunks: list[dict]) -> Iterator[Row]:
+        """Supertonic has a fixed seed. Piper draws new noise every time, so one bad take is no finding: two of three are."""
+        takes = [list(self._judge(engine.speak(probe.lang, probe.id, chunks), probe))]
+        failed = lambda rows: any(r.status == "FAIL" for r in rows)
+        if engine.name == "piper" and failed(takes[0]):
+            takes += [list(self._judge(engine.speak(probe.lang, probe.id, chunks), probe)) for _ in range(2)]
+            verdict = sum(map(failed, takes)) >= 2
+            takes = [t for t in takes if failed(t) == verdict]
+        yield from takes[-1]
 
     def _voices(self, engine: Supertonic, print_of: voices.VoicePrint, lang: str, info: dict) -> Iterator[Row]:
         """Voice 0–9: each speaks the app's preview line and its voice-test line."""
