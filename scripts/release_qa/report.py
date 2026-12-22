@@ -93,5 +93,10 @@ def write(rows: list[Row], out: Path, notes: list[str]) -> bool:
     if skipped:
         lines += ["## Not run", "", *(f"- {lang} · {what} ({host}): {_clean(why)}" for host, lang, what, why in skipped), ""]
     out.mkdir(parents=True, exist_ok=True)
+    # A first take that failed and was then outvoted leaves a recording nobody has to hear.
+    wanted = {r.file for r in failed}
+    for file in [*out.glob("clips/*.wav"), *out.glob("screens/*.png")]:
+        if str(file.relative_to(out)) not in wanted:
+            file.unlink()
     (out / "release-qa-report.md").write_text("\n".join(lines))
     return not failed

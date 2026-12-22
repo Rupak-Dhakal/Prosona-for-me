@@ -20,10 +20,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release-qa-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   ui:
     name: Screens (JVM + emulator)
@@ -109,7 +105,7 @@ jobs:
         if: env.PART != ''
         with:
           path: ~/.cache/prosona-release-qa
-          key: release-qa-${{ matrix.part }}-${{ env.PART }}-${{ hashFiles('scripts/release_qa/models.py', 'scripts/fdroid-fetch-sources.sh') }}
+          key: release-qa-${{ matrix.part }}-${{ hashFiles('scripts/release_qa/models.py', 'scripts/fdroid-fetch-sources.sh') }}
       - if: env.PART != ''
         run: |
           pip install -r scripts/release_qa/requirements.txt
