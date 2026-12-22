@@ -1,5 +1,7 @@
 package app.dinle.qa
 
+import android.app.LocaleManager
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -46,9 +48,9 @@ internal object QaDevice {
         while (true) {
             instrumentation.waitForIdleSync()
             val config = app.resources.configuration
-            // Below API 33 only the Activity's base context carries the app language.
-            val localeReady = app.container.appLocaleController.isLegacy ||
-                AppLanguage.fromLanguageTags(config.locales.toLanguageTags()) == language
+            // A process without an Activity is not told its new language; the system's own record is what the next one gets.
+            val chosen = if (Build.VERSION.SDK_INT >= 33) app.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags() else null
+            val localeReady = chosen == null || AppLanguage.fromLanguageTags(chosen) == language
             if (localeReady && kotlin.math.abs(config.fontScale - fontScale) < 0.01f) return
             check(System.currentTimeMillis() < deadline) { "device did not switch to ${language.tag} at $fontScale: $config" }
             Thread.sleep(50)
@@ -64,7 +66,7 @@ internal object QaDevice {
     }
 
     fun accessibilityFindings(rule: ComposeTestRule, root: SemanticsNodeInteraction): List<String> {
-        if (android.os.Build.VERSION.SDK_INT < 34) return emptyList()
+        if (Build.VERSION.SDK_INT < 34) return emptyList()
         rule.enableAccessibilityChecks()
         return try {
             root.tryPerformAccessibilityChecks()
