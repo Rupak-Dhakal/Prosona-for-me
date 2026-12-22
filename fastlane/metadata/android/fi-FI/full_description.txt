@@ -1,0 +1,14 @@
+Prosona on rauhallinen, lukeminen edellä suunniteltu EPUB- ja PDF-lukija Androidille. Kun kuuntelusta on apua, käytettävissäsi ovat valinnaiset neuroverkkoäänet, jotka toimivat omalla laitteellasi: silmien lepuuttamiseen, heikkonäköisenä tai lukivaikeuden kanssa lukemiseen tai kuunteluun liikkeellä ollessa kädet vapaina. Sovellus toimii 100-prosenttisesti ilman verkkoa: ei verkkolupia, ei telemetriaa eikä mitään pilvipalveluja.
+
+Tuo omat EPUB-tiedostosi ja tekstipohjaiset PDF-tiedostosi (Prosonassa ei ole valmiiksi ladattuja kirjoja) ja lue omaan tahtiisi. Jos lisäät äänipaketin, Prosona voi lukea ääneen ja korostaa tekstiä samalla lause lauseelta.
+
+Versioon 1.5.3 asti Prosonan nimi oli Dinle. Dinlellä tehdyt varmuuskopiot (.dinle.json, .dinle.zip) palautuvat Prosonaan sellaisinaan.
+
+Tärkeimmät ominaisuudet:
+- Miellyttävä lukeminen: vaihda vaakasuuntaisten sivujen ja pystysuuntaisen vierityksen välillä, valitse 14 mukana tulevasta fontista tai tuo omia .ttf/.otf-fontteja, säädä kirkkautta lukunäkymässä ilman järjestelmäasetusten lupia ja valitse teemaksi Paperi, Seepia, Yö tai AMOLED-musta.
+- Valinnainen neuroverkkopuhesynteesi ilman verkkoa: Supertonic 3 (korkealaatuinen) tai Piper VITS (kevyempi, akkua säästävä ääni) toimivat omalla laitteellasi sherpa-onnxin avulla. Internetiä ei tarvita sen jälkeen, kun olet tuonut äänimallit.
+- Moniääninen roolijako ilman verkkoa: näytelmät ja proosateokset analysoidaan automaattisesti, jotta kertoja ja hahmot saavat omat äänensä ilman, että puhemoottoria ladataan uudelleen.
+- Kirjasto ja Muistio: järjestä kirjat omiin hyllyihin, seuraa luku- ja kuunteluaikaasi, tallenna kirjanmerkkejä ja lainauksia muistiinpanoineen ja vie lainaukset .txt- tai .md-tiedostoon.
+- Ääntämissanakirja: korjaa, miten nimet, lyhenteet ja vieraskieliset sanat lausutaan joko kaikissa kirjoissa tai yksittäisessä kirjassa. Roomalaiset numerot tulkitaan asiayhteyden mukaan.
+- Paikallinen varmuuskopiointi ja palautus: vie ja palauta koko kirjastosi tila, lainaukset, tilastot, roolijaot ja halutessasi myös EPUB- ja PDF-tiedostot .prosona.json- tai .prosona.zip-tiedostona.
+- Yksityisyys lähtökohtana: ei INTERNET-lupaa, ei laajoja tallennustilan käyttöoikeuksia, avoin lähdekoodi GNU GPL v3.0 -lisenssillä.

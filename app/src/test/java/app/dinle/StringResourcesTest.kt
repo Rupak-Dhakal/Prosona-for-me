@@ -56,6 +56,11 @@ class StringResourcesTest {
         "it" to "Qualità|Risparmio energetico",
         "pt" to "Qualidade|Economia de energia",
         "ro" to "Calitate|Standard|Economisire energie",
+        // "Standard" is the everyday Swedish and Danish word for "default", and "Standaard" the Dutch one.
+        "sv" to "Kvalitet|Eko|Energisparläge|Strömsparläge",
+        "da" to "Kvalitet|Øko|Strømbesparelse|Strømsparetilstand",
+        "nl" to "Kwaliteit|Energiebesparing|Energiebesparingsmodus",
+        "fi" to "Laatu|Eko|Virransäästö|Virransäästötila",
     )
 
     private fun placeholders(values: List<String>): Set<String> =
@@ -87,13 +92,13 @@ class StringResourcesTest {
         }
     }
 
-    /** English writes "37%", Turkish "%37", Spanish, German and French "37 %" (with a no-break space); others one of the three. */
+    /** English writes "37%", Turkish "%37", Spanish, German, French, Swedish, Danish and Finnish "37 %" (with a no-break space); others one of the three. */
     @Test fun percentSignSidesFollowTheLanguage() {
         en.filterValues { e -> e.values.any { "%1\$d%%" in it } }.keys.forEach { key ->
             val trValues = tr.getValue(key).values
             assertTrue(key, trValues.all { "%%%1\$d" in it })
             assertTrue(key, trValues.none { "%1\$d%%" in it })
-            listOf("es", "de", "fr").forEach { assertTrue("$it $key", all.getValue(it).getValue(key).values.all { v -> "%1\$d\u00A0%%" in v }) }
+            listOf("es", "de", "fr", "sv", "da", "fi").forEach { assertTrue("$it $key", all.getValue(it).getValue(key).values.all { v -> "%1\$d\u00A0%%" in v }) }
             translations.forEach { (language, map) ->
                 val sides = listOf("%%%1\$d", "%1\$d%%", "%1\$d\u00A0%%")
                 assertTrue("$language $key", map.getValue(key).values.all { v -> sides.any { it in v } })
@@ -190,10 +195,12 @@ class StringResourcesTest {
         assertEquals("Kesintisiz dinleme için geçici olarak daha hafif bir ses kullanılıyor.", single(tr, "autoeco_runway"))
         val banned = "piper|supertonic|\\beco\\b|\\beko\\b|power saver|güç tasarrufu|standart|thermal|termal|" +
             "térmic|thermisch|ahorro de energía|energiesparmodus|thermique|termic|économie d’énergie|risparmio energetico|" +
-            "economia de energia|economisire"
+            "economia de energia|economisire|termisk|energisparläge|strömsparläge|strømspar|energiebesparing|virransäästö|" +
+            "standaard"
         val notices = listOf("autoeco_", "listening_notice_", "listening_lowered_help", "narration_fallback_", "cd_engine", "settings_voices_help")
         all.forEach { (language, lang) ->
-            // German "Standard" is plain speech; everywhere else it named the retired engine.
+            // German "Standard" is plain speech; everywhere else it named the retired engine. Swedish, Danish and Dutch use
+            // the word for "default" elsewhere, but never in these notices.
             val words = Regex("(?iU)$banned" + if (language == "de") "" else "|standard|estándar")
             lang.filterKeys { key -> notices.any { key.startsWith(it) } }.also { assertTrue(it.size >= 10) }.forEach { (key, e) ->
                 e.values.forEach { assertTrue("$key: $it", !words.containsMatchIn(it)) }
