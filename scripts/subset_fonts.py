@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Dinle v1.4.0 — Font alt kümeleme ve Türkçe karakter doğrulama betiği.
+Prosona — Font alt kümeleme ve Türkçe karakter doğrulama betiği.
 
 Kullanım:
   python3 -m venv .venv-fonts && source .venv-fonts/bin/activate
@@ -219,7 +219,7 @@ def subset_one(src: Path, dst: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Dinle v1.4.0 font subsetter")
+    parser = argparse.ArgumentParser(description="Prosona font subsetter")
     parser.add_argument("--input", type=Path, required=True, help="Ham TTF/OTF klasörü")
     parser.add_argument("--output", type=Path, required=True, help="Hedef app/src/main/res/font klasörü")
     parser.add_argument("--only", nargs="+", metavar="AİLE", help="Yalnız bu res önekleri (ör. literata noto_sans)")
