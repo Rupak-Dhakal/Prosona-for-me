@@ -5,19 +5,11 @@ name: Prosona Supply Chain Audit
 # coordinate. Provenance checks hard-fail; the OSV scan is report-first so pre-existing transitive advisories do not
 # turn unrelated pull requests red.
 on:
+  # No paths filter on either trigger. "Dependency review" is a required check on main, and a workflow skipped by a
+  # filter never reports it, so a pull request that touches no dependency file could not be merged. Dependency review
+  # also compares a PR with its base commit's snapshot, so every commit on main needs one.
   pull_request:
     branches: [main]
-    paths:
-      - 'app/libs/**'
-      - 'app/src/main/assets/licenses.md'
-      - 'gradle/**'
-      - '*.gradle.kts'
-      - 'app/build.gradle.kts'
-      - 'core/build.gradle.kts'
-      - 'scripts/verify-vendored-aars.*'
-      - '.github/workflows/supply-chain-audit.yml'
-  # No paths filter: dependency review compares a PR with its base commit's snapshot, so every commit on main needs
-  # one, also after a merge that changes no dependency file.
   push:
     branches: [main]
   schedule:
