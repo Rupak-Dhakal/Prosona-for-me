@@ -18,6 +18,9 @@ core/build/
 # Local unframed screenshots
 docs/screenshots/raw/
 
+# PNGs and SVGs written by scripts/export-brand-assets.sh
+design/export/
+
 # F-Droid from-source native build (scripts/fdroid-*.sh)
 third_party_src/
 third_party_build/
