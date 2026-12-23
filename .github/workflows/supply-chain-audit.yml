@@ -62,6 +62,10 @@ jobs:
         with:
           # v6 defaults to a proprietary cache provider; "basic" keeps CI on the MIT actions/cache path v4 used.
           cache-provider: basic
+          # All Gradle jobs on main share one cache key, and the first to finish fills it for good. The jobs here finish
+          # before qa-gate but download no test libraries, so their save left qa-gate fetching those from Maven Central
+          # on every run, until it answered 429. They read the cache and leave the saving to qa-gate.
+          cache-read-only: true
           additional-arguments: --no-daemon
           # A GitHub API hiccup during submission becomes a warning, not a red check on unrelated work.
           dependency-graph-continue-on-failure: true
@@ -115,6 +119,8 @@ jobs:
         with:
           # v6 defaults to a proprietary cache provider; "basic" keeps CI on the MIT actions/cache path v4 used.
           cache-provider: basic
+          # As in dependency-submission: qa-gate saves the shared cache.
+          cache-read-only: true
 
       - name: Install osv-scanner (pinned, SHA-256 verified)
         run: |
