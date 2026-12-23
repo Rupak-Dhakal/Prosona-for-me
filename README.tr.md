@@ -1,6 +1,6 @@
 <p align="right"><a href="README.md">English</a> | Türkçe</p>
 
-<p align="center"><img src="docs/assets/logo.svg" width="112" height="112" alt="Prosona simgesi: açık bir kitap ve ondan yükselen ses"></p>
+<p align="center"><img src="docs/assets/logo.svg" width="112" height="112" alt="Prosona simgesi: ses dalgasına dönüşen kiremit rengi ayracıyla ciltli bir kitap"></p>
 
 <h1 align="center">Prosona: EPUB & TTS Reader</h1>
 
@@ -24,7 +24,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dist/readme/showcase-dark.png">
-    <img src="docs/screenshots/dist/readme/showcase-light.png" width="680" alt="İki Prosona ekranı: altı kitap kapağıyla Kitaplık ve okuyucuda The Wind in the Willows'un ilk sayfası (İngilizce arayüz)">
+    <img src="docs/screenshots/dist/readme/showcase-light.png" width="680" alt="İki Prosona ekranı: altı kitap kapağıyla Kitaplık ve okuyucuda Hamlet'ten bir sayfa (İngilizce arayüz)">
   </picture>
 </p>
 

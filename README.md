@@ -24,7 +24,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dist/readme/showcase-dark.png">
-    <img src="docs/screenshots/dist/readme/showcase-light.png" width="680" alt="Two Prosona screens: the Library with six book covers, and the first page of The Wind in the Willows in the reader">
+    <img src="docs/screenshots/dist/readme/showcase-light.png" width="680" alt="Two Prosona screens: the Library with six book covers, and a page of Hamlet in the reader">
   </picture>
 </p>
 

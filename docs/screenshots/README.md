@@ -9,14 +9,8 @@ that is missing is reported and left out.
 
 ## Where the current images come from
 
-They show the real v1.8.0 interface, but they were not taken on a phone. The app's own activity, importer, database and
-themes were run on a computer through the test harness in `app/src/sharedTest/java/app/dinle/qa`, which draws with
-Android's own graphics code. The books are sample files with public-domain titles. The Supertonic 3 voice was only
-registered, not installed, because no speech runs there, so the player is shown before playback starts and no sentence is
-highlighted.
-
-**Replace them with captures from a phone before you upload anything to Google Play.** Add your six files as described
-below and run the script; nothing else has to change.
+They are captures of v1.8.0 from a phone, taken in December 2026 and framed with the script. The books are public-domain
+titles. To replace them, add your six files as described below and run the script; nothing else has to change.
 
 ## 1. Capture
 
