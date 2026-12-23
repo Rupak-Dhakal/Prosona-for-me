@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="52" viewBox="0 0 300 52" role="img" aria-labelledby="title desc">
-  <title id="title">Türkçe oku</title>
-  <desc id="desc">Read this page in Turkish: a Turkish flag and TÜRKÇE OKU, with an arrow.</desc>
-  <rect x="1" y="1" width="298" height="50" rx="25" fill="#9A3F24" stroke="#C4664A" stroke-width="1.5"/>
-  <clipPath id="clip-tr"><rect x="22" y="16" width="30" height="20" rx="3"/></clipPath><g clip-path="url(#clip-tr)"><rect x="22" y="16" width="30" height="20" fill="#E30A17"/><circle cx="32.5" cy="26" r="5" fill="#FFFFFF"/><circle cx="33.75" cy="26" r="4" fill="#E30A17"/><polygon points="36,26 37.75,25.38 37.8,23.53 38.92,25 40.7,24.47 39.65,26 40.7,27.53 38.92,27 37.8,28.47 37.75,26.62" fill="#FFFFFF"/></g><rect x="22.25" y="16.25" width="29.5" height="19.5" rx="3" fill="none" stroke="#000000" stroke-opacity="0.18" stroke-width="0.5"/>
-  <text x="64" y="33" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif" font-size="19" font-weight="800" letter-spacing="1.6" fill="#FFFFFF">TÜRKÇE OKU</text>
-  <path d="M260 26 h18 M271 19 l7 7 -7 7" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

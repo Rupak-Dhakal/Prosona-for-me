@@ -5,9 +5,9 @@ Kendi EPUB ve metin tabanlı PDF kitaplarınızı ekleyin (Prosona içinde hazı
 Prosona, 1.5.3 sürümüne kadar Dinle adını taşıyordu. Dinle ile alınan yedekler (.dinle.json, .dinle.zip) Prosona'ya olduğu gibi geri yüklenir.
 
 Öne Çıkan Özellikler:
-- Rahat Okuma Deneyimi: Yatay Sayfalar ve dikey Kaydırma modları, 14 gömülü font + özel .ttf/.otf font desteği, sistem izni gerektirmeyen parlaklık çubuğu ve Kâğıt, Sepya, Gece, AMOLED Siyah temaları.
-- İsteğe Bağlı Çevrimdışı Nöral TTS: Supertonic 3 (yüksek kalite) ve Piper VITS (pil dostu Eco) motorlarını sherpa-onnx üzerinden doğrudan cihazınızda çalıştırın.
-- Çevrimdışı Çoklu Ses Kadrosu: Tiyatro ve roman kitaplarındaki karakterleri çevrimdışı analiz edip anlatıcı ve karakterlere ayrı sesler atar.
+- Rahat Okuma Deneyimi: Yatay Sayfalar ve dikey Kaydırma modları, 14 yazı tipi + özel .ttf/.otf font desteği, sistem izni gerektirmeyen parlaklık çubuğu ve Kâğıt, Sepya, Gece, AMOLED Siyah temaları.
+- İsteğe Bağlı Çevrimdışı Nöral TTS: Supertonic 3'ü sherpa-onnx üzerinden doğrudan cihazınızda çalıştırın: on ses, 22 dil. İsterseniz ekleyeceğiniz bir Piper sesi, telefon ısındığında bir süre devreye girer.
+- Çevrimdışı Çoklu Ses Kadrosu (Türkçe ve İngilizce kitaplar): Tiyatro ve roman kitaplarındaki karakterleri çevrimdışı analiz edip anlatıcı ve karakterlere ayrı sesler atar.
 - Kütüphane ve Günlük: Özel raflar oluşturun, okuma ve dinleme sürelerinizi takip edin, cümle yer imleri ve notlu alıntılar kaydedip .txt/.md olarak dışa aktarın.
 - Telaffuz Sözlüğü: İsim, kısaltma ve özel terimlerin okunuşunu genel veya kitaba özel olarak düzeltin; bağlamsal Roma rakamı desteğiyle doğal okuma elde edin.
 - Yerel Yedekleme ve Geri Yükleme: Tüm kitaplık durumunu, alıntıları, ses kadrolarını ve isteğe bağlı olarak EPUB ve PDF dosyalarını .prosona.json veya .prosona.zip olarak yedekleyin.

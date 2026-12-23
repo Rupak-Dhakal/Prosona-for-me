@@ -1,6 +1,7 @@
-# Dinle
+# Prosona
 
-Offline, FOSS (GPL-3.0-or-later) Android EPUB reader and neural-TTS audiobook player for English and Turkish.
+Offline, FOSS (GPL-3.0-or-later) Android EPUB and PDF reader and neural-TTS player for 22 languages.
+It was called Dinle up to v1.5.3: the package `app.dinle`, `DinleDatabase` and the `dinle:tts` tag keep that name on purpose.
 Two engines sit behind one `TtsEngine`: QUALITY = Supertonic 3, ECO = Piper/VITS, both running on sherpa-onnx.
 
 ## Reading the plan (token budget)

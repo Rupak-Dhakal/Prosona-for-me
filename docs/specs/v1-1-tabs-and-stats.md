@@ -1,6 +1,6 @@
 # v1.1: tabs, shelves and a reading journal
 
-Status: locked (2026-12-09). Roadmap: [`docs/ROADMAP.md`](../ROADMAP.md). Builds on
+Status: locked (2026-12-09). Its roadmap (v1.1 to v1.3) shipped in full and was removed. Builds on
 [`ui-polish-v1.md`](ui-polish-v1.md) ("Paper, Ink, Ember"); everything there still holds unless this file says otherwise.
 
 ## 0. How the work is split
