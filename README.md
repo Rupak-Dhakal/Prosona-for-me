@@ -1,6 +1,6 @@
 <p align="right">English | <a href="README.tr.md">Türkçe</a></p>
 
-<p align="center"><img src="docs/assets/logo.svg" width="112" height="112" alt="Prosona icon: an open book with sound rising from it"></p>
+<p align="center"><img src="docs/assets/logo.svg" width="112" height="112" alt="Prosona icon: a bound book with a terracotta bookmark waveform"></p>
 
 <h1 align="center">Prosona: EPUB & TTS Reader</h1>
 
