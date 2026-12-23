@@ -8,7 +8,7 @@ usage() {
   cat <<'TXT'
 Usage: scripts/export-brand-assets.sh <concept-a|concept-b|concept-c> [options]
 
-  --feature 1|2        feature graphic layout: 1 title page (default), 2 halftone
+  --feature 1|2        feature graphic layout: 1 title page, 2 halftone (default, the chosen one)
   --out DIR            output folder (default: design/export/<concept>)
   --renderer NAME      rsvg-convert, resvg, inkscape or playwright (default: the first one installed)
 
@@ -17,7 +17,7 @@ TXT
 }
 die() { printf 'error: %b\n' "$1" >&2; exit "${2:-1}"; }
 
-CONCEPT="" FEATURE=1 OUT="" RENDERER=""
+CONCEPT="" FEATURE=2 OUT="" RENDERER=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;

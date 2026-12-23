@@ -20,7 +20,7 @@ Everything else in this spec is for the implementer to build. No network access 
 
 | # | Decision |
 |---|---|
-| D1 | Launcher icon is Concept A, "Speaking Book": an open book with five voice bars rising from its spine. The exact geometry is in §7. |
+| D1 | Launcher icon is Concept A, "Speaking Book": an open book with five voice bars rising from its spine. The exact geometry is in §7. *Superseded: the icon is now concept B of [`design/`](../../design/README.md).* |
 | D2 | Every user-visible string moves to `res/values/strings.xml`, and full Turkish ships in `res/values-tr/strings.xml` in this pass (Appendix A). |
 | D3 | Literata (OFL-1.1) is the serif for headings and for book text. Four static styles are bundled under `res/font`. The UI body text stays in the system sans. |
 | D4 | App chrome follows the system light/dark setting: Paper when light, Night when dark. The reader adds its own theme choice: Auto (the default), Paper, Sepia, Night, Black. |
@@ -323,6 +323,8 @@ val bookStyle = TextStyle(
 ## 7. Icons
 
 ### 7.1 Launcher icon (D1)
+
+> Superseded. The launcher icon is now concept B, the bound book with a bookmark: see [`design/README.md`](../../design/README.md). The rest of this section is the original v1 icon, kept as a record.
 
 The glyph is an open book (two pages meeting at the spine) with five rounded voice bars rising from the spine. It spans x 30–78 and y 33–77 in the 108dp canvas. Its farthest point is 30.6dp from the centre, inside the 33dp safe-zone radius, so no launcher mask can clip it.
 

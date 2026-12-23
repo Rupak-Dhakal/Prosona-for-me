@@ -122,7 +122,7 @@ button { font: 600 16px "Source Sans 3", system-ui, sans-serif; color: #fff; bac
     </g>
 
     <!-- The mark the feature graphics use; the page and the export script point it at the chosen concept. -->
-    <g id="mark"><use href="#concept-a"/></g>
+    <g id="mark"><use href="#concept-b"/></g>
 
     <!-- Feature 1, title page: the name, the mark where a printer's device would sit, the imprint line. -->
     <g id="feature-1">
@@ -145,7 +145,7 @@ button { font: 600 16px "Source Sans 3", system-ui, sans-serif; color: #fff; bac
   </defs>
 </svg>
 
-<!-- Preview-only shapes: the squircle mask and the icon the app ships today. Never exported. -->
+<!-- Preview-only shapes: the squircle mask and the icon the app had before Concept B. Never exported. -->
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
     <clipPath id="squircle" clipPathUnits="objectBoundingBox"><path d="M1.0000,0.5000L0.9990,0.6975L0.9961,0.7601L0.9913,0.8049L0.9844,0.8405L0.9755,0.8701L0.9644,0.8952L0.9511,0.9168L0.9353,0.9353L0.9168,0.9511L0.8952,0.9644L0.8701,0.9755L0.8405,0.9844L0.8049,0.9913L0.7601,0.9961L0.6975,0.9990L0.5000,1.0000L0.3025,0.9990L0.2399,0.9961L0.1951,0.9913L0.1595,0.9844L0.1299,0.9755L0.1048,0.9644L0.0832,0.9511L0.0647,0.9353L0.0489,0.9168L0.0356,0.8952L0.0245,0.8701L0.0156,0.8405L0.0087,0.8049L0.0039,0.7601L0.0010,0.6975L0.0000,0.5000L0.0010,0.3025L0.0039,0.2399L0.0087,0.1951L0.0156,0.1595L0.0245,0.1299L0.0356,0.1048L0.0489,0.0832L0.0647,0.0647L0.0832,0.0489L0.1048,0.0356L0.1299,0.0245L0.1595,0.0156L0.1951,0.0087L0.2399,0.0039L0.3025,0.0010L0.5000,0.0000L0.6975,0.0010L0.7601,0.0039L0.8049,0.0087L0.8405,0.0156L0.8701,0.0245L0.8952,0.0356L0.9168,0.0489L0.9353,0.0647L0.9511,0.0832L0.9644,0.1048L0.9755,0.1299L0.9844,0.1595L0.9913,0.1951L0.9961,0.2399L0.9990,0.3025Z"/></clipPath>
@@ -159,11 +159,12 @@ button { font: 600 16px "Source Sans 3", system-ui, sans-serif; color: #fff; bac
 
 <main>
   <h1>Prosona brand studies</h1>
-  <p>Three icon directions and two feature graphics, for the maintainer to choose from. Prosona is prose plus persona: a
-  book’s text, given a calm human voice. Nothing here is in the app yet.</p>
+  <p>Three icon directions and two feature graphics, drawn for the maintainer to choose from. <strong>Concept B and layout 2 are
+  chosen</strong>, and the app’s launcher icon is concept B; the others stay here as a record. Prosona is prose plus persona: a
+  book’s text, given a calm human voice.</p>
 
   <section aria-labelledby="today">
-    <h2 id="today">The icon today</h2>
+    <h2 id="today">The icon before</h2>
     <div class="legacy">
       <div class="icon circle s112" data-icon="legacy"></div>
       <div class="icon circle s48" data-icon="legacy"></div>
@@ -177,11 +178,11 @@ button { font: 600 16px "Source Sans 3", system-ui, sans-serif; color: #fff; bac
 
   <section aria-labelledby="features">
     <h2 id="features">Feature graphic</h2>
-    <p>Both layouts work with every concept. Pick one to see them in its colours.</p>
+    <p>Both layouts work with every concept. Pick one to see them in its colours. The store graphic is layout 2 in concept B.</p>
     <div class="bar">
       <fieldset class="seg"><legend>Concept</legend>
-        <input type="radio" name="concept" id="pick-a" value="concept-a" checked><label for="pick-a">A</label>
-        <input type="radio" name="concept" id="pick-b" value="concept-b"><label for="pick-b">B</label>
+        <input type="radio" name="concept" id="pick-a" value="concept-a"><label for="pick-a">A</label>
+        <input type="radio" name="concept" id="pick-b" value="concept-b" checked><label for="pick-b">B</label>
         <input type="radio" name="concept" id="pick-c" value="concept-c"><label for="pick-c">C</label>
       </fieldset>
       <label class="check"><input type="checkbox" id="guides"> Show the 80 px safe margin</label>
@@ -189,12 +190,12 @@ button { font: 600 16px "Source Sans 3", system-ui, sans-serif; color: #fff; bac
     <div id="graphics">
       <figure class="feature">
         <svg viewBox="0 0 1024 500" role="img" aria-label="Prosona: EPUB &amp; TTS Reader. Read or listen, entirely offline."><use href="#feature-1"/><rect class="guide" x="80" y="80" width="864" height="340" fill="none" stroke="#E0218A" stroke-width="2" stroke-dasharray="8 6"/></svg>
-        <figcaption>Layout 1, title page. The mark sits where an old book carries its printer’s device.</figcaption>
+        <figcaption>Layout 1, title page (not chosen). The mark sits where an old book carries its printer’s device.</figcaption>
         <div class="command"><code data-feature="1"></code><button type="button">Copy command</button></div>
       </figure>
       <figure class="feature">
         <svg viewBox="0 0 1024 500" role="img" aria-label="Prosona: EPUB &amp; TTS Reader. Read or listen, entirely offline."><use href="#feature-2"/><rect class="guide" x="80" y="80" width="864" height="340" fill="none" stroke="#E0218A" stroke-width="2" stroke-dasharray="8 6"/></svg>
-        <figcaption>Layout 2, halftone. The dots are a printer’s screen and a loudspeaker’s grille; they may bleed, the words may not.</figcaption>
+        <figcaption>Layout 2, halftone (chosen). The dots are a printer’s screen and a loudspeaker’s grille; they may bleed, the words may not.</figcaption>
         <div class="command"><code data-feature="2"></code><button type="button">Copy command</button></div>
       </figure>
     </div>
@@ -241,8 +242,8 @@ const concepts = {
   },
   'concept-c': {
     name: 'C. Engraved resonance',
-    why: 'The book from today’s icon, cut like a linoprint. Its lines of text bend into arcs around a copper centre at the foot of the spine.',
-    weigh: 'The strongest link to the current icon, and the richest at large sizes. The finest arc is 2.4 px at 48 dp, so it has the most to lose on a low-density screen.'
+    why: 'The book from the earlier icon, cut like a linoprint. Its lines of text bend into arcs around a copper centre at the foot of the spine.',
+    weigh: 'The strongest link to the earlier icon, and the richest at large sizes. The finest arc is 2.4 px at 48 dp, so it has the most to lose on a low-density screen.'
   }
 };
 const NS = 'http://www.w3.org/2000/svg';
