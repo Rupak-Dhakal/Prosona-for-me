@@ -14,8 +14,8 @@ description: >-
 
 # Android Release Validation (Prosona)
 
-Prosona ships one codebase to three channels: signed GitHub Releases, an unsigned F-Droid source build, and (not yet
-wired) Google Play. Each channel re-checks the same promises: offline, arm64 only, reproducible, documented binaries.
+Prosona ships one codebase to three channels: signed GitHub Releases, an unsigned F-Droid source build, and a Google
+Play bundle. Each channel re-checks the same promises: offline, arm64 only, reproducible, documented binaries.
 A change that passes `:app:assembleDebug` can still break all three. This skill lists the promises and where each is
 enforced.
 
@@ -73,9 +73,15 @@ enforced.
   rebuilds the AARs from source (`scripts/fdroid-fetch-sources.sh`, `scripts/fdroid-build-libs.sh`), runs
   `:core:test :app:testDebugUnitTest :app:lintDebug :app:assembleRelease` with no signing env vars, and uploads the
   unsigned APK. Never add a signing step or a prebuilt binary to this path.
-- **Google Play (not wired yet):** no workflow builds an `.aab`. When added: `./gradlew :app:bundleRelease`, a
-  separate upload key enrolled in Play App Signing (never the GitHub release key), the same permission and ABI
-  checks on the bundle, and `includeInBundle = false` kept. Needs a PLAN reference before any new dependency.
+- **Google Play** (`.github/workflows/play-bundle.yml`, `workflow_dispatch` on an existing tag): builds
+  `:app:bundleRelease`, checks signer, version, permissions, ABI and the split APKs (pinned bundletool), and keeps the
+  `.aab` as a 3-day workflow artifact. Uploading it to Play Console is manual; it never goes on the GitHub release.
+  - Play **app signing key** = the existing GitHub release key (RSA 2048), so GitHub and Play installs can update each
+    other.
+  - Play **upload key** = a separate key, used only by `play-bundle.yml` (`PLAY_UPLOAD_*` secrets). Never upload with
+    the GitHub release key.
+  - `bundle { language { enableSplit = false } }` stays: with language splits, the in-app picker offers languages the
+    phone never downloaded. `includeInBundle = false` stays too. A new dependency needs a PLAN reference.
 
 ## 5. Supply chain and metadata
 
