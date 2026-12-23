@@ -12,6 +12,8 @@ core/build/
 *.jks
 *.keystore
 *.apk
+*.apks
+*.aab
 
 # Local unframed screenshots
 docs/screenshots/raw/

@@ -121,6 +121,11 @@ android {
         includeInBundle = false
     }
 
+    // Play: keep all UI languages in the base APK; a language split would leave the in-app picker without their strings.
+    bundle {
+        language { enableSplit = false }
+    }
+
     lint {
         // Turkish-I safety: an implicit-locale case conversion is a bug, not a style issue.
         error += "DefaultLocale"

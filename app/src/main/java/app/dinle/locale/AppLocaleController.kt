@@ -1,6 +1,5 @@
 package app.dinle.locale
 
-import android.annotation.SuppressLint
 import android.app.LocaleManager
 import android.content.Context
 import android.content.SharedPreferences
@@ -62,9 +61,8 @@ class AppLocaleController(
          * API < 33: the base context with the stored language applied, for `attachBaseContext`. It reads a plain
          * SharedPreferences value (not DataStore), so the Activity's start never waits on DataStore I/O.
          */
-        // Dinle ships as an APK (IzzyOnDroid or sideload), not a Play bundle: every language's strings are in it, so a
-        // language split cannot leave the picked language without resources.
-        @SuppressLint("AppBundleLocaleChanges")
+        // Safe in the Play bundle too: app/build.gradle.kts turns language splits off, so every install has every
+        // language's strings and the picked one always has its resources.
         fun wrap(base: Context): Context {
             if (usesFrameworkLocales(Build.VERSION.SDK_INT)) return base
             val tag = PrefsLocaleStore(prefs(base)).read().tag ?: return base
