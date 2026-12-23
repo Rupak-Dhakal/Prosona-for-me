@@ -1,179 +1,156 @@
 #!/usr/bin/env python3
-"""Tests for the README hero mode of frame_screenshots.py, on synthetic captures only (nothing is written to the repo).
+"""Tests for frame-screenshots.py. The captures here are flat colours in a temporary folder; nothing in this checkout changes.
 
-Run from the repository root (Python 3 and Pillow):
+Run from the repository root (Python 3, Pillow):
 
     python3 scripts/test_frame_screenshots.py
 """
 
 from __future__ import annotations
 
-import argparse
 import contextlib
+import importlib.util
 import io
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import frame_screenshots as fs  # noqa: E402
+sys.dont_write_bytecode = True  # leave no scripts/__pycache__ behind
+_spec = importlib.util.spec_from_file_location("frame_screenshots", Path(__file__).with_name("frame-screenshots.py"))
+fs = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = fs
+_spec.loader.exec_module(fs)
 
-W, H = 1220, 2712                       # the phone the README captures come from
-CROP_TOP, CROP_BOTTOM = 130, 140
-PAPER, NIGHT, AMOLED = (0xFA, 0xF6, 0xEF), (0x1C, 0x19, 0x15), (0x00, 0x00, 0x00)
-TEXT = {PAPER: (0x23, 0x1F, 0x1A), NIGHT: (0xE8, 0xDF, 0xD2), AMOLED: (0xD9, 0xD0, 0xC3)}
-CALM_TOP = (CROP_TOP + 40, CROP_TOP + 260)  # capture rows left empty under the status bar: where the pills belong
-TEXT_ROWS = range(CROP_TOP + 300, H - CROP_BOTTOM - 120, 64)
+RED, GREEN, BLUE = (200, 30, 30), (30, 160, 60), (30, 60, 200)
 
 
-def capture(bg: tuple[int, int, int], size: tuple[int, int] = (W, H)) -> Image.Image:
-    """A fake reader page: status bar, an empty top margin, then 'lines of text' as bars down to the bottom."""
-    im = Image.new("RGB", size, bg)
-    d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, size[0], CROP_TOP - 1), fill=(90, 90, 90))                 # status bar, cropped away
-    d.rectangle((0, size[1] - CROP_BOTTOM, size[0], size[1]), fill=(90, 90, 90))  # navigation bar, cropped away
-    for y in TEXT_ROWS:
-        for x in range(60, size[0] - 60, 140):
-            d.rectangle((x, y, x + 110, y + 26), fill=TEXT[bg])
-    return im
-
-
-def args(**over) -> argparse.Namespace:
-    base = dict(width=476, crop_top=CROP_TOP, crop_bottom=CROP_BOTTOM, label_pos="auto", handle_y=0.5)
-    base.update(over)
-    return argparse.Namespace(**base)
-
-
-def lum(px) -> float:
-    return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]
-
-
-def run(*argv: str) -> int:
-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        return fs.main(list(argv))
-
-
-class SplitScreenTest(unittest.TestCase):
+class FrameTest(unittest.TestCase):
     def setUp(self) -> None:
-        a = args()
-        self.shots = [fs.prepare(capture(bg), a, crop=True) for bg in (PAPER, NIGHT, AMOLED)]
-        self.screen = fs.split_screen([s.copy() for s in self.shots], ("Paper", "Night", "AMOLED"), a)
-        self.w, self.h = self.screen.size
-        self.cuts = fs.band_cuts(self.w, 3)
-        # A screen row between two text bars, well away from the handles (centre) and the pills (top).
-        first = (TEXT_ROWS[-3] + 40 - CROP_TOP) * self.w / W
-        self.gap_y = round(first)
-
-    def test_three_equal_bands_in_order(self) -> None:
-        self.assertEqual(self.shots[0].size, self.screen.size)
-        self.assertEqual([0, 159, 317, 476], self.cuts)
-        for i, bg in enumerate((PAPER, NIGHT, AMOLED)):
-            x = (self.cuts[i] + self.cuts[i + 1]) // 2
-            px = self.screen.getpixel((x, self.gap_y))
-            self.assertTrue(all(abs(a - b) <= 3 for a, b in zip(px[:3], bg)), f"band {i} at x={x}: {px} != {bg}")
-
-    def test_dividers_are_crisp_light_lines_at_the_thirds(self) -> None:
-        for cut in self.cuts[1:-1]:
-            for x in (cut - 1, cut):
-                self.assertGreater(lum(self.screen.getpixel((x, self.gap_y))), 225, f"divider pixel x={x}")
-            # Right of the line is a dark band again within a few px: a crisp line, not a smear.
-            self.assertLess(lum(self.screen.getpixel((cut + 5, self.gap_y))), 60, f"right of divider at {cut}")
-
-    def test_handles_are_round_with_dark_arrows(self) -> None:
-        cy = round(self.h * 0.5)
-        radius = max(12, round(self.w * 0.045))
-        for cut in self.cuts[1:-1]:
-            # Light disc above and below the arrows, inside the circle; dark beyond it in the Night/AMOLED band.
-            self.assertGreater(lum(self.screen.getpixel((cut + radius // 2, cy - radius // 2 - 2))), 200)
-            self.assertLess(lum(self.screen.getpixel((cut + radius + 6, cy - radius))), 60)
-            # The ◀ and ▶ glyphs: dark pixels left and right of the centre line.
-            for side in (-1, 1):
-                x = round(cut + side * radius * (0.24 + 0.27 * 0.4))
-                self.assertLess(lum(self.screen.getpixel((x, cy))), 110, f"arrow at x={x}")
-
-    def test_pills_contrast_with_their_band_and_sit_in_the_calm_margin(self) -> None:
-        # Placement is decided on the bare stitched page (the finished screen already has the pills on it).
-        y0 = fs.pill_top(fs.stitch(self.shots), self.cuts, ("Paper", "Night", "AMOLED"), "auto")
-        lo, hi = ((v - CROP_TOP) * self.w / W for v in CALM_TOP)
-        self.assertTrue(lo <= y0 and y0 + fs.pill_metrics(self.w)[1] <= hi, f"pills at y={y0}, calm strip {lo}..{hi}")
-        boxes = fs.pill_boxes(self.screen, self.cuts, ("Paper", "Night", "AMOLED"), y0)
-        for i, box in enumerate(boxes):
-            self.assertTrue(self.cuts[i] < box[0] and box[2] < self.cuts[i + 1], f"pill {i} leaves its band: {box}")
-            stat = ImageStat.Stat(self.screen.convert("L").crop(box))
-            self.assertGreater(stat.stddev[0], 20, f"pill {i} has no visible label")
-        paper_pill = ImageStat.Stat(self.screen.convert("L").crop(boxes[0])).median[0]
-        night_pill = ImageStat.Stat(self.screen.convert("L").crop(boxes[1])).median[0]
-        self.assertLess(paper_pill, 110, "an Ink pill on the Paper band")
-        self.assertGreater(night_pill, 150, "a Paper pill on the Night band")
-
-    def test_labels_must_match_the_bands(self) -> None:
-        with self.assertRaises(ValueError):
-            fs.split_screen([s.copy() for s in self.shots], ("Paper", "Night"), args())
-
-    def test_captures_of_different_sizes_are_refused(self) -> None:
-        odd = fs.prepare(capture(AMOLED, (1080, 2400)), args(), crop=True)
-        with self.assertRaises(ValueError):
-            fs.stitch([self.shots[0], self.shots[1], odd])
-
-
-class HeroModeTest(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        root = Path(self.tmp.name)
-        self.raw, self.out = root / "raw", root / "framed"
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.raw, self.out = Path(folder.name, "raw"), Path(folder.name, "dist")
         self.raw.mkdir()
-        self.out.mkdir()
 
-    def tearDown(self) -> None:
-        self.tmp.cleanup()
+    def capture(self, name: str, size: tuple[int, int] = (1080, 2340), colour=GREEN) -> Path:
+        """A capture with a red status bar (90 px) and a blue navigation bar (60 px)."""
+        image = Image.new("RGB", size, colour)
+        image.paste(RED, (0, 0, size[0], 90))
+        image.paste(BLUE, (0, size[1] - 60, size[0], size[1]))
+        path = self.raw / f"{name}.png"
+        image.save(path)
+        return path
 
-    def write_all_eight(self) -> None:
-        for name, bg in (("raw-reader-paper", PAPER), ("raw-reader-night", NIGHT), ("raw-reader-amoled", AMOLED),
-                         ("raw-now-paper", PAPER), ("raw-now-night", NIGHT), ("raw-now-amoled", AMOLED),
-                         ("raw-library-night", NIGHT), ("raw-voice-cast-amoled", AMOLED)):
-            capture(bg).save(self.raw / f"{name}.png")
+    def capture_all(self) -> None:
+        for screen in fs.SCREENS:
+            self.capture(screen.name)
 
-    def hero(self) -> int:
-        return run("--hero", "--raw", str(self.raw), "--out", str(self.out),
-                   "--crop-top", str(CROP_TOP), "--crop-bottom", str(CROP_BOTTOM))
+    def run_script(self, *args: str) -> tuple[int, str]:
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            try:
+                code = fs.main(["--raw", str(self.raw), "--out", str(self.out), *args])
+            except SystemExit as stop:
+                code = stop.code if isinstance(stop.code, int) else 1
+                said.write("" if isinstance(stop.code, int) else str(stop.code))
+        return code, said.getvalue()
 
-    def test_one_command_frames_four_phones_like_the_gallery(self) -> None:
-        self.write_all_eight()
-        self.assertEqual(0, self.hero())
-        capture(PAPER).save(self.raw / "01-now.png")
-        self.assertEqual(0, run("--raw", str(self.raw), "--out", str(self.out), "--only", "01-now",
-                                "--crop-top", str(CROP_TOP), "--crop-bottom", str(CROP_BOTTOM)))
-        with Image.open(self.out / "01-now.png") as gallery:
-            gallery_size = gallery.size
-        for name in ("04-reader-themes", "01-now-themes", "02-library-night", "07-voice-cast-amoled"):
-            with Image.open(self.out / f"{name}.png") as im:
-                self.assertEqual("PNG", im.format)
-                self.assertEqual(gallery_size, im.size, f"{name}: same bezel and shadow box as the gallery")
-                self.assertEqual((564, 1047), im.size)
-                rgba = im.convert("RGBA")
-                self.assertEqual(0, rgba.getpixel((0, 0))[3], "transparent around the shadow")
-                self.assertEqual(255, rgba.getpixel((im.width // 2, im.height // 2))[3], "an opaque screen")
+    def written(self) -> set[str]:
+        return {str(p.relative_to(self.out)) for p in self.out.rglob("*") if p.is_file()}
 
-    def test_a_hero_waiting_for_captures_keeps_its_old_png(self) -> None:
-        self.write_all_eight()
-        (self.raw / "raw-reader-amoled.png").unlink()
-        old = self.out / "04-reader-themes.png"
-        old.write_bytes(b"existing framed image")
-        self.assertEqual(0, self.hero())
-        self.assertEqual(b"existing framed image", old.read_bytes())
-        self.assertTrue((self.out / "01-now-themes.png").is_file())
-        self.assertTrue((self.out / "02-library-night.png").is_file())
-        self.assertTrue((self.out / "07-voice-cast-amoled.png").is_file())
+    def test_the_six_file_names_are_the_agreed_ones(self) -> None:
+        self.assertEqual(
+            [s.name for s in fs.SCREENS],
+            ["01-library-light", "01-library-dark", "02-reader-light", "02-reader-dark", "03-tts-player", "04-themes-fonts"],
+        )
 
-    def test_split_captures_of_different_sizes_fail(self) -> None:
-        self.write_all_eight()
-        capture(AMOLED, (1080, 2400)).save(self.raw / "raw-reader-amoled.png")
-        self.assertEqual(1, self.hero())
-        self.assertFalse((self.out / "04-reader-themes.png").exists())
+    def test_a_full_run_writes_both_sets_and_the_showcases(self) -> None:
+        self.capture_all()
+        code, said = self.run_script()
+        self.assertEqual(code, 0, said)
+        names = {f"{s.name}.png" for s in fs.SCREENS}
+        self.assertEqual(
+            self.written(),
+            {f"readme/{n}" for n in names} | {f"play/{n}" for n in names} | {"readme/showcase-light.png", "readme/showcase-dark.png"},
+        )
+
+    def test_play_images_are_opaque_1080_by_1920(self) -> None:
+        self.capture_all()
+        self.run_script("--set", "play")
+        for path in (self.out / "play").iterdir():
+            with Image.open(path) as image:
+                self.assertEqual((image.size, image.mode), ((1080, 1920), "RGB"), path.name)
+
+    def test_readme_images_have_a_clear_background_and_the_untouched_screen(self) -> None:
+        self.capture("02-reader-light")
+        self.run_script("--set", "readme")
+        with Image.open(self.out / "readme/02-reader-light.png") as image:
+            rgba = image.convert("RGBA")
+            for corner in ((0, 0), (rgba.width - 1, 0), (0, rgba.height - 1)):
+                self.assertEqual(rgba.getpixel(corner)[3], 0)
+            self.assertEqual(rgba.getpixel((rgba.width // 2, rgba.height // 2)), (*GREEN, 255))
+
+    def test_a_missing_capture_is_named_and_never_drawn(self) -> None:
+        self.capture("01-library-light")
+        code, said = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn("02-reader-dark.png", said)
+        self.assertIn("adb exec-out screencap -p", said)
+        self.assertEqual(self.written(), {"readme/01-library-light.png", "play/01-library-light.png"})
+
+    def test_no_captures_at_all_writes_nothing(self) -> None:
+        code, _ = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertFalse(self.out.exists())
+
+    def test_cropping_takes_the_system_bars_off(self) -> None:
+        self.capture("01-library-light")
+        self.run_script("--crop-top", "90", "--crop-bottom", "60", "--set", "play")
+        with Image.open(self.out / "play/01-library-light.png") as image:
+            colours = {c for _, c in image.getcolors(1 << 24)}
+        self.assertIn(GREEN, colours)
+        self.assertFalse({RED, BLUE} & colours, "a system bar is still in the picture")
+
+    def test_a_landscape_or_small_capture_is_refused(self) -> None:
+        self.capture("01-library-light", (2340, 1080))
+        code, said = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn("portrait", said)
+        self.capture("01-library-light", (360, 780))
+        code, said = self.run_script()
+        self.assertEqual(code, 1)
+        self.assertIn("720", said)
+
+    def test_a_crop_that_leaves_nothing_is_refused(self) -> None:
+        self.capture("01-library-light")
+        code, said = self.run_script("--crop-top", "2300")
+        self.assertEqual(code, 1)
+        self.assertIn("crop", said)
+
+    def test_the_captures_are_only_read(self) -> None:
+        path = self.capture("01-library-light")
+        before = path.read_bytes()
+        self.run_script("--crop-top", "90")
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual([p.name for p in self.raw.iterdir()], [path.name])
+
+    def test_captions_have_four_to_six_words_and_stay_inside_the_margin(self) -> None:
+        for screen in fs.SCREENS:
+            words = " ".join(screen.caption).split()
+            self.assertTrue(4 <= len(words) <= 6, screen.caption)
+            for line in screen.caption:
+                left, _, right, _ = fs.caption_font().getbbox(line)
+                self.assertLessEqual(right - left, fs.PLAY_SIZE[0] - 2 * fs.PLAY_MARGIN, line)
+
+    def test_two_runs_write_the_same_bytes(self) -> None:
+        self.capture("01-library-dark")
+        self.run_script()
+        first = {n: (self.out / n).read_bytes() for n in self.written()}
+        self.run_script()
+        self.assertEqual({n: (self.out / n).read_bytes() for n in self.written()}, first)
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()
