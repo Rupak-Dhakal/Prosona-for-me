@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="18 18 72 72" role="img" aria-label="Prosona">
+  <!-- The launcher icon as shipped. It gives way to the concept chosen in design/brand-preview.html. -->
+  <title>Prosona</title>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#9A3F24"/>
+  <path fill="#F6EEDF" d="M52.5,58C46,53.5 38,52.5 30,54.5L30,74C38,72 46,73 52.5,77Z M55.5,58C62,53.5 70,52.5 78,54.5L78,74C70,72 62,73 55.5,77Z"/>
+  <path fill="#F6EEDF" d="M42,40a1.8,1.8 0,0 1,1.8,1.8v2.4a1.8,1.8 0,0 1,-3.6,0v-2.4a1.8,1.8 0,0 1,1.8,-1.8zM48,37a1.8,1.8 0,0 1,1.8,1.8v8.4a1.8,1.8 0,0 1,-3.6,0v-8.4a1.8,1.8 0,0 1,1.8,-1.8zM54,33a1.8,1.8 0,0 1,1.8,1.8v16.4a1.8,1.8 0,0 1,-3.6,0v-16.4a1.8,1.8 0,0 1,1.8,-1.8zM60,37a1.8,1.8 0,0 1,1.8,1.8v8.4a1.8,1.8 0,0 1,-3.6,0v-8.4a1.8,1.8 0,0 1,1.8,-1.8zM66,40a1.8,1.8 0,0 1,1.8,1.8v2.4a1.8,1.8 0,0 1,-3.6,0v-2.4a1.8,1.8 0,0 1,1.8,-1.8z"/>
+</svg>
