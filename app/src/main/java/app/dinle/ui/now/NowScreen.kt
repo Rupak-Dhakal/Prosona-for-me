@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.dinle.AppContainer
 import app.dinle.R
+import app.dinle.ui.common.NoVoicesBanner
 import app.dinle.ui.common.AppBarActions
 import app.dinle.ui.common.DailyGoalSheet
 import app.dinle.ui.common.SectionTitle
@@ -106,7 +107,7 @@ fun NowScreen(container: AppContainer, navigator: Navigator) {
         ) {
             if (!state.hasVoices) {
                 item(key = "no-voices") {
-                    NowNoVoicesBanner(onGetVoices = { navigator.push(Route.Models) })
+                    NoVoicesBanner(onGetVoices = { navigator.push(Route.Models) })
                 }
             }
             if (state.isEmpty) {

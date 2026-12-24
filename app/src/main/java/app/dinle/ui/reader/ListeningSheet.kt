@@ -1,6 +1,7 @@
 package app.dinle.ui.reader
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -202,10 +203,16 @@ private fun VoiceSection(voice: VoiceChoice, onPick: (Int) -> Unit) {
     }
 }
 
-/** A tonal card row that opens something: icon, title and detail (both wrap), chevron. */
+/** A tonal card row that opens something: icon, title and detail (both wrap), chevron. The hairline lifts it off the sheet. */
 @Composable
-private fun LinkCard(icon: Int, title: String, detail: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
+private fun LinkCard(icon: Int, title: String, detail: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
         Row(
             Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -213,7 +220,7 @@ private fun LinkCard(icon: Int, title: String, detail: String, onClick: () -> Un
             Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(
                 painterResource(R.drawable.ic_chevron_right),
@@ -232,7 +239,12 @@ private fun SpeedSection(speed: Float, onCommit: (Float) -> Unit) {
     val label = speedLabel(draft)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         SectionTitle(stringResource(R.string.listening_speed), Modifier.weight(1f))
-        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS).forFigures(), modifier = Modifier.padding(top = 16.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TABULAR_NUMS).forFigures(),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 16.dp),
+        )
     }
     Slider(
         state = rememberFollowingSliderState(draft, SPEED_INNER_STEPS, SPEED_RANGE),
@@ -276,39 +288,16 @@ private fun SleepSection(listen: ListenState, onPick: (SleepTimer?) -> Unit) {
 @Composable
 private fun PronunciationSection(count: Int, onOpen: () -> Unit) {
     SectionTitle(stringResource(R.string.listening_pronunciation))
-    Surface(
+    LinkCard(
+        icon = R.drawable.ic_pronunciation,
+        title = if (count > 0) {
+            pluralStringResource(R.plurals.listening_pronunciation_count, count, count)
+        } else {
+            stringResource(R.string.listening_pronunciation_none)
+        },
+        detail = null,
         onClick = onOpen,
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_pronunciation),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-            Text(
-                if (count > 0) {
-                    pluralStringResource(R.plurals.listening_pronunciation_count, count, count)
-                } else {
-                    stringResource(R.string.listening_pronunciation_none)
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
-            )
-            Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
+    )
 }
 
 @Composable

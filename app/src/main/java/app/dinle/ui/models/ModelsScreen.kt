@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,13 +49,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -65,6 +70,7 @@ import app.dinle.R
 import app.dinle.core.tts.EngineKind
 import app.dinle.data.InstalledModel
 import app.dinle.ui.common.ConfirmRemoveDialog
+import app.dinle.ui.common.IconMedallion
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.SettingsGroup
 import app.dinle.ui.common.readInLayoutDirection
@@ -138,11 +144,19 @@ fun ModelsScreen(container: AppContainer, onBack: () -> Unit) {
             if (state.importing) item(key = "progress") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (state.models.isEmpty()) {
                 item(key = "empty") {
-                    Text(
-                        stringResource(R.string.voices_empty),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp).semantics { heading() },
-                    )
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        IconMedallion(R.drawable.ic_graphic_eq, size = 72.dp)
+                        Text(
+                            stringResource(R.string.voices_empty),
+                            style = MaterialTheme.typography.titleLarge,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
                 }
             }
             item(key = "intro") { IntroCard(startExpanded = state.models.isEmpty(), onOpenDownload = openDownloadPage) }
@@ -219,7 +233,12 @@ private fun AddVoiceFab(importing: Boolean, onClick: () -> Unit) {
 @Composable
 private fun IntroCard(startExpanded: Boolean, onOpenDownload: () -> Unit) {
     var expanded by rememberSaveable(startExpanded) { mutableStateOf(startExpanded) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = CardShape, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = CardShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column {
             Row(
                 Modifier
@@ -237,10 +256,12 @@ private fun IntroCard(startExpanded: Boolean, onOpenDownload: () -> Unit) {
                 Icon(painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more), contentDescription = null)
             }
             if (expanded) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Grows with the font scale, so the figure's 16 sp line still fits the disc at 200%.
+                val disc = maxOf(28.dp, with(LocalDensity.current) { 16.sp.toDp() } + 4.dp)
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     listOf(R.string.voices_step_1, R.string.voices_step_2, R.string.voices_step_3).forEachIndexed { i, step ->
                         Row(verticalAlignment = Alignment.Top) {
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(24.dp)) {
+                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(disc)) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         "${i + 1}",
@@ -249,10 +270,10 @@ private fun IntroCard(startExpanded: Boolean, onOpenDownload: () -> Unit) {
                                     )
                                 }
                             }
-                            Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                            Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp, top = 4.dp))
                         }
                     }
-                    TextButton(onClick = onOpenDownload) {
+                    FilledTonalButton(onClick = onOpenDownload) {
                         Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.voices_open_download), modifier = Modifier.padding(start = 8.dp))
                     }
@@ -264,8 +285,16 @@ private fun IntroCard(startExpanded: Boolean, onOpenDownload: () -> Unit) {
 
 @Composable
 private fun ModelRow(model: InstalledModel, onRemove: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    val colors = MaterialTheme.colorScheme
+    val lighter = model.kind == EngineKind.ECO
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The same icon and tint as the voice pill in the reader's dock, so a pack is recognised there.
+        IconMedallion(
+            if (lighter) R.drawable.ic_eco else R.drawable.ic_spark,
+            containerColor = if (lighter) colors.tertiaryContainer else colors.secondaryContainer,
+            contentColor = if (lighter) colors.onTertiaryContainer else colors.onSecondaryContainer,
+        )
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(model.displayName, style = MaterialTheme.typography.titleSmall)
             val languages = model.languages.sortedBy { it.ordinal }.joinToString(" ") { it.tag.uppercase() }
             val speakers = if (model.voiceCount > 1) " · " + pluralStringResource(R.plurals.voices_speakers, model.voiceCount, model.voiceCount) else ""
