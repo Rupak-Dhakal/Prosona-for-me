@@ -17,8 +17,11 @@ import app.dinle.data.Settings
 import app.dinle.importer.ModelManifest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -577,6 +580,182 @@ class PlaybackEngineTest {
         assertEquals(1, host.cancelledCalls)
         assertEquals(PlaybackStatus.PAUSED, engine.status)
         assertTrue(sink.queue.isEmpty())
+    }
+
+    // --- Stop and the sleep timer show at once; the native call they cancel is still joined ------------------------
+
+    /** Every status the UI is shown from now on, in order. */
+    private fun TestScope.recordStatuses(engine: PlaybackEngine): List<PlaybackStatus> {
+        val seen = mutableListOf<PlaybackStatus>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            engine.state.map { it.status }.distinctUntilChanged().collect { seen += it }
+        }
+        return seen
+    }
+
+    /** Playing segment 0 while segment 1 is in "native" code. */
+    private fun TestScope.playingWithABusyEngine(): PlaybackEngine {
+        val engine = engine(6)
+        host.blockFrom = 1
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        sink.hearNext()
+        runCurrent()
+        assertEquals(PlaybackStatus.PLAYING, engine.status)
+        return engine
+    }
+
+    @Test
+    fun stopShowsIdleWhileTheNativeCallStillRunsAndNothingBouncesBack() = runTest {
+        val engine = playingWithABusyEngine()
+        val oldEpoch = sink.acceptedEpoch
+        val seen = recordStatuses(engine)
+
+        engine.stop()
+        runCurrent() // no time passes: the call has not returned
+        assertEquals(0, host.cancelledCalls)
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+        assertEquals(0L, engine.state.value.bufferedMs)
+        assertEquals("the place is on its way to disk before anyone acts on IDLE", 1, positions.flushes)
+
+        // The old run's late callbacks: a sentence start, and then the call itself.
+        val saved = positions.saved.size
+        sink.fireStaleAudible(oldEpoch, SegmentRef(0, 1))
+        runCurrent()
+        host.gate.complete(Unit)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(1, host.cancelledCalls)
+        assertEquals(listOf(PlaybackStatus.PLAYING, PlaybackStatus.IDLE), seen)
+        assertEquals(SegmentRef(0, 0), engine.state.value.current)
+        assertEquals(saved, positions.saved.size)
+    }
+
+    @Test
+    fun theSleepTimerShowsPausedWhileTheNativeCallStillRunsAndResumeStartsCleanly() = runTest {
+        val engine = playingWithABusyEngine()
+        engine.setSleepTimer(SleepTimer.Minutes(1))
+        val seen = recordStatuses(engine)
+
+        advanceTimeBy(60_200)
+        runCurrent()
+        assertEquals(0, host.cancelledCalls)
+        assertEquals(PlaybackStatus.PAUSED, engine.status)
+        assertNull("the timer's pill goes with it", engine.sleepTimer.value)
+        assertNull(engine.state.value.sleepAtMillis)
+
+        engine.resume() // before the old call has returned: it waits for the join, then restarts the sentence
+        runCurrent()
+        assertEquals(0, host.cancelledCalls)
+        host.gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, host.cancelledCalls)
+        assertEquals(SegmentRef(0, 0), sink.hearNext().ref)
+        runCurrent()
+        assertEquals(
+            listOf(PlaybackStatus.PLAYING, PlaybackStatus.PAUSED, PlaybackStatus.BUFFERING, PlaybackStatus.PLAYING),
+            seen,
+        )
+    }
+
+    @Test
+    fun rapidStopsStayIdle() = runTest {
+        val engine = playingWithABusyEngine()
+        val seen = recordStatuses(engine)
+        repeat(3) { engine.stop() }
+        runCurrent()
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+        engine.stop() // and one more while the first still joins
+        runCurrent()
+        host.gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(PlaybackStatus.PLAYING, PlaybackStatus.IDLE), seen)
+
+        engine.play(FakeBook.id, SegmentRef(0, 2)) // no Stop is left over to swallow it
+        runCurrent()
+        assertEquals(SegmentRef(0, 2), sink.hearNext().ref)
+        runCurrent()
+        assertEquals(PlaybackStatus.PLAYING, engine.status)
+    }
+
+    @Test
+    fun playRightAfterStopWaitsForTheOldCallAndThenPlays() = runTest {
+        val engine = playingWithABusyEngine()
+        val seen = recordStatuses(engine)
+        val offered = sink.offered.size
+
+        engine.stop()
+        engine.play(FakeBook.id, SegmentRef(0, 3))
+        runCurrent()
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+        assertEquals("no new run beside the old call", offered, sink.offered.size)
+        assertFalse(sink.playing)
+
+        host.gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, host.cancelledCalls)
+        assertTrue(sink.offered.drop(offered).all { it.epoch == sink.acceptedEpoch })
+        assertEquals(SegmentRef(0, 3), sink.hearNext().ref)
+        runCurrent()
+        assertEquals(
+            listOf(PlaybackStatus.PLAYING, PlaybackStatus.IDLE, PlaybackStatus.PREPARING, PlaybackStatus.PLAYING),
+            seen,
+        )
+    }
+
+    @Test
+    fun stopWhileTheModelLoadsShowsIdleAndStartsNoRun() = runTest {
+        val engine = engine(4)
+        host.acquireGate = CompletableDeferred()
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        assertEquals(PlaybackStatus.PREPARING, engine.status)
+        val seen = recordStatuses(engine)
+
+        engine.stop()
+        runCurrent()
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+        host.acquireGate!!.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(PlaybackStatus.PREPARING, PlaybackStatus.IDLE), seen)
+        assertTrue(host.synthStartedAt.isEmpty())
+        assertFalse(sink.playing)
+    }
+
+    @Test
+    fun aLoadThatFailsAfterStopShowsNoError() = runTest {
+        val engine = engine(4)
+        host.acquireGate = CompletableDeferred()
+        host.failingKinds += EngineKind.QUALITY
+        engine.play(FakeBook.id, SegmentRef(0, 0))
+        runCurrent()
+        val seen = recordStatuses(engine)
+        engine.stop()
+        runCurrent()
+        host.acquireGate!!.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(PlaybackStatus.PREPARING, PlaybackStatus.IDLE), seen)
+        assertNull(engine.state.value.error)
+    }
+
+    @Test
+    fun stopDuringASkipsJoinShowsIdleAndTheCommandsBeforeItDoNotUndoIt() = runTest {
+        val engine = playingWithABusyEngine()
+        engine.skip(+1)
+        runCurrent()
+        assertEquals(PlaybackStatus.BUFFERING, engine.status)
+        val seen = recordStatuses(engine)
+        val calls = host.synthStartedAt.size
+
+        engine.play(FakeBook.id, SegmentRef(0, 4)) // still in the inbox when Stop comes
+        engine.stop()
+        runCurrent()
+        assertEquals(PlaybackStatus.IDLE, engine.status)
+        host.gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(PlaybackStatus.BUFFERING, PlaybackStatus.IDLE), seen)
+        assertEquals("no run starts only to be stopped", calls, host.synthStartedAt.size)
+        assertFalse(sink.playing)
     }
 
     @Test
