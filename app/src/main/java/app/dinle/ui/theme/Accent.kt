@@ -20,7 +20,7 @@ fun AccentPalette.tones(): AccentTones = when (this) {
     AccentPalette.SLATE_BLUE -> AccentTones(Color(0xFF2B5B84), Color(0xFF7EB0DC))
     AccentPalette.FOREST_GREEN -> AccentTones(Color(0xFF3B6B4C), Color(0xFF86B996))
     AccentPalette.CLARET_RED -> AccentTones(Color(0xFF943742), Color(0xFFDF868F))
-    AccentPalette.OCHRE_AMBER -> AccentTones(Color(0xFF92621E), Color(0xFFDFB26D))
+    AccentPalette.OCHRE_AMBER -> AccentTones(Color(0xFF7D541A), Color(0xFFDFB26D))
     AccentPalette.MUTED_TEAL -> AccentTones(Color(0xFF26686C), Color(0xFF75B8BC))
     AccentPalette.DUSTY_PLUM -> AccentTones(Color(0xFF6D4C7D), Color(0xFFB999C9))
     AccentPalette.GRAPHITE_INK -> AccentTones(Color(0xFF4A4642), Color(0xFFB8B2AC))
@@ -37,8 +37,8 @@ private const val TEXT_FLOOR = 4.5
  * the default is the table of Color.kt bit for bit, Sepia's and AMOLED's own terracotta shades included.
  *
  * The roles come from the base tone's hue in HSL, so every accent gets containers of the same weight. A light tone
- * that falls under 4.5:1 on the palette's sheet colour (Ochre on Sepia) is deepened in 1 % lightness steps until it
- * passes; the spec's tones themselves are never lightened.
+ * that falls under 4.5:1 on the palette's sheet colour is deepened in 1 % lightness steps until it passes. None does
+ * since v1.8.1 made Ochre darker; the step stays as the guard for a new tone. Tones are never lightened.
  */
 fun ColorScheme.withAccent(palette: Palette, accent: AccentPalette): ColorScheme {
     if (accent == AccentPalette.TERRACOTTA) return this

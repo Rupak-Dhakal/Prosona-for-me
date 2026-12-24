@@ -13,12 +13,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/order-afk/Prosona/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/order-afk/Prosona?style=flat&labelColor=383029&color=9A3F24&label=release"></a>
-  <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-6B5B4B?style=flat&labelColor=383029"></a>
-  <img alt="Android 8.0 or later" src="https://img.shields.io/badge/Android-8.0%2B-6B5B4B?style=flat&labelColor=383029">
-  <img alt="100% offline" src="https://img.shields.io/badge/100%25-offline-4A6636?style=flat&labelColor=383029">
-  <img alt="22 languages" src="https://img.shields.io/badge/languages-22-6B5B4B?style=flat&labelColor=383029">
-  <img alt="INTERNET permission: none" src="https://img.shields.io/badge/INTERNET%20permission-none-4A6636?style=flat&labelColor=383029">
+  <a href="https://github.com/order-afk/Prosona/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/order-afk/Prosona?style=flat&labelColor=292521&color=9D4725&label=release"></a>
+  <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-6B5B4B?style=flat&labelColor=292521"></a>
+  <img alt="Android 8.0 or later" src="https://img.shields.io/badge/Android-8.0%2B-6B5B4B?style=flat&labelColor=292521">
+  <img alt="100% offline" src="https://img.shields.io/badge/100%25-offline-4A6636?style=flat&labelColor=292521">
+  <img alt="22 languages" src="https://img.shields.io/badge/languages-22-6B5B4B?style=flat&labelColor=292521">
+  <img alt="INTERNET permission: none" src="https://img.shields.io/badge/INTERNET%20permission-none-4A6636?style=flat&labelColor=292521">
 </p>
 
 <p align="center">
@@ -64,7 +64,7 @@ Prosona comes without books. It opens your own DRM-free EPUB files and PDFs that
   </tr>
 </table>
 
-Everything below is in v1.8.0. The last column says where a feature ends.
+Everything below is in v1.8.1. The last column says where a feature ends.
 
 | Feature | What it does | Limits |
 |---|---|---|

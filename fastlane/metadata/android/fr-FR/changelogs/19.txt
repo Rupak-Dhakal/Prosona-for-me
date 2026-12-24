@@ -1,0 +1,1 @@
+Nouvelle icône pour l’application et les notifications, et des couleurs plus chaudes en thème clair et sombre. Les écrans des voix sont plus clairs et la couleur Ambre se lit mieux. Persona trouve maintenant les personnages des pièces de Standard Ebooks (en anglais). Toujours entièrement hors ligne.

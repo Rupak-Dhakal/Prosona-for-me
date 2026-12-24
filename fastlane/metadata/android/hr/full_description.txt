@@ -6,9 +6,10 @@ Prosona se do verzije 1.5.3 zvala Dinle. Sigurnosne kopije izrađene u aplikacij
 
 Glavne značajke:
 - Ugodno čitanje: biraj između vodoravnih stranica i okomitog pomicanja, između 14 ugrađenih fontova ili uvezi vlastite .ttf/.otf fontove, prilagodi svjetlinu u čitaču bez sistemskih dozvola i odaberi temu Papir, Sepija, Noć ili AMOLED crnu.
-- Neobavezna neuronska sinteza govora bez interneta: Supertonic 3 (visoke kvalitete) radi lokalno na tvom uređaju putem sherpa-onnx i čita hrvatski. Lakši Piper VITS glasovi, koji štede bateriju, postoje za neke druge jezike; za hrvatski nisu dostupni. Nakon uvoza glasovnih modela internet nije potreban.
-- Glasovna podjela bez interneta: analizira drame i prozu kako bi pripovjedaču i likovima dodijelila različite glasove, bez ponovnog učitavanja glasovnog modela. Automatska dodjela glasova zasad nije dostupna za hrvatski.
+- Neobavezna neuronska sinteza govora bez interneta: Supertonic 3 radi lokalno na tvom uređaju putem sherpa-onnx: deset glasova koji čitaju 22 jezika, među njima i hrvatski. Za neke druge jezike možeš dodati i glas Piper, koji nakratko preuzima čitanje kad se telefon zagrije; za hrvatski nije dostupan. Nakon uvoza glasovnih modela internet nije potreban.
+- Glasovna podjela bez interneta: kad Prosona prepozna tko govori (osobito u dramama), ti biraš glas svakog lika. Automatska dodjela glasova zasad nije dostupna za hrvatski.
 - Knjige i Dnevnik: složi knjige na vlastite police, prati vrijeme čitanja i slušanja, spremaj oznake i citate s bilješkama te izvezi citate u .txt ili .md.
 - Rječnik izgovora: ispravi kako se izgovaraju imena, kratice i strane riječi, za sve knjige ili samo za jednu.
 - Lokalna sigurnosna kopija i vraćanje: izvezi i vrati knjige, citate, statistiku, glasovne podjele i po želji EPUB i PDF datoteke kao .prosona.json ili .prosona.zip.
+- 22 jezika i pristupačnost: aplikacija i knjige na 22 jezika, arapski zdesna nalijevo i kontrole označene za TalkBack.
 - Privatnost u samoj izradi: nema dozvole INTERNET, nema širokih dozvola za pohranu, a licencija je otvorenog koda GNU GPL v3.0.

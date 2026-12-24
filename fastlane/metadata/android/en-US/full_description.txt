@@ -11,4 +11,5 @@ Key Features:
 - Full Library & Journal: Organize books into custom shelves, track reading and listening time, save sentence bookmarks and annotated quotes, and export quotes to .txt or .md.
 - Pronunciation Dictionary: Fix how names, abbreviations, and foreign terms are spoken globally or per book, plus contextual Roman numeral normalization.
 - Local Backup & Restore: Export and restore your entire library state, quotes, stats, voice casts, and optionally EPUB and PDF files as .prosona.json or .prosona.zip.
+- 22 Languages & Accessibility: The app and your books in 22 languages, right-to-left layout for Arabic, and controls labelled for TalkBack.
 - Privacy by Design: Zero INTERNET permission, zero broad storage permissions, and GNU GPL v3.0 open-source license.

@@ -6,9 +6,10 @@ A Prosonát az 1.5.3-as verzióig Dinle néven ismerhetted. A Dinle biztonsági 
 
 Fő funkciók:
 - Kényelmes olvasás: válts a vízszintes lapozás és a függőleges görgetés között, válassz 14 beépített betűtípus közül, vagy importáld a saját .ttf/.otf betűtípusaidat, állítsd a fényerőt az olvasóban rendszerbeállítási engedély nélkül, és válassz a Papír, Szépia, Éjjel és AMOLED fekete témák közül.
-- Választható offline neurális felolvasás: a Supertonic 3 (kiváló hangzás) vagy a Piper VITS (könnyebb, akkumulátorbarát hang) helyben, az eszközödön fut a sherpa-onnx segítségével. A hangmodellek importálása után nincs szükség internetre.
-- Többhangú szereposztás offline: a drámákat és a prózát automatikusan elemzi, hogy külön hangot kapjon a narrátor és a szereplők, a motor újratöltése nélkül. Az automatikus hangkiosztás magyar nyelvű könyveknél még nem érhető el.
+- Választható offline neurális felolvasás: a Supertonic 3 helyben, az eszközödön fut a sherpa-onnx segítségével: tíz hang, amely 22 nyelven olvas. Ha a telefon felmelegszik, egy választható Piper-hang átveheti egy időre. A hangmodellek importálása után nincs szükség internetre.
+- Többhangú szereposztás offline: ha a Prosona felismeri, ki beszél (főleg színdarabokban), te választod ki minden szereplő hangját. Az automatikus hangkiosztás magyar nyelvű könyveknél még nem érhető el.
 - Teljes könyvtár és napló: rendezd a könyveket saját polcokra, kövesd az olvasással és hallgatással töltött időt, ments mondatkönyvjelzőket és jegyzetelt idézeteket, és exportáld az idézeteket .txt vagy .md formátumba.
 - Kiejtési szótár: javítsd a nevek, rövidítések és idegen szavak kiejtését minden könyvre vagy könyvenként.
 - Helyi biztonsági mentés és visszaállítás: a teljes könyvtárad, az idézetek, a statisztikák, a szereposztások és igény szerint az EPUB- és PDF-fájlok is exportálhatók és visszaállíthatók .prosona.json vagy .prosona.zip fájlként.
+- 22 nyelv és akadálymentesség: az alkalmazás és a könyvek 22 nyelven, az arab jobbról balra, a vezérlők pedig TalkBack-címkékkel.
 - Adatvédelem a tervezéstől fogva: nincs INTERNET engedély, nincs széles körű tárhely-hozzáférés, és nyílt forráskódú, GNU GPL v3.0 licenccel.

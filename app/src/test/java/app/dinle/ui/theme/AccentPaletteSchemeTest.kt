@@ -52,7 +52,7 @@ class AccentPaletteSchemeTest {
             AccentPalette.SLATE_BLUE to (0xFF2B5B84 to 0xFF7EB0DC),
             AccentPalette.FOREST_GREEN to (0xFF3B6B4C to 0xFF86B996),
             AccentPalette.CLARET_RED to (0xFF943742 to 0xFFDF868F),
-            AccentPalette.OCHRE_AMBER to (0xFF92621E to 0xFFDFB26D),
+            AccentPalette.OCHRE_AMBER to (0xFF7D541A to 0xFFDFB26D),
             AccentPalette.MUTED_TEAL to (0xFF26686C to 0xFF75B8BC),
             AccentPalette.DUSTY_PLUM to (0xFF6D4C7D to 0xFFB999C9),
             AccentPalette.GRAPHITE_INK to (0xFF4A4642 to 0xFFB8B2AC),
@@ -124,7 +124,7 @@ class AccentPaletteSchemeTest {
             assertEquals("$a AMOLED", t.dark, colorSchemeFor(Palette.BLACK, a).primary)
             assertEquals("$a Paper inverse", t.dark, colorSchemeFor(Palette.PAPER, a).inversePrimary)
             assertEquals("$a Night inverse", t.light, colorSchemeFor(Palette.NIGHT, a).inversePrimary)
-            // Sepia is darker paper: the tone is kept unless AA needs it deeper (only Ochre does), never lighter.
+            // Sepia is darker paper: the tone is kept unless AA needs it deeper, never lighter.
             val sepia = colorSchemeFor(Palette.SEPIA, a).primary
             assertTrue("$a Sepia", sepia == t.light || contrast(sepia, Color.White) > contrast(t.light, Color.White))
         }
@@ -152,7 +152,9 @@ class AccentPaletteSchemeTest {
                 val n = "$p $a"
                 check("$n primary/surface", c.primary, c.surface, 4.5)
                 check("$n primary/sheet", c.primary, c.surfaceContainerLow, 4.5)
-                check("$n primary/surfaceContainerHigh", c.primary, c.surfaceContainerHigh, 3.0)
+                // Dialogs sit on surfaceContainerHigh and their buttons are primary text. Sepia's own tones predate
+                // this rule; only Ochre is held to it there (ochreReadsOnEveryLightSurface).
+                check("$n primary/surfaceContainerHigh", c.primary, c.surfaceContainerHigh, if (p == Palette.SEPIA) 3.0 else 4.5)
                 check("$n primary icon/surfaceContainer", c.primary, c.surfaceContainer, 3.0)
                 check("$n onPrimary/primary", c.onPrimary, c.primary, 4.5)
                 check("$n onSurface/secondaryContainer", c.onSurface, c.secondaryContainer, 4.5)
@@ -164,6 +166,17 @@ class AccentPaletteSchemeTest {
                 check("$n onSecondaryContainer/secondaryContainer", c.onSecondaryContainer, c.secondaryContainer, 4.5)
             }
         }
+    }
+
+    /** v1.8.1: Ochre was 4.0:1 on Paper's dialogs. It now reads on Paper's every surface and on Sepia's dialogs. */
+    @Test
+    fun ochreReadsOnEveryLightSurface() {
+        val paper = colorSchemeFor(Palette.PAPER, AccentPalette.OCHRE_AMBER)
+        val sepia = colorSchemeFor(Palette.SEPIA, AccentPalette.OCHRE_AMBER)
+        check("Paper dialog", paper.primary, paper.surfaceContainerHigh, 4.5)
+        check("Paper highest", paper.primary, paper.surfaceContainerHighest, 4.5)
+        check("Paper selected chip", paper.primary, paper.secondaryContainer, 4.5)
+        check("Sepia dialog", sepia.primary, sepia.surfaceContainerHigh, 4.5)
     }
 
     /** Containers stay quiet: a tint of the surface, not a block of accent (eye comfort on long reads). */

@@ -6,9 +6,10 @@ Versioon 1.5.3 asti Prosonan nimi oli Dinle. Dinlellä tehdyt varmuuskopiot (.di
 
 Tärkeimmät ominaisuudet:
 - Miellyttävä lukeminen: vaihda vaakasuuntaisten sivujen ja pystysuuntaisen vierityksen välillä, valitse 14 mukana tulevasta fontista tai tuo omia .ttf/.otf-fontteja, säädä kirkkautta lukunäkymässä ilman järjestelmäasetusten lupia ja valitse teemaksi Paperi, Seepia, Yö tai AMOLED-musta.
-- Valinnainen neuroverkkopuhesynteesi ilman verkkoa: Supertonic 3 (korkealaatuinen) tai Piper VITS (kevyempi, akkua säästävä ääni) toimivat omalla laitteellasi sherpa-onnxin avulla. Internetiä ei tarvita sen jälkeen, kun olet tuonut äänimallit.
+- Valinnainen neuroverkkopuhesynteesi ilman verkkoa: Supertonic 3 toimii omalla laitteellasi sherpa-onnxin avulla: kymmenen ääntä, jotka lukevat 22 kieltä. Valinnainen Piper-ääni voi hetkeksi ottaa vuoron, kun puhelin on lämmin. Internetiä ei tarvita sen jälkeen, kun olet tuonut äänimallit.
 - Moniääninen roolijako ilman verkkoa: kun Prosona tunnistaa puhujat (etenkin näytelmissä), valitset itse kunkin hahmon äänen. Automaattinen äänten jako ei ole vielä käytössä suomenkielisissä kirjoissa.
 - Kirjasto ja Muistio: järjestä kirjat omiin hyllyihin, seuraa luku- ja kuunteluaikaasi, tallenna kirjanmerkkejä ja lainauksia muistiinpanoineen ja vie lainaukset .txt- tai .md-tiedostoon.
 - Ääntämissanakirja: korjaa, miten nimet, lyhenteet ja vieraskieliset sanat lausutaan joko kaikissa kirjoissa tai yksittäisessä kirjassa.
 - Paikallinen varmuuskopiointi ja palautus: vie ja palauta koko kirjastosi tila, lainaukset, tilastot, roolijaot ja halutessasi myös EPUB- ja PDF-tiedostot .prosona.json- tai .prosona.zip-tiedostona.
+- 22 kieltä ja esteettömyys: sovellus ja kirjat 22 kielellä, arabia oikealta vasemmalle ja TalkBackille nimetyt painikkeet.
 - Yksityisyys lähtökohtana: ei INTERNET-lupaa, ei laajoja tallennustilan käyttöoikeuksia, avoin lähdekoodi GNU GPL v3.0 -lisenssillä.

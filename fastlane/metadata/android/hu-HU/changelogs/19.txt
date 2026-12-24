@@ -1,0 +1,1 @@
+Új ikon az alkalmazásnak és az értesítéseknek, melegebb színek a világos és a sötét témában. A hangok képernyői áttekinthetőbbek, a Borostyán szín jobban olvasható. A Persona már megtalálja a Standard Ebooks (angol nyelvű) színdarabjainak szereplőit. Továbbra is teljesen offline.

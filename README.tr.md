@@ -13,12 +13,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/order-afk/Prosona/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/order-afk/Prosona?style=flat&labelColor=383029&color=9A3F24&label=s%C3%BCr%C3%BCm"></a>
-  <a href="LICENSE"><img alt="Lisans: GPL-3.0" src="https://img.shields.io/badge/lisans-GPL--3.0-6B5B4B?style=flat&labelColor=383029"></a>
-  <img alt="Android 8.0 veya üstü" src="https://img.shields.io/badge/Android-8.0%2B-6B5B4B?style=flat&labelColor=383029">
-  <img alt="%100 çevrimdışı" src="https://img.shields.io/badge/%25100-%C3%A7evrimd%C4%B1%C5%9F%C4%B1-4A6636?style=flat&labelColor=383029">
-  <img alt="22 dil" src="https://img.shields.io/badge/dil-22-6B5B4B?style=flat&labelColor=383029">
-  <img alt="INTERNET izni: yok" src="https://img.shields.io/badge/INTERNET%20izni-yok-4A6636?style=flat&labelColor=383029">
+  <a href="https://github.com/order-afk/Prosona/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/order-afk/Prosona?style=flat&labelColor=292521&color=9D4725&label=s%C3%BCr%C3%BCm"></a>
+  <a href="LICENSE"><img alt="Lisans: GPL-3.0" src="https://img.shields.io/badge/lisans-GPL--3.0-6B5B4B?style=flat&labelColor=292521"></a>
+  <img alt="Android 8.0 veya üstü" src="https://img.shields.io/badge/Android-8.0%2B-6B5B4B?style=flat&labelColor=292521">
+  <img alt="%100 çevrimdışı" src="https://img.shields.io/badge/%25100-%C3%A7evrimd%C4%B1%C5%9F%C4%B1-4A6636?style=flat&labelColor=292521">
+  <img alt="22 dil" src="https://img.shields.io/badge/dil-22-6B5B4B?style=flat&labelColor=292521">
+  <img alt="INTERNET izni: yok" src="https://img.shields.io/badge/INTERNET%20izni-yok-4A6636?style=flat&labelColor=292521">
 </p>
 
 <p align="center">
@@ -64,7 +64,7 @@ Prosona'nın içinde kitap bulunmaz. DRM'siz EPUB dosyalarınızı ve metin içe
   </tr>
 </table>
 
-Aşağıdakilerin hepsi v1.8.0'da var. Son sütun, özelliğin nerede bittiğini söyler.
+Aşağıdakilerin hepsi v1.8.1'de var. Son sütun, özelliğin nerede bittiğini söyler.
 
 | Özellik | Ne yapar | Sınırlar |
 |---|---|---|

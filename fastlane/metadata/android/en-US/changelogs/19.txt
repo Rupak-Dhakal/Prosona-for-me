@@ -1,0 +1,1 @@
+New look: a new app and notification icon, and warmer colors in the light and dark themes. The voice screens are clearer, and the Amber accent is easier to read. Persona now finds the characters in plays from Standard Ebooks. AMOLED stays pure black. Still fully offline.

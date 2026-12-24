@@ -6,9 +6,10 @@ Do verze 1.5.3 se Prosona jmenovala Dinle. Zálohy vytvořené v Dinle (.dinle.j
 
 Hlavní funkce:
 - Pohodlné čtení: přepínej mezi vodorovnými Stránkami a svislým Rolováním, vybírej ze 14 přibalených písem nebo importuj vlastní .ttf/.otf, upravuj jas přímo ve čtečce bez oprávnění k nastavení systému a zvol motiv Papír, Sépie, Noc nebo černý AMOLED.
-- Volitelná neuronová řeč offline: Supertonic 3 (vysoká kvalita) nebo Piper VITS (úsporný režim šetrný k baterii) běží přímo v tvém zařízení přes sherpa-onnx. Po importu hlasových modelů není potřeba internet.
-- Vícehlasé obsazení offline: automaticky analyzuje divadelní hry i prózu a přidělí vypravěči a postavám různé hlasy bez opětovného načítání enginu. Automatické přidělování hlasů zatím není dostupné pro knihy v češtině.
+- Volitelná neuronová řeč offline: Supertonic 3 běží přímo v tvém zařízení přes sherpa-onnx: deset hlasů, které čtou 22 jazyků. Když se telefon zahřeje, může ho na chvíli vystřídat volitelný hlas Piper. Po importu hlasových modelů není potřeba internet.
+- Vícehlasé obsazení offline: když Prosona rozpozná, kdo mluví (hlavně v divadelních hrách), hlas každé postavy vybíráš ty. Automatické přidělování hlasů zatím není dostupné pro knihy v češtině.
 - Knihovna a Deník: třiď knihy do vlastních poliček, sleduj čas čtení a poslechu, ukládej záložky u vět a citáty s poznámkami a exportuj citáty do .txt nebo .md.
 - Slovník výslovnosti: uprav, jak se vyslovují jména, zkratky a cizí výrazy, pro všechny knihy nebo pro jednu.
 - Místní zálohování a obnovení: exportuj a obnov celou knihovnu, citáty, statistiky, obsazení hlasů a volitelně i soubory EPUB a PDF jako .prosona.json nebo .prosona.zip.
+- 22 jazyků a přístupnost: aplikace i knihy ve 22 jazycích, arabština zprava doleva a ovládací prvky popsané pro TalkBack.
 - Soukromí už v návrhu: žádné oprávnění INTERNET, žádná široká oprávnění k úložišti a otevřená licence GNU GPL v3.0.

@@ -6,9 +6,10 @@ Fino alla versione 1.5.3 Prosona si chiamava Dinle. I backup creati con Dinle (.
 
 Funzioni principali:
 - Lettura comoda: scegli tra pagine orizzontali e scorrimento verticale, tra 14 caratteri inclusi o importa i tuoi (.ttf/.otf), regola la luminosità nel lettore senza permessi sulle impostazioni di sistema e scegli il tema Carta, Seppia, Notte o Nero AMOLED.
-- Voce neurale offline opzionale: usa Supertonic 3 (alta qualità) o Piper VITS (modalità Eco, che risparmia batteria) direttamente sul tuo dispositivo tramite sherpa-onnx. Dopo aver importato i modelli vocali non serve internet.
+- Voce neurale offline opzionale: usa Supertonic 3 direttamente sul tuo dispositivo tramite sherpa-onnx: dieci voci che leggono 22 lingue. Una voce Piper opzionale può subentrare per un po’ quando il telefono è caldo. Dopo aver importato i modelli vocali non serve internet.
 - Cast a più voci offline: quando Prosona riconosce chi parla (soprattutto nel teatro), scegli tu la voce di ogni personaggio. L’assegnazione automatica delle voci non è ancora disponibile per i libri in italiano.
 - Libreria e Diario completi: organizza i libri in scaffali personalizzati, tieni traccia del tempo di lettura e ascolto, salva segnalibri e citazioni annotate ed esporta le citazioni in .txt o .md.
 - Dizionario di pronuncia: correggi come vengono letti nomi, abbreviazioni e parole straniere, per tutti i libri o per uno solo.
 - Backup e ripristino locali: esporta e ripristina l’intera libreria, citazioni, statistiche, cast vocali e, se vuoi, i file EPUB e PDF come .prosona.json o .prosona.zip.
+- 22 lingue e accessibilità: app e libri in 22 lingue, arabo da destra a sinistra e controlli etichettati per TalkBack.
 - Privacy fin dalla progettazione: nessun permesso INTERNET, nessun permesso di accesso esteso alla memoria e licenza open source GNU GPL v3.0.
