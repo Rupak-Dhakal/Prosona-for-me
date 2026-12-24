@@ -1,5 +1,6 @@
 package app.dinle.ui.cast
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -49,6 +51,7 @@ import app.dinle.core.cast.VoiceCastMode
 import app.dinle.core.model.BookLanguage
 import app.dinle.data.cast.CastCharacter
 import app.dinle.tts.PreviewAvailability
+import app.dinle.ui.common.IconMedallion
 import app.dinle.ui.common.SectionTitle
 import app.dinle.ui.common.readInLayoutDirection
 import app.dinle.ui.settings.SettingsSwitchRow
@@ -154,11 +157,7 @@ fun VoiceCastScreen(vm: VoiceCastViewModel, onDismiss: () -> Unit) {
                     item { SectionTitle(stringResource(R.string.cast_characters)) }
                     if (ui.characters.isEmpty()) {
                         item {
-                            Text(
-                                stringResource(if (ui.analyzing || ui.cast == null) R.string.cast_empty_analyzing else R.string.cast_empty_none),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            EmptyCast(stringResource(if (ui.analyzing || ui.cast == null) R.string.cast_empty_analyzing else R.string.cast_empty_none))
                         }
                     }
                     items(ui.characters, key = { it.id }) { c ->
@@ -258,6 +257,23 @@ private fun ModeSection(ui: VoiceCastUi, onPick: (VoiceCastMode) -> Unit) {
     }
 }
 
+/** No characters (yet): a card like the ones that would be listed, so the section does not end in loose text. */
+@Composable
+private fun EmptyCast(text: String) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surfaceContainerLow, shape = CardShape, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconMedallion(R.drawable.ic_graphic_eq, containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant)
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(start = 16.dp),
+            )
+        }
+    }
+}
+
 /** The lighter voice is reading, so this book's cast waits for the main voice: said once, without blocking anything. */
 @Composable
 private fun FallbackNote(fallback: PersonaFallback) {
@@ -317,7 +333,13 @@ private fun CastRow(
     val previewLabel = stringResource(R.string.cast_preview_voice, name)
     val mergeLabel = stringResource(R.string.cast_merge)
     val changeLabel = stringResource(R.string.cast_change_voice)
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = CardShape, modifier = modifier.fillMaxWidth()) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = CardShape,
+        // The voice being heard right now is outlined; the outline takes no room, so no row moves.
+        border = if (previewing) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = modifier.fillMaxWidth(),
+    ) {
         Row(
             Modifier
                 .clickable(onClickLabel = changeLabel, onClick = onPick)
@@ -349,7 +371,17 @@ private fun CastRow(
 
 @Composable
 internal fun PreviewButton(previewing: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, label: String? = null) {
-    IconButton(onClick = onClick, enabled = enabled && !previewing, modifier = modifier) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled && !previewing,
+        // Disabled while it speaks, but not faded: the wave is what says so.
+        colors = if (previewing) {
+            IconButtonDefaults.iconButtonColors(disabledContentColor = MaterialTheme.colorScheme.primary)
+        } else {
+            IconButtonDefaults.iconButtonColors()
+        },
+        modifier = modifier,
+    ) {
         Icon(
             painterResource(if (previewing) R.drawable.ic_graphic_eq else R.drawable.ic_play),
             contentDescription = label,

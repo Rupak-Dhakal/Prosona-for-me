@@ -39,6 +39,20 @@ The launcher icon is concept B, drawn on the 108 dp canvas with everything insid
 
 These are copies: a change to concept B on the page has to be made in them too.
 
+The notification icon, `ic_stat_dinle.xml`, is a simpler cut of the monochrome one: four thinner bars and the bookmark,
+spaced so that they stay apart at 24 dp.
+
+The colours are in the app's Paper and Night palettes (`Color.kt`):
+
+| Colour | Paper (light) | Night (dark) |
+|---|---|---|
+| Parchment `#E9E0CF` | raised containers, text on dark | text, inverse surface |
+| Charcoal `#292521` | text, inverse surface | raised containers, text on the accent |
+| Terracotta `#CF5F33` | deepened to `#9D4725` | lightened to `#E3845F` |
+
+Terracotta itself is 3.0:1 on parchment and 3.9:1 on charcoal, under the 4.5:1 that text needs. It stays as it is only in
+the artwork. Sepia and AMOLED keep their own colours.
+
 ## Still to do: the store images
 
 `icon.png` and `featureGraphic.png` in `fastlane/metadata/android/en-US/images/` and `tr-TR/images/` are still the old

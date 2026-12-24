@@ -16,7 +16,7 @@ class AccentTones(val light: Color, val dark: Color)
 
 /** The tones the spec names. TERRACOTTA's are the Paper and Night primaries the palettes in Color.kt already carry. */
 fun AccentPalette.tones(): AccentTones = when (this) {
-    AccentPalette.TERRACOTTA -> AccentTones(Color(0xFF9A3F24), Color(0xFFF0A889))
+    AccentPalette.TERRACOTTA -> AccentTones(Color(0xFF9D4725), Color(0xFFE3845F))
     AccentPalette.SLATE_BLUE -> AccentTones(Color(0xFF2B5B84), Color(0xFF7EB0DC))
     AccentPalette.FOREST_GREEN -> AccentTones(Color(0xFF3B6B4C), Color(0xFF86B996))
     AccentPalette.CLARET_RED -> AccentTones(Color(0xFF943742), Color(0xFFDF868F))
@@ -34,7 +34,7 @@ private const val TEXT_FLOOR = 4.5
  * container (buttons, FAB, sliders, switches, rings, the play button, the spoken underline), secondaryContainer (the
  * selected chip, segmented button and tab indicator) and their Fixed twins. Surfaces, text, secondary, tertiary (Eco's
  * green) and error are left alone, so the reading surfaces look exactly as before. TERRACOTTA returns [base] itself:
- * the default is the pre-v1.6.1 scheme bit for bit, Sepia's and AMOLED's own terracotta shades included.
+ * the default is the table of Color.kt bit for bit, Sepia's and AMOLED's own terracotta shades included.
  *
  * The roles come from the base tone's hue in HSL, so every accent gets containers of the same weight. A light tone
  * that falls under 4.5:1 on the palette's sheet colour (Ochre on Sepia) is deepened in 1 % lightness steps until it
