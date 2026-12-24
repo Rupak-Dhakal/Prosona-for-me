@@ -1,6 +1,7 @@
 package app.dinle.data.cast
 
 import app.dinle.core.epub.BookIndexer
+import app.dinle.core.epub.DramaMarkup
 import app.dinle.core.epub.RawBlock
 import app.dinle.core.model.BlockKind
 import app.dinle.core.model.Book
@@ -28,10 +29,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CastAnalysisBackfillTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
     private val dao = FakeCastDao()
     private val repo = CastRepository(dao)
 
@@ -60,6 +68,7 @@ class CastAnalysisBackfillTest {
         Book(BookId(id), id, null, BookLanguage.EN, (0 until chapters).map { Chapter(it, "c$it", "C", 100, 100 * it) }, null, 1)
 
     private val books = mutableMapOf<String, Book>()
+    private val plays = mutableMapOf<String, Pair<ChapterText, DramaMarkup?>>()
     private val read = mutableListOf<Pair<String, Int>>()
     private var busy = false
     private var failOn: String? = null
@@ -70,8 +79,9 @@ class CastAnalysisBackfillTest {
         chapterText = { b, i ->
             if (b.id.value == failOn) error("broken EPUB")
             read += b.id.value to i
-            chapter(i, if (b.id.value in notesBooks) notes else dialogue)
+            plays[b.id.value]?.first ?: chapter(i, if (b.id.value in notesBooks) notes else dialogue)
         },
+        dramaMarkup = { b, _ -> plays[b.id.value]?.second },
         defaultVoice = { 1 },
         busy = { busy },
         dispatcher = StandardTestDispatcher(scheduler),
@@ -206,5 +216,32 @@ class CastAnalysisBackfillTest {
         assertEquals(5, kept.voiceId)
         assertTrue(kept.isUserLocked)
         assertEquals(VoiceCastMode.INHERIT, cast.mode)
+    }
+
+    // ---- v1.8.1: BookCastAnalyzer.VERSION 3 → 4 gives an imported Standard Ebooks play its cast ----
+
+    @Test
+    fun aMarkedPlayLeftWithoutACastByVersion3GetsOneWithoutANewImport() = runTest {
+        val rows = (1..12).joinToString("") {
+            """<tr><td epub:type="z3998:persona">${if (it % 2 == 0) "Hamlet" else "Horatio"}</td><td>Line $it, my lord.</td></tr>"""
+        }
+        val file = tmp.newFile("play.epub")
+        ZipOutputStream(file.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("c0.xhtml"))
+            zip.write("""<html xmlns:epub="http://www.idpf.org/2007/ops"><body><table>$rows</table></body></html>""".toByteArray())
+        }
+        add("play")
+        books["play"] = book("play", chapters = 1)
+        val entry = Chapter(0, "c0.xhtml", "C", 0, 0)
+        plays["play"] = BookIndexer.chapterText(file, entry, BookLanguage.EN) to BookIndexer.dramaMarkup(file, entry, BookLanguage.EN)
+        repo.writeAnalysis(BookId("play"), BookCastAnalysis.EMPTY, narratorVoice = 1)
+        dao.setAnalysis("play", null, 7L, 3) // as the v1.8.0 analyzer left it: Persona greyed out
+
+        assertEquals(1, backfill(testScheduler).run())
+
+        val cast = repo.cast(BookId("play"))!!
+        assertEquals(PersonaAvailability.CAST_AVAILABLE, personaAvailability(cast))
+        assertEquals(CastStyle.DRAMA, cast.style)
+        assertEquals(setOf("Hamlet", "Horatio"), cast.characters.map { it.name }.toSet())
     }
 }

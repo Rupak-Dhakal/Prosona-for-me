@@ -2,11 +2,17 @@ package app.dinle.core.epub
 
 import app.dinle.core.model.BlockKind
 import app.dinle.core.model.BookLanguage
+import app.dinle.core.text.TextCleaner
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
 
 /** One cleaned, non-empty block of display text. v1.5.3: a `<br>` inside it is a '\n' (see [LineBreaks]). */
-data class RawBlock(val kind: BlockKind, val text: String)
+data class RawBlock(
+    val kind: BlockKind,
+    val text: String,
+    /** Its part in a play with semantic markup ([DramaMarkup]); it never changes [text]. Null for everything else. */
+    val drama: BlockDrama? = null,
+)
 
 /**
  * XHTML → display blocks (§3.2). Only text survives: no CSS or images. v1.6.2 (TEXT_PIPELINE_VERSION 2): unclosed
@@ -76,7 +82,8 @@ object XhtmlBlockExtractor {
         fun flush() {
             val text = buffer.cleaned()
             if (text.isNotEmpty()) {
-                out += RawBlock(kind, text)
+                val directions = buffer.directions()
+                out += RawBlock(kind, text, if (directions.isEmpty()) null else BlockDrama(directions = directions))
                 sink?.emitted(out.size - 1)
             }
             buffer.clear()
@@ -91,7 +98,9 @@ object XhtmlBlockExtractor {
                         // Flushing first also keeps a block element's id off the text that precedes it. An <hr> (a
                         // scene break) has no text of its own: it only ends the text before it.
                         flush()
+                        val first = out.size
                         if (isPlainRow(node)) emitRow(node, kind, language, out, sink) else walk(node, childKind(node.name(), kind), language, out, sink)
+                        markDrama(node, first, out)
                     }
                 }
             }
@@ -99,7 +108,25 @@ object XhtmlBlockExtractor {
         flush()
     }
 
+    /** Notes on the blocks [el] gave (from [first] on) what its own drama markup says of them; their text stays. */
+    private fun markDrama(el: Element, first: Int, out: MutableList<RawBlock>) {
+        if (first == out.size) return
+        val mark: (RawBlock, BlockDrama) -> BlockDrama = when {
+            DramaTypes.isDirection(el) -> { block, drama -> drama.copy(directions = listOf(block.text.indices)) }
+            DramaTypes.isSpeakerCell(el) -> { block, drama ->
+                drama.copy(cue = DramaTypes.speakerCell(block.text, drama.directions), speechStart = block.text.length)
+            }
+            DramaTypes.isPlayTable(el) -> { _, drama -> drama.copy(inPlayTable = true) }
+            else -> return
+        }
+        for (i in first until out.size) out[i] = out[i].let { it.copy(drama = mark(it, it.drama ?: BlockDrama())) }
+    }
+
     private fun appendInline(el: Element, buffer: InlineBuffer, sink: AnchorSink?) {
+        if (DramaTypes.isDirection(el)) buffer.direction { appendInlineContent(el, buffer, sink) } else appendInlineContent(el, buffer, sink)
+    }
+
+    private fun appendInlineContent(el: Element, buffer: InlineBuffer, sink: AnchorSink?) {
         sink?.enter(el)
         if (el.name() == "br") {
             buffer.lineBreak()
@@ -120,7 +147,8 @@ object XhtmlBlockExtractor {
      */
     private fun emitRow(tr: Element, kind: BlockKind, language: BookLanguage?, out: MutableList<RawBlock>, sink: AnchorSink?) {
         sink?.enter(tr)
-        val cells = ArrayList<String>()
+        val row = StringBuilder()
+        var drama: BlockDrama? = null
         for (cell in tr.children()) {
             if (isSkipped(cell, "")) continue
             sink?.enter(cell)
@@ -131,12 +159,27 @@ object XhtmlBlockExtractor {
                     is Element -> if (!isSkipped(node, buffer.raw)) appendInline(node, buffer, sink)
                 }
             }
-            buffer.cleaned().takeIf { it.isNotEmpty() }?.let { cells += it }
+            val text = buffer.cleaned()
+            if (text.isEmpty()) continue
+            if (row.isNotEmpty()) row.append(CELL_SEPARATOR)
+            val at = row.length
+            row.append(text)
+            val directions = if (DramaTypes.isDirection(cell)) listOf(text.indices) else buffer.directions()
+            val cue = if (DramaTypes.isSpeakerCell(cell)) DramaTypes.speakerCell(text, directions) else null
+            if (cue == null && directions.isEmpty()) continue
+            val known = drama ?: BlockDrama()
+            drama = known.copy(
+                cue = known.cue ?: cue?.copy(range = cue.range.shifted(at)),
+                directions = known.directions + directions.map { it.shifted(at) },
+                speechStart = if (known.cue == null && cue != null) at + text.length + CELL_SEPARATOR.length else known.speechStart,
+            )
         }
-        if (cells.isEmpty()) return
-        out += RawBlock(kind, cells.joinToString(CELL_SEPARATOR))
+        if (row.isEmpty()) return
+        out += RawBlock(kind, row.toString(), drama)
         sink?.emitted(out.size - 1)
     }
+
+    private fun IntRange.shifted(by: Int): IntRange = first + by..last + by
 
     /** A `<tr>` of `<td>`/`<th>` cells with inline content only (no paragraphs, lists or nested tables in a cell). */
     private fun isPlainRow(el: Element): Boolean {
@@ -187,6 +230,7 @@ object XhtmlBlockExtractor {
     private class InlineBuffer(private val language: BookLanguage?) {
         private val text = StringBuilder()
         private val breaks = ArrayList<Int>()
+        private val rawDirections = ArrayList<IntRange>()
 
         /** The text so far, uncleaned: what a `<sup>` directly follows. */
         val raw: CharSequence get() = text
@@ -200,11 +244,34 @@ object XhtmlBlockExtractor {
             text.append(' ')
         }
 
+        /** What [content] appends is a stage direction. */
+        inline fun direction(content: () -> Unit) {
+            val from = text.length
+            content()
+            if (text.length > from) rawDirections += from until text.length
+        }
+
         fun cleaned(): String = LineBreaks.clean(text.toString(), breaks, language)
+
+        /**
+         * The stage directions as ranges of [cleaned]. Cleaning is local, so a raw prefix cleans to a prefix of the
+         * block, less the space it may end on.
+         */
+        fun directions(): List<IntRange> {
+            if (rawDirections.isEmpty()) return emptyList()
+            val whole = cleaned()
+            return rawDirections.mapNotNull { raw ->
+                var start = TextCleaner.clean(text.substring(0, raw.first), language).length
+                val end = TextCleaner.clean(text.substring(0, raw.last + 1), language).length.coerceAtMost(whole.length)
+                while (start < end && whole[start].isWhitespace()) start++
+                if (start < end) start until end else null
+            }
+        }
 
         fun clear() {
             text.setLength(0)
             breaks.clear()
+            rawDirections.clear()
         }
     }
 

@@ -2,6 +2,7 @@ package app.dinle.data.cast
 
 import android.util.Log
 import app.dinle.core.cast.BookCastAnalyzer
+import app.dinle.core.epub.DramaMarkup
 import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
 import app.dinle.core.model.BookLanguage
@@ -27,6 +28,8 @@ class CastAnalysisBackfill(
     private val findBook: suspend (BookId) -> Book?,
     /** Chapter text without filling the reader's cache (ChapterTextCache.read). */
     private val chapterText: suspend (Book, Int) -> ChapterText,
+    /** The chapter's play markup, if it has any (ChapterTextCache.dramaMarkup). */
+    private val dramaMarkup: suspend (Book, Int) -> DramaMarkup?,
     /** The narrator voice auto-casting avoids: a book's narrator lock, else the default Quality voice. */
     private val defaultVoice: suspend (BookLanguage) -> Int,
     private val busy: () -> Boolean,
@@ -63,7 +66,7 @@ class CastAnalysisBackfill(
                 val analyzer = BookCastAnalyzer(book.language)
                 for (i in book.chapters.indices) {
                     waitWhileBusy()
-                    analyzer.add(chapterText(book, i))
+                    analyzer.add(chapterText(book, i), dramaMarkup(book, i))
                 }
                 analyzer.finish()
             }

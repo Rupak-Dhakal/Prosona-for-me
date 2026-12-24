@@ -50,6 +50,16 @@ object BookIndexer {
         EpubArchive(file).use { archive -> assemble(chapter.index, blocks(archive, chapter.href, language), language) }
 
     /**
+     * The play markup of [chapter] (speaker cells, stage directions), keyed to the blocks of [chapterText]; null for a
+     * chapter without any. The search first keeps every other book from being parsed a second time.
+     */
+    fun dramaMarkup(file: File, chapter: Chapter, language: BookLanguage): DramaMarkup? = EpubArchive(file).use { archive ->
+        archive.readText(chapter.href)
+            ?.takeIf { it.contains(DramaTypes.PERSONA, ignoreCase = true) }
+            ?.let { DramaMarkup.of(XhtmlBlockExtractor.extract(it, language)) }
+    }
+
+    /**
      * The book's own contents tree (§14.1) over [chapters] (from [index]), with each fragment's `charOffset`
      * filled in. Only chapters that some entry points into with a fragment are read, once each. Empty for no TOC,
      * an unparseable one, or one where nothing maps; never throws. [language] is the book's, as in [chapterText].

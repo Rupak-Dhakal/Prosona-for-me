@@ -86,7 +86,7 @@ work inside them.
 - `BookCastAnalyzer` (`core/src/main/kotlin/app/dinle/core/cast/BookCastAnalyzer.kt`) runs DRAMA and PROSE scanners
   over the indexer's own segments. Every span therefore lies inside one stored segment.
   - `finish()` returns DRAMA, else PROSE when `hasConversation` holds, else `BookCastAnalysis.EMPTY` (`style = null`).
-  - `VERSION` is `3`. A book analysed by an older version is re-queued by `CastAnalysisBackfill`.
+  - `VERSION` is `4`. A book analysed by an older version is re-queued by `CastAnalysisBackfill`.
 - `CastRepository.writeAnalysis` reconciles the analysis with user locks (`CastReconciler`) and writes the result
   whole. User-locked characters survive **every** re-analysis, including one that finds no cast.
 - **Persona availability** comes from `personaAvailability(cast)` in

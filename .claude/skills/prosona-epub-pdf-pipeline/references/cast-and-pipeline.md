@@ -5,7 +5,7 @@
 Room `v5` `books` already carries everything; no schema change is needed or allowed. `CastRepository.toCast` maps the
 row to `BookCast`:
 
-- `analyzed = castAnalyzerVersion >= BookCastAnalyzer.VERSION` (VERSION is 3 since v1.7.1);
+- `analyzed = castAnalyzerVersion >= BookCastAnalyzer.VERSION` (VERSION is 4 since v1.8.1);
 - `style = castStyle` (`DRAMA` / `PROSE` / null);
 - `analyzedAt = castAnalyzedAt`.
 
@@ -75,6 +75,14 @@ Tests: `core/src/test/kotlin/app/dinle/core/cast/NonFictionCastTest.kt` (fixture
 v2 → v3 re-analysis cases in `app/src/test/java/app/dinle/data/cast/CastAnalysisBackfillTest.kt`. When tuning, keep the
 sparse novel, the Major-and-Trevor story and the plays green, and run the full `ProseAnalysisTest` and
 `CastReconcilerTest`.
+
+## 3b. Play markup (v1.8.1)
+
+A Standard Ebooks play marks its speakers (`<td epub:type="z3998:persona">`) and stage directions instead of printing
+cues in capitals. `BookIndexer.dramaMarkup` returns that as `DramaMarkup`, keyed by block index, **beside**
+`ChapterText`. Display text and segments must not change for it: bookmarks are looked up by `sentenceIndex`, so even a
+same-length edit that moves a sentence boundary needs a `TEXT_PIPELINE_VERSION` bump. A chapter without speaker cells
+has no markup and is scanned by its text. Tests: `StandardEbooksDramaTest`.
 
 ## 4. Pipeline-version checklist (offset-moving changes)
 
