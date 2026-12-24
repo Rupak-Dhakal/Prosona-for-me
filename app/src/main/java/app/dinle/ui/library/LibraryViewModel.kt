@@ -60,6 +60,8 @@ sealed interface LibraryMessage {
 
     /** v1.3: a pending book's EPUB was linked from its sheet. */
     data object Linked : LibraryMessage
+
+    data class FolderSynced(val added: Int, val failed: Int) : LibraryMessage
 }
 
 enum class ShelfNameError { BLANK, DUPLICATE }
@@ -220,6 +222,33 @@ class LibraryViewModel(
                 is ImportResult.Rejected -> LibraryMessage.PdfRejected(result.reason)
             }
             importing.value = false
+        }
+    }
+
+    /** Imports every book [list] finds; books already in the library are skipped by the importer. */
+    fun importAll(list: () -> List<Uri>) {
+        if (importing.value) return
+        importing.value = true
+        viewModelScope.launch {
+            var added = 0
+            var failed = 0
+            try {
+                val uris = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { list() }
+                for (uri in uris) {
+                    when (importer.import(uri)) {
+                        is ImportResult.Imported, is ImportResult.Rehydrated -> added++
+                        is ImportResult.Duplicate -> Unit
+                        is ImportResult.Failed, is ImportResult.Rejected -> failed++
+                    }
+                }
+                message.value = LibraryMessage.FolderSynced(added, failed)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message.value = LibraryMessage.ImportFailed("could not read the folder, choose it again")
+            } finally {
+                importing.value = false
+            }
         }
     }
 

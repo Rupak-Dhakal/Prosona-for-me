@@ -81,6 +81,18 @@ fun LibraryScreen(container: AppContainer, navigator: Navigator) {
     val resources = LocalResources.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::import) }
     val addBook = { if (!state.importing) picker.launch(BOOK_IMPORT_TYPES) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("folder_sync", android.content.Context.MODE_PRIVATE) }
+    var folder by rememberSaveable { mutableStateOf(prefs.getString("uri", null)) }
+    val syncFolder = { uri: android.net.Uri -> vm.importAll { booksInFolder(context.contentResolver, uri) } }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            prefs.edit().putString("uri", uri.toString()).apply()
+            folder = uri.toString()
+            syncFolder(uri)
+        }
+    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -117,6 +129,7 @@ fun LibraryScreen(container: AppContainer, navigator: Navigator) {
                 is LibraryMessage.ImportFailed -> resources.getString(R.string.library_import_failed, message.detail)
                 is LibraryMessage.PdfRejected -> resources.getString(message.reason.messageRes())
                 LibraryMessage.Linked -> resources.getString(R.string.pending_link_done)
+                is LibraryMessage.FolderSynced -> "Added ${message.added} books, ${message.failed} failed"
             },
         )
         vm.messageShown()
@@ -142,7 +155,19 @@ fun LibraryScreen(container: AppContainer, navigator: Navigator) {
             )
         },
         floatingActionButton = {
-            if (state.totalBooks > 0) AddBookFab(state.importing, addBook)
+            androidx.compose.foundation.layout.Row {
+                val saved = folder
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { if (saved == null) folderPicker.launch(null) else syncFolder(android.net.Uri.parse(saved)) },
+                    enabled = !state.importing,
+                ) { androidx.compose.material3.Text(if (saved == null) "Add folder" else "Sync") }
+                if (saved != null) {
+                    androidx.compose.material3.TextButton(onClick = { folderPicker.launch(null) }, enabled = !state.importing) {
+                        androidx.compose.material3.Text("Folder")
+                    }
+                }
+                if (state.totalBooks > 0) AddBookFab(state.importing, addBook)
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -318,4 +343,34 @@ private fun AddBookFab(importing: Boolean, onClick: () -> Unit) {
             FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
         },
     )
+}
+
+/** EPUB and PDF files under [tree], subfolders included (Calibre's Author/Title layout). A PDF beside an EPUB is skipped. */
+private fun booksInFolder(resolver: android.content.ContentResolver, tree: android.net.Uri): List<android.net.Uri> {
+    val found = mutableListOf<android.net.Uri>()
+    fun walk(dirId: String) {
+        val children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, dirId)
+        val columns = arrayOf(
+            android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        val files = mutableListOf<Pair<String, String>>()
+        val dirs = mutableListOf<String>()
+        checkNotNull(resolver.query(children, columns, null, null, null)).use { c ->
+            while (c.moveToNext()) {
+                if (c.getString(2) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
+                    dirs.add(c.getString(0))
+                } else {
+                    files.add(c.getString(0) to c.getString(1).lowercase())
+                }
+            }
+        }
+        val epubs = files.filter { it.second.endsWith(".epub") }
+        val chosen = epubs.ifEmpty { files.filter { it.second.endsWith(".pdf") } }
+        chosen.forEach { found.add(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, it.first)) }
+        dirs.forEach { walk(it) }
+    }
+    walk(android.provider.DocumentsContract.getTreeDocumentId(tree))
+    return found
 }
