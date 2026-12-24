@@ -8,7 +8,7 @@ usage() {
   cat <<'TXT'
 Usage: scripts/export-brand-assets.sh <concept-a|concept-b|concept-c> [options]
 
-  --feature 1|2        feature graphic layout: 1 title page, 2 halftone (default, the chosen one)
+  --feature 1|2|2-tr   feature graphic layout: 1 title page, 2 halftone (default, the chosen one), 2-tr halftone in Turkish
   --out DIR            output folder (default: design/export/<concept>)
   --renderer NAME      rsvg-convert, resvg, inkscape or playwright (default: the first one installed)
 
@@ -76,7 +76,7 @@ if concept not in tokens:
 masters = ET.fromstring(re.search(r'<svg id="masters".*?</defs>\s*</svg>', page, re.S)[0])
 groups = {g.get("id"): g for g in masters.iter(SVG + "g") if g.get("id")}
 if f"feature-{feature}" not in groups:
-    sys.exit(f"error: no feature graphic {feature!r}; choose 1 or 2")
+    sys.exit(f"error: no feature graphic {feature!r}; choose 1, 2 or 2-tr")
 
 
 def standalone(width, height, box, body):

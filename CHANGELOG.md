@@ -7,6 +7,24 @@ All notable changes to Prosona are listed here. The format is based on
 This file starts with v1.8.0. Earlier notes are in [`docs/releases`](docs/releases) and on the
 [GitHub Releases](https://github.com/order-afk/Prosona/releases) page.
 
+## [1.8.1] - 2026-12-24
+
+### Added
+
+- Persona finds the characters in plays from Standard Ebooks. Plays already in the library are analysed again.
+
+### Changed
+
+- New app icon, themed icon and notification icon: a bound book whose bookmark is part of a waveform.
+- The light and dark themes take the icon's parchment, charcoal and terracotta. Sepia and AMOLED keep their colours.
+- Clearer voice screens: voice packs, voice cast, the Listening sheet and the no-voices banner.
+- Store listings in all 22 languages describe the lighter voice as an automatic stand-in, not a mode to choose, and use
+  the new icon and feature graphic.
+
+### Fixed
+
+- The Amber (Ochre) accent is darker in the light themes, so its text reaches a contrast of 4.5:1 in dialogs.
+
 ## [1.8.0] - 2026-12-23
 
 ### Added
@@ -45,4 +63,5 @@ This file starts with v1.8.0. Earlier notes are in [`docs/releases`](docs/releas
 - Vulnerable build-time libraries (among them BouncyCastle, Guava and jose4j) are raised to fixed versions. They are not
   part of the app.
 
+[1.8.1]: https://github.com/order-afk/Prosona/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/order-afk/Prosona/compare/v1.7.1...v1.8.0

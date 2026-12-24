@@ -31,8 +31,8 @@ android {
         applicationId = "app.prosona"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.8.0"
+        versionCode = 19
+        versionName = "1.8.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments[if (releaseQa) "package" else "notPackage"] = "app.dinle.qa"
         ndk { abiFilters += "arm64-v8a" }

@@ -1,0 +1,1 @@
+Nyt ikon til app og notifikationer og varmere farver i lyst og mørkt tema. Stemmeskærmene er tydeligere, og farven Rav er lettere at læse. Persona finder nu figurerne i skuespil fra Standard Ebooks (på engelsk). Stadig helt offline.

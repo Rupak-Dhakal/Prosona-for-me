@@ -6,9 +6,10 @@ Tot en met versie 1.5.3 heette Prosona Dinle. Back-ups die met Dinle zijn gemaak
 
 Belangrijkste functies:
 - Prettig lezen: wissel tussen Pagina's en Scrollen, kies uit 14 meegeleverde lettertypen of importeer je eigen .ttf- of .otf-lettertypen, regel de helderheid in de lezer zonder toestemming voor systeeminstellingen en kies het thema Papier, Sepia, Nacht of AMOLED-zwart.
-- Optionele neurale spraak, offline: Supertonic 3 (hoge kwaliteit) of Piper VITS (een lichtere stem die de batterij spaart) draaien via sherpa-onnx op je eigen toestel. Na het importeren van stemmodellen is geen internet nodig.
+- Optionele neurale spraak, offline: Supertonic 3 draait via sherpa-onnx op je eigen toestel: tien stemmen die 22 talen lezen. Een optionele Piper-stem kan het even overnemen als de telefoon warm is. Na het importeren van stemmodellen is geen internet nodig.
 - Stemverdeling, offline: als Prosona herkent wie er spreekt (vooral in toneelstukken), kies je zelf de stem van elk personage. Automatische stemtoewijzing is nog niet beschikbaar voor Nederlandstalige boeken.
 - Bibliotheek en Logboek: orden boeken in eigen planken, houd je lees- en luistertijd bij, bewaar bladwijzers bij zinnen en citaten met notities, en exporteer citaten als .txt of .md.
 - Uitspraakwoordenboek: bepaal hoe namen, afkortingen en vreemde woorden klinken, voor alle boeken of per boek.
 - Lokale back-up: exporteer en herstel je hele bibliotheek, citaten, statistieken, stemverdelingen en desgewenst de EPUB- en PDF-bestanden als .prosona.json of .prosona.zip.
+- 22 talen en toegankelijkheid: app en boeken in 22 talen, Arabisch van rechts naar links en knoppen met labels voor TalkBack.
 - Privacy vanaf het ontwerp: geen INTERNET-recht, geen brede opslagrechten en opensource onder de GNU GPL v3.0.

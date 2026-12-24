@@ -6,9 +6,10 @@ Sampai versi 1.5.3, Prosona bernama Dinle. Cadangan yang dibuat dengan Dinle (.d
 
 Fitur utama:
 - Membaca dengan nyaman: pilih halaman mendatar atau gulir tegak, pilih dari 14 font bawaan atau impor font .ttf/.otf milikmu, atur kecerahan di dalam pembaca tanpa izin setelan sistem, dan pilih tema Kertas, Sepia, Malam, atau Hitam AMOLED.
-- Suara neural offline yang opsional: Supertonic 3 (kualitas tinggi) atau Piper VITS (suara yang lebih ringan dan hemat baterai) berjalan langsung di perangkatmu lewat sherpa-onnx. Internet tidak diperlukan setelah model suara diimpor.
+- Suara neural offline yang opsional: Supertonic 3 berjalan langsung di perangkatmu lewat sherpa-onnx: sepuluh suara yang membaca 22 bahasa. Suara Piper opsional bisa menggantikan sementara saat ponsel hangat. Internet tidak diperlukan setelah model suara diimpor.
 - Pemeran banyak suara, offline: saat Prosona mengenali siapa yang berbicara (terutama dalam naskah drama), kamu memilih suara tiap tokoh. Pembagian suara otomatis belum tersedia untuk buku berbahasa Indonesia.
 - Buku dan Jurnal: tata buku di rak buatanmu, pantau waktu membaca dan mendengarkan, simpan penanda serta kutipan bercatatan, dan ekspor kutipan ke .txt atau .md.
 - Kamus pelafalan: perbaiki cara nama, singkatan, dan kata asing diucapkan, untuk semua buku atau satu buku saja.
 - Cadangan lokal: ekspor dan pulihkan seluruh daftar buku, kutipan, statistik, pemeran suara, dan bila mau file EPUB serta PDF sebagai .prosona.json atau .prosona.zip.
+- 22 bahasa dan aksesibilitas: aplikasi dan buku dalam 22 bahasa, bahasa Arab dari kanan ke kiri, dan tombol berlabel untuk TalkBack.
 - Privasi sejak rancangan: tanpa izin INTERNET, tanpa izin penyimpanan luas, dan berlisensi sumber terbuka GNU GPL v3.0.

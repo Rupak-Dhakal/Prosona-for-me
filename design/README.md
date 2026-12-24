@@ -21,7 +21,7 @@ Git ignores:
 scripts/export-brand-assets.sh concept-b
 ```
 
-The feature graphic is layout 2 unless `--feature 1` asks for the title page. The script uses `rsvg-convert`, `resvg`,
+The feature graphic is layout 2 unless `--feature 1` asks for the title page; `--feature 2-tr` is layout 2 in Turkish. The script uses `rsvg-convert`, `resvg`,
 Inkscape or Playwright, whichever it finds, and says what to install if there is none.
 
 The artwork is in `brand-preview.html` itself: the shapes in the SVG with the id `masters`, the colours in the JSON with
@@ -53,8 +53,15 @@ The colours are in the app's Paper and Night palettes (`Color.kt`):
 Terracotta itself is 3.0:1 on parchment and 3.9:1 on charcoal, under the 4.5:1 that text needs. It stays as it is only in
 the artwork. Sepia and AMOLED keep their own colours.
 
-## Still to do: the store images
+## The store images
 
-`icon.png` and `featureGraphic.png` in `fastlane/metadata/android/en-US/images/` and `tr-TR/images/` are still the old
-artwork. They get concept B and layout 2 in a pull request of their own. The Turkish feature graphic needs its own
-tagline.
+`icon.png` and `featureGraphic.png` in `fastlane/metadata/android/en-US/images/` and `tr-TR/images/` are the exports above:
+the same icon in both, and layout 2 in each language. After a change on the page, export both and copy them there:
+
+```bash
+scripts/export-brand-assets.sh concept-b --out design/export/en
+```
+
+```bash
+scripts/export-brand-assets.sh concept-b --feature 2-tr --out design/export/tr
+```

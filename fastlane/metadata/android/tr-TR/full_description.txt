@@ -11,4 +11,5 @@ Prosona, 1.5.3 sürümüne kadar Dinle adını taşıyordu. Dinle ile alınan ye
 - Kütüphane ve Günlük: Özel raflar oluşturun, okuma ve dinleme sürelerinizi takip edin, cümle yer imleri ve notlu alıntılar kaydedip .txt/.md olarak dışa aktarın.
 - Telaffuz Sözlüğü: İsim, kısaltma ve özel terimlerin okunuşunu genel veya kitaba özel olarak düzeltin; bağlamsal Roma rakamı desteğiyle doğal okuma elde edin.
 - Yerel Yedekleme ve Geri Yükleme: Tüm kitaplık durumunu, alıntıları, ses kadrolarını ve isteğe bağlı olarak EPUB ve PDF dosyalarını .prosona.json veya .prosona.zip olarak yedekleyin.
+- 22 Dil ve Erişilebilirlik: Uygulama ve kitaplar 22 dilde, Arapça için sağdan sola düzen, TalkBack için etiketlenmiş denetimler.
 - Tasarımdan Gelen Gizlilik: Sıfır INTERNET izni, sıfır analitik ve GNU GPL v3.0 özgür yazılım lisansı.
