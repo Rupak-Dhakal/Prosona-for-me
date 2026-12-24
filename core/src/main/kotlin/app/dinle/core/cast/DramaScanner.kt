@@ -1,5 +1,9 @@
 package app.dinle.core.cast
 
+import app.dinle.core.epub.DramaMarkup
+import app.dinle.core.epub.DramaTypes
+import app.dinle.core.epub.SpeakerCell
+import app.dinle.core.model.Block
 import app.dinle.core.model.BlockKind
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.ChapterText
@@ -10,6 +14,9 @@ import app.dinle.core.text.RomanNumerals
  * speaker cue ("HAMLET." alone, or "BERNARDO. Who's there?"); the speech runs on through the following blocks until
  * the next cue, a heading or a structural line ("ACT I", "Perde II"). Stage directions and bracketed asides stay with
  * the narrator and do not end the speech.
+ *
+ * v1.8.1: a chapter with play markup (Standard Ebooks) is read by that markup instead: names are in any case and need no
+ * period, and only the rows of a play table are speech.
  */
 internal class DramaScanner(private val language: BookLanguage) : CastScanner() {
     /** Speaker cues found, and blocks that held one (the DRAMA threshold compares these with all paragraphs). */
@@ -21,9 +28,9 @@ internal class DramaScanner(private val language: BookLanguage) : CastScanner() 
 
     data class ChapterTally(val cues: Int, val paragraphs: Int)
 
-    fun scan(chapter: ChapterText) {
+    fun scan(chapter: ChapterText, markup: DramaMarkup? = null) {
         val cuesBefore = cues
-        scanBlocks(chapter)
+        if (markup != null) scanMarked(chapter, markup) else scanBlocks(chapter)
         chapterTallies += ChapterTally(cues - cuesBefore, chapter.blocks.count { it.kind != BlockKind.HEADING })
     }
 
@@ -53,6 +60,42 @@ internal class DramaScanner(private val language: BookLanguage) : CastScanner() 
             val speaker = active ?: continue
             CastText.withoutBrackets(text, block.start, block.end).forEach { addRange(chapter, it.first, it.last + 1, speaker) }
         }
+    }
+
+    private fun scanMarked(chapter: ChapterText, markup: DramaMarkup) {
+        val text = chapter.text
+        var active: String? = null
+        for (block in chapter.blocks) {
+            if (block.kind == BlockKind.HEADING) {
+                active = null
+                continue
+            }
+            val marks = markup.blocks[block.index]
+            val cue = marks?.cue
+            voteAroundMentions(text, if (cue != null) block.start + marks.speechStart else block.start, block.end)
+            if (marks == null || !marks.inPlayTable) continue // the scene's setting: narrated
+            if (cue != null) {
+                cues++
+                active = markedSpeaker(chapter, block, cue)
+            }
+            val speaker = active ?: continue
+            DramaTypes.outside(marks.directions, marks.speechStart, block.end - block.start)
+                .flatMap { CastText.withoutBrackets(text, block.start + it.first, block.start + it.last + 1) }
+                .forEach { addRange(chapter, it.first, it.last + 1, speaker) }
+        }
+    }
+
+    /** Characters speaking together are read in the first one's voice; "All" is nobody in particular: the narrator. */
+    private fun markedSpeaker(chapter: ChapterText, block: Block, cue: SpeakerCell): String? {
+        val name = cue.names.first()
+        val key = CastNames.key(name, language)
+        if (key in EVERYONE) return null
+        stats(key).also {
+            it.utterances++
+            it.saw(name)
+        }
+        addRange(chapter, block.start + cue.range.first, block.start + cue.range.last + 1, key, isCue = true)
+        return key
     }
 
     /** Context evidence per name word, from every line of the play that mentions it. */
@@ -209,6 +252,7 @@ internal class DramaScanner(private val language: BookLanguage) : CastScanner() 
 
     private companion object {
         const val DASHES = "—–"
+        val EVERYONE: Set<String> = setOf("all", "both", "omnes")
         const val WINDOW_WORDS = 6
         const val MAX_NAME_WORDS = 3
         const val MAX_NAME_CHARS = 28

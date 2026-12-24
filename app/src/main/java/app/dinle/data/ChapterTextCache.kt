@@ -1,6 +1,7 @@
 package app.dinle.data
 
 import app.dinle.core.epub.BookIndexer
+import app.dinle.core.epub.DramaMarkup
 import app.dinle.core.format.BookFormat
 import app.dinle.core.model.Book
 import app.dinle.core.model.BookId
@@ -50,6 +51,13 @@ class ChapterTextCache(
         val key = Key(book.id, chapterIndex)
         synchronized(lru) { lru.entries.firstOrNull { it.key == key }?.value }?.let { return it }
         return load(book, chapterIndex)
+    }
+
+    /** The chapter's play markup for the cast analysis (EPUB only), read from the file: nothing else needs it. */
+    suspend fun dramaMarkup(book: Book, chapterIndex: Int): DramaMarkup? = withContext(Dispatchers.IO) {
+        val file = File(bookRepository.filePath(book.id) ?: error("no file for book ${book.id.value}"))
+        if (BookFormat.ofStoredFile(file) != BookFormat.EPUB) return@withContext null
+        BookIndexer.dramaMarkup(file, book.chapters[chapterIndex], book.language)
     }
 
     private suspend fun load(book: Book, chapterIndex: Int): ChapterText = withContext(Dispatchers.IO) {

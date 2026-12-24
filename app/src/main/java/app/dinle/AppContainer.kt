@@ -175,6 +175,7 @@ class AppContainer(context: Context) {
             cast = castRepository,
             findBook = bookRepository::book,
             chapterText = chapterTextCache::read,
+            dramaMarkup = chapterTextCache::dramaMarkup,
             defaultVoice = { language -> settingsRepository.settings.first().voiceFor(EngineKind.QUALITY, language) },
             // Never compete with synthesis: wait between chapters while playback is getting or giving audio.
             busy = { playback.state.value.status in CAST_BUSY },

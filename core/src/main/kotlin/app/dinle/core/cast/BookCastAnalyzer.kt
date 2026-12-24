@@ -1,5 +1,6 @@
 package app.dinle.core.cast
 
+import app.dinle.core.epub.DramaMarkup
 import app.dinle.core.model.BlockKind
 import app.dinle.core.model.BookLanguage
 import app.dinle.core.model.ChapterText
@@ -15,11 +16,12 @@ class BookCastAnalyzer(private val language: BookLanguage) {
     private val prose = ProseScanner(language)
     private var paragraphs = 0
 
-    fun add(chapter: ChapterText) {
+    /** [markup]: the chapter's own play markup (`BookIndexer.dramaMarkup`); its cues are then taken as marked. */
+    fun add(chapter: ChapterText, markup: DramaMarkup? = null) {
         paragraphs += chapter.blocks.count { it.kind != BlockKind.HEADING }
         // v1.5.3: the scanners read a <br> as the space it was, so cues and spans match v1.5.2 (same offsets).
         val scanned = chapter.withLineBreaksAsSpaces()
-        drama.scan(scanned)
+        drama.scan(scanned, markup)
         prose.scan(scanned)
     }
 
@@ -120,9 +122,10 @@ class BookCastAnalyzer(private val language: BookLanguage) {
     companion object {
         /**
          * Stored per book: a book analysed by an older analyzer is analysed again (CastAnalysisBackfill). 3 (v1.7.1):
-         * the non-fiction filters, so a study guide cast by version 2 falls back to "no distinct cast".
+         * the non-fiction filters, so a study guide cast by version 2 falls back to "no distinct cast". 4 (v1.8.1): play
+         * markup, so a Standard Ebooks play imported earlier gets its cast without a new import.
          */
-        const val VERSION: Int = 3
+        const val VERSION: Int = 4
 
         const val MIN_DRAMA_CUES: Int = 12
         const val MIN_DRAMA_CUE_PERCENT: Int = 4
