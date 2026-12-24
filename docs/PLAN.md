@@ -32,7 +32,7 @@
 | A16 | Release QA (v1.8.0) | One Compose suite, `app/src/sharedTest`, run by Robolectric (`org.robolectric:robolectric`, with `jakarta.annotation:jakarta.annotation-api` in place of its CDDL twin) and by an emulator (`androidx.compose.ui:ui-test-junit4`, `ui-test-junit4-accessibility`; versions from the Compose BOM). Only `testImplementation` / `androidTestImplementation`; runs only with `-PreleaseQa` (`docs/qa/release-qa.md`) | 22 languages × 2 font scales, RTL and TalkBack cannot be checked by hand before each release. Nothing reaches the shipped classpath. |
 
 ### 1.2 Rejected alternatives (don't revisit)
-Hilt or Koin (A3). Navigation Compose / Navigation 3 (A4). Readium (A7). ExoPlayer for TTS audio (A9). NNAPI or GPU execution providers: NNAPI is deprecated, results vary by device, and these models run well on CPU. The Android system `TextToSpeech` API: it can't give us both engines, sentence-exact callbacks and gapless control. Coil (A11). Multi-flavor builds.
+Hilt or Koin (A3). Navigation Compose / Navigation 3 (A4). Readium (A7). ExoPlayer for TTS audio (A9). NNAPI or GPU execution providers: NNAPI is deprecated, results vary by device, and these models run well on CPU. The Android system `TextToSpeech` API: it can't give us both engines, sentence-exact callbacks and gapless control. Coil (A11). Multi-flavor builds. Performance experiments have their own list in §3.6.
 
 ### 1.3 Verified external facts (Dec 2026). They constrain the design.
 - **Supertonic 3** has open weights. It covers 31 languages, **Turkish included** (`tr`), with about 99M parameters across its ONNX assets, and it runs on ONNX Runtime with no cloud calls. It outputs **44.1 kHz**. Weights are under **BigScience OpenRAIL-M** (use restrictions: no impersonation, disclosure of machine-generated content, lawful use); the sample code is MIT. **Supertone Inc. is dissolving.** Its hosted services shut down on 2026-08-31 and the upstream GitHub repo is archived. → Treat the model as frozen. Use sherpa-onnx's repackaged `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` and **keep your own backup copy of that archive.**
@@ -462,6 +462,29 @@ Hysteresis: worse levels apply at the next sentence, possibly skipping levels. R
 - `adb shell cmd thermalservice override-status 1|2|3|4` and `adb shell cmd thermalservice reset`;
 - `adb shell settings put global low_power 1`;
 - `adb shell dumpsys battery unplug` and `dumpsys battery set level 15`.
+
+### 3.6 Rejected & Deferred Performance Experiments
+
+Read this before trying to speed up synthesis or playback. The verdicts are the maintainer's historical notes. **Unverified:** no benchmark, log or commit for these experiments is in this repo, so none has a figure here. Numbers that do exist are cited with their source.
+
+**Rejected (don't retry without new evidence)**
+
+| Experiment | Why |
+|---|---|
+| Weight folding | Excessive RAM overhead. Memory is the tight resource: a load is already refused when the preflight estimate does not fit (§3.4). |
+| 4-thread synthesis | No measured gain. It fits the big.LITTLE reasoning in §3.5: extra threads mostly land on efficiency cores and add heat. The only thread benchmark in the repo compares 1 and 2 threads, on x86 (`docs/specs/governor-quality-stable.md`, Appendix A); it says nothing about 4. `numThreads` stays 2 for QUALITY. |
+| Off-thread stitching | Negligible gain for the added complexity. `CommaBreathStitcher` only copies finished PCM into one array; the time goes into the model calls, which run on `tts-synth` already. Another thread would add a hand-off to the epoch and cancel checks. |
+
+**Deferred (each needs a measurement on a physical phone first)**
+
+| Experiment | Open question |
+|---|---|
+| Skip Fix B | Whether it makes a skip respond sooner on a phone. Only the name survives: the repo has no description of the change, so get its definition from the maintainer before starting. What it has to work with: a running native call cannot be interrupted, so `restartAt` waits for it (§3.3). |
+| `allow_spinning=0` (ONNX Runtime) | CPU against speed: idle inference threads would sleep instead of spinning, which may save CPU and heat but may slow synthesis. The vendored sherpa-onnx Kotlin config has no field for it, so it would also need a native change. |
+| First-comma chunking | Whether playing the first clause while the rest is synthesized shortens the wait for first audio enough to matter. Today a sentence is one `PcmChunk`, sent when all its clauses are done; the split would touch the sink, `PlayedRing` and the highlight. |
+| Audio thread wake-up reduction | How much battery it saves. While playing with a full track, `AudioTrackSink` wakes at least every 10 ms and reads the clock every 40 ms; paused or idle it does not wake. Longer waits must not cause underruns or a late highlight. |
+
+To settle one, compare before and after on the same phone, book and voice, and record the device, the method and the raw numbers here with the verdict.
 
 ---
 
