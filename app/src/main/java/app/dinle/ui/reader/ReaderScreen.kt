@@ -522,16 +522,8 @@ private fun PageFlipModeSwitchEffect(mode: PageFlipMode, vm: ReaderViewModel) {
  */
 @Composable
 private fun ChromeSlot(visible: Boolean, onReveal: () -> Unit, content: @Composable () -> Unit) {
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(DurationShort), label = "chrome")
-    Box {
-        Box(Modifier.graphicsLayer { this.alpha = alpha }.then(if (visible) Modifier else Modifier.clearAndSetSemantics {})) {
-            content()
-        }
-        if (!visible) {
-            val reveal by rememberUpdatedState(onReveal)
-            Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { reveal() } })
-        }
-    }
+    // Full screen reading: a hidden bar takes no space, so the text gets it. A tap on the text brings it back.
+    if (visible) content()
 }
 
 /** Start offsets of the saved sentences in [chapterIndex] (bookmarks and quotes alike). */
