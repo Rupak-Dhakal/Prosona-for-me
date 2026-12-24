@@ -22,9 +22,10 @@ import app.dinle.data.Settings
 import app.dinle.tts.EngineLoadException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicInteger
@@ -142,6 +144,16 @@ class PlaybackEngine(
 
     /** No producer and nothing queued although the state is PAUSED (idle release, sleep end): resume restarts. */
     private var halted = false
+
+    /**
+     * Counted up by every [stop], on the caller's thread: more than [stopsHandled] means a Stop is still in the inbox,
+     * behind a message that may be waiting for a native call. [showingStop] shows it without waiting for its turn.
+     */
+    private val stopsRequested = MutableStateFlow(0)
+    private var stopsHandled = 0
+
+    /** The UI already shows a Stop whose message is still in the inbox: until its turn, [publish] keeps IDLE. */
+    private var stopShown = false
     private var sleepStop = false
     private var autoEcoPending = false
 
@@ -274,6 +286,7 @@ class PlaybackEngine(
     }
 
     override fun stop() {
+        stopsRequested.update { it + 1 }
         inbox.trySend(Msg.Stop)
     }
 
@@ -546,12 +559,12 @@ class PlaybackEngine(
     }
 
     private suspend fun onStop() {
+        stopsHandled++
+        stopShown = false
         cancelIdleRelease()
         playWhenReady = false
-        halt()
+        halt { publish { it.copy(status = PlaybackStatus.IDLE, bufferedMs = 0, degraded = false) } }
         ring.clear()
-        publish { it.copy(status = PlaybackStatus.IDLE, bufferedMs = 0, degraded = false) }
-        positions.flush()
         endAutoEcoSession() // after IDLE: nothing is engaged, so this switch restarts nothing
         publishRuntime()
     }
@@ -642,14 +655,18 @@ class PlaybackEngine(
 
     /** The timer ran out (after its fade) or its chapter has been heard: pause, and resume restarts cleanly. */
     private suspend fun onSleepExpired() {
-        if (_state.value.status in ACTIVE) {
-            playWhenReady = false
-            halt() // stops the producer too: nothing more is synthesized after the listener fell asleep
-            halted = true
+        if (_state.value.status !in ACTIVE) return clearSleepTimer()
+        playWhenReady = false
+        halted = true
+        // Stops the producer too: nothing more is synthesized after the listener fell asleep.
+        halt {
             publish { it.copy(status = PlaybackStatus.PAUSED, bufferedMs = 0) }
+            clearSleepTimer()
             markPaused()
-            positions.flush()
         }
+    }
+
+    private fun clearSleepTimer() {
         sleep.cancel() // after the pause, so restoring the volume is not heard
         sleepStop = false
         _sleepTimer.value = null
@@ -735,13 +752,14 @@ class PlaybackEngine(
         // Silence first: the join waits for a running native call, which cannot be interrupted, and the old sentence
         // must not be heard meanwhile. Whatever the old producer still sends is dropped by its epoch.
         sink.pauseAndFlush(runEpoch)
-        producer?.cancelAndJoin()
-        producer = null
+        producer?.cancel()
+        joinProducer()
         producerFinished = false
         sleepStop = false
         halted = false
         sleep.retarget(ref)
         if (prepare != null && !prepare()) return
+        if (stopsRequested.value > stopsHandled) return // a Stop is next in line: no run only to cancel it
         // Before the producer starts, so the cast is never read from two places at once.
         narration = resolveNarration()
         publishRuntime()
@@ -766,7 +784,7 @@ class PlaybackEngine(
         val error = run {
             val p = ProfileResolver.profile(target, book.language, s, installedModels()) ?: return@run PlaybackError.NO_MODEL
             val engine = try {
-                host.acquire(p)
+                showingStop { host.acquire(p) }
             } catch (e: EngineLoadException) {
                 Log.w(TAG, "cannot load ${p.modelId}: ${e.message}")
                 return@run e.error
@@ -786,37 +804,65 @@ class PlaybackEngine(
         return error
     }
 
-    /** Ends the current run: no producer, nothing queued. */
-    private suspend fun halt() {
+    /**
+     * Ends the current run: no producer, nothing queued. Silence, [show] (the state the run ends in) and the place come
+     * first, as in [restartAt]: the join waits for a running native call, and neither the ear nor the UI should. Whatever
+     * that call still sends is dropped by its epoch, and the producer is cancelled before anyone can act on the new state,
+     * so an engine released on IDLE is not loaded again by it.
+     */
+    private suspend fun halt(show: () -> Unit = {}) {
         val e = epoch.incrementAndGet()
         degradedMarks.clear()
-        sink.pauseAndFlush(e) // silence first, as in restartAt: the join waits for a running native call
-        producer?.cancelAndJoin()
+        sink.pauseAndFlush(e)
+        producer?.cancel()
+        show()
+        publishRuntime()
+        positions.flush()
+        joinProducer()
+    }
+
+    private suspend fun joinProducer() {
+        producer?.let { showingStop { it.join() } }
         producer = null
+    }
+
+    /**
+     * Runs [wait], which a native call can hold up for seconds, and shows a Stop that arrives meanwhile at once. Only the
+     * state and the place are handled early; the rest of the Stop is done by its own message, in order.
+     */
+    private suspend fun <T> showingStop(wait: suspend () -> T): T = coroutineScope {
+        val watch = launch(start = CoroutineStart.UNDISPATCHED) {
+            stopsRequested.first { it > stopsHandled }
+            stopShown = true
+            publish { it.copy(degraded = false) }
+            publishRuntime()
+            positions.flush()
+        }
+        try {
+            wait()
+        } finally {
+            watch.cancel()
+        }
     }
 
     private suspend fun finish() {
         playWhenReady = false
-        halt()
+        halt { publish { it.copy(status = PlaybackStatus.ENDED, bufferedMs = 0, degraded = false) } }
         ring.clear()
-        publish { it.copy(status = PlaybackStatus.ENDED, bufferedMs = 0, degraded = false) }
-        publishRuntime()
-        positions.flush()
     }
 
     private suspend fun fail(error: PlaybackError) {
         playWhenReady = false
-        halt()
+        halt { publish { it.copy(status = PlaybackStatus.ERROR, error = error, bufferedMs = 0, degraded = false) } }
         ring.clear()
-        publish { it.copy(status = PlaybackStatus.ERROR, error = error, bufferedMs = 0, degraded = false) }
-        publishRuntime()
-        positions.flush()
     }
 
     /** PREPARING, PLAYING, BUFFERING or PAUSED: a run exists that a skip or switch must restart. */
     private fun engaged(): Boolean = _state.value.status in ACTIVE || _state.value.status == PlaybackStatus.PAUSED
 
-    private inline fun publish(transform: (PlaybackState) -> PlaybackState) = _state.update(transform)
+    private inline fun publish(transform: (PlaybackState) -> PlaybackState) = _state.update { old ->
+        transform(old).let { if (stopShown) it.copy(status = PlaybackStatus.IDLE, error = null, bufferedMs = 0) else it }
+    }
 
     /** Spec v3 A3: the runtime readout, rebuilt from the actor's own state. */
     private fun publishRuntime() {

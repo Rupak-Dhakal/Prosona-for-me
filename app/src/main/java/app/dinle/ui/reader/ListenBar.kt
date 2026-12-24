@@ -56,6 +56,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.dinle.R
 import app.dinle.core.tts.EngineKind
@@ -145,7 +147,7 @@ fun ListenBar(
                     listen.status == PlaybackStatus.ERROR,
                     playbackErrorOf(errorName),
                     onOpenModels,
-                    maxLines = statusRows + 1,
+                    preferredLines = statusRows + 1,
                     modifier = Modifier.fillMaxWidth().height(STATUS_ROW_HEIGHT * statusRows).padding(horizontal = DOCK_SIDE_PADDING_DP.dp),
                 )
             } else {
@@ -160,7 +162,7 @@ fun ListenBar(
 /**
  * One 48dp row at normal sizes; from [LARGE_FONT_SCALE] the engine pill has its own row above speed and sleep. In one
  * row speed and sleep take their own width and the engine pill gets all that is left; when its name needs more, the
- * speed pill gives up its icon first ("1.2×" says enough), so the name is cut last.
+ * speed pill gives up its icon first ("1.2×" says enough), and then the name takes a second line inside its pill.
  */
 @Composable
 private fun StatusPills(
@@ -183,21 +185,26 @@ private fun StatusPills(
             }
         }
     } else {
-        val labels = listOf(stringResource(pill.label()), dockSpeedLabel(speed), sleepLabel(listen))
+        val name = stringResource(pill.label())
+        val speedLabel = dockSpeedLabel(speed)
+        val sleep = sleepLabel(listen)
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val style = pillTextStyle()
         BoxWithConstraints(rowModifier) {
-            val allIcons = remember(labels, maxWidth, measurer, density, style) {
-                val pills = labels.map { label ->
-                    pillWidth(label?.let { with(density) { measurer.measure(it, style, maxLines = 1).size.width.toDp() } }, icon = true)
+            val (allIcons, wraps) = remember(name, speedLabel, sleep, maxWidth, measurer, density, style) {
+                fun width(label: String): Dp = with(density) { measurer.measure(label, style, maxLines = 1).size.width.toDp() }
+                fun row(name: Dp, speedIcon: Boolean): Dp {
+                    val pills = listOf(pillWidth(name, icon = true), pillWidth(width(speedLabel), speedIcon), pillWidth(sleep?.let(::width), icon = true))
+                    // 1 dp for the rounding of three pills and two gaps to whole pixels.
+                    return pills.fold(1.dp + DOCK_PILL_GAP_DP.dp * (pills.size - 1)) { sum, pill -> sum + pill }
                 }
-                // 1 dp for the rounding of three pills and two gaps to whole pixels.
-                pills.fold(1.dp + DOCK_PILL_GAP_DP.dp * (pills.size - 1)) { sum, pill -> sum + pill } <= maxWidth
+                // A second line only for whole words: on a very narrow screen an ellipsis reads better than a broken word.
+                (row(width(name), speedIcon = true) <= maxWidth) to (row(name.split(' ').maxOf(::width), speedIcon = false) <= maxWidth)
             }
             Row(Modifier.fillMaxSize(), horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
                 // The box takes the slack, not a spacer beside the pill: a weighted spacer would keep a share for itself.
-                Box(Modifier.weight(1f)) { EnginePillFor(pill, openLabel, onOpenListening, Modifier) }
+                Box(Modifier.weight(1f)) { EnginePillFor(pill, openLabel, onOpenListening, Modifier, maxLines = if (wraps) 2 else 1) }
                 SpeedAndSleepPills(listen, speed, openLabel, onOpenListening, speedIcon = allIcons)
             }
         }
@@ -216,7 +223,7 @@ private fun EnginePill.label(): Int = when (this) {
 private fun dockSpeedLabel(speed: Float): String = String.format(Locale.ROOT, "%.1f×", speed)
 
 @Composable
-private fun EnginePillFor(pill: EnginePill, openLabel: String, onOpenListening: () -> Unit, modifier: Modifier) {
+private fun EnginePillFor(pill: EnginePill, openLabel: String, onOpenListening: () -> Unit, modifier: Modifier, maxLines: Int = 1) {
     val colors = MaterialTheme.colorScheme
     val lighter = pill == EnginePill.LIGHTER || pill == EnginePill.LIGHTER_AUTO
     val engineLabel = stringResource(pill.label())
@@ -233,6 +240,7 @@ private fun EnginePillFor(pill: EnginePill, openLabel: String, onOpenListening: 
         icon = if (lighter) R.drawable.ic_eco else R.drawable.ic_spark,
         onClick = onOpenListening,
         modifier = modifier,
+        maxLines = maxLines,
     )
 }
 
@@ -272,10 +280,11 @@ internal fun SpeedAndSleepPills(
 /**
  * The message whole, whatever the language and the font scale, in a row whose height the caller fixes: an error never
  * moves the reader's text. What is beside the message makes room for it in this order: the icon goes, then "Get voices"
- * becomes a chevron and the whole row the button.
+ * becomes a chevron and the whole row the button. A message still longer than [preferredLines] takes every line the row's
+ * height has, and only then smaller letters, never smaller than they are at font scale 1.0.
  */
 @Composable
-internal fun ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenModels: () -> Unit, maxLines: Int, modifier: Modifier = Modifier) {
+internal fun ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenModels: () -> Unit, preferredLines: Int, modifier: Modifier = Modifier) {
     val reason = stringResource(playbackErrorMessage(error))
     val message = if (stopped) reason else stringResource(R.string.engine_switch_failed, reason)
     val getVoices = stringResource(R.string.action_get_voices)
@@ -285,20 +294,25 @@ internal fun ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenModels: () 
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
-        val form = remember(message, getVoices, error, maxLines, constraints, measurer, density, direction, style, buttonStyle) {
+        val (form, fitted) = remember(message, getVoices, error, preferredLines, constraints, measurer, density, direction, style, buttonStyle) {
             val padding = ButtonDefaults.TextButtonContentPadding
             val button = with(density) { measurer.measure(getVoices, buttonStyle, maxLines = 1).size.width.toDp() } +
                 padding.calculateStartPadding(direction) + padding.calculateEndPadding(direction)
             val forms = if (error == PlaybackError.NO_MODEL) ErrorForm.entries else ErrorForm.entries - ErrorForm.ROW_BUTTON
-            forms.firstOrNull { form ->
+            fun fits(form: ErrorForm, style: TextStyle, maxLines: Int): Boolean {
                 val action = when {
                     error != PlaybackError.NO_MODEL -> 0.dp
                     form == ErrorForm.ROW_BUTTON -> ERROR_CHEVRON + ERROR_GAP
                     else -> maxOf(button, ButtonDefaults.MinWidth) + ERROR_GAP
                 }
                 val room = maxWidth - action - if (form == ErrorForm.ICON) ERROR_ICON + ERROR_GAP else 0.dp
-                room > 0.dp && measurer.fits(message, style, constraints.copy(minWidth = 0, minHeight = 0, maxWidth = with(density) { room.roundToPx() }), maxLines)
-            } ?: forms.last()
+                return room > 0.dp && measurer.fits(message, style, constraints.copy(minWidth = 0, minHeight = 0, maxWidth = with(density) { room.roundToPx() }), maxLines)
+            }
+            forms.firstOrNull { fits(it, style, preferredLines) }?.let { it to style }
+                ?: style.downToUnscaled(density).firstNotNullOfOrNull { smaller ->
+                    forms.firstOrNull { fits(it, smaller, Int.MAX_VALUE) }?.let { it to smaller }
+                }
+                ?: (forms.last() to style.downToUnscaled(density).last())
         }
         val rowButton = form == ErrorForm.ROW_BUTTON
         Row(
@@ -324,9 +338,8 @@ internal fun ErrorRow(stopped: Boolean, error: PlaybackError?, onOpenModels: () 
             }
             Text(
                 message,
-                style = style,
+                style = fitted,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -350,6 +363,15 @@ private enum class ErrorForm { ICON, NO_ICON, ROW_BUTTON }
 private val ERROR_ICON = 18.dp
 private val ERROR_CHEVRON = 24.dp
 private val ERROR_GAP = 8.dp
+
+/** This style, then ever smaller, down to the size it has at font scale 1.0 (the last one). */
+private fun TextStyle.downToUnscaled(density: Density): Sequence<TextStyle> {
+    val least = with(density) { fontSize.value.dp.toSp() }.value / fontSize.value
+    return generateSequence(1f) { it - ERROR_SIZE_STEP }.takeWhile { it > least }.plus(least)
+        .map { copy(fontSize = fontSize * it, lineHeight = lineHeight * it) }
+}
+
+private const val ERROR_SIZE_STEP = 0.05f
 
 private fun TextMeasurer.fits(text: String, style: TextStyle, room: Constraints, maxLines: Int): Boolean {
     val result = measure(text, style, maxLines = maxLines, constraints = room)

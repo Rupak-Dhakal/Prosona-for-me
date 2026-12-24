@@ -9,6 +9,7 @@ row. A row that your diff touches must still pass its test, and that test must s
 |---|---|---|
 | Voice ~5 % fast at every preset | `SupertonicGeneration.config` passes `params.speed` unscaled (no `NATURAL_SPEED`) | `SupertonicGenerationTest.theCalibratedTempoIsForwardedUnscaled` |
 | Skip, Stop or the sleep timer lets the old sentence play on | `restartAt` and `halt` flush the sink before they join the producer | `PlaybackEngineTest.aSkipSilencesTheOldSentenceAtOnce…`, `stopIsSilentAtOnce…`, `theSleepTimerIsSilentAtOnce…` |
+| UI shows "playing" until the native call returns after Stop or the sleep timer, or bounces back afterwards | `halt { … }` publishes the end state and flushes the place **before** it joins; `showingStop` shows a Stop that waits behind a join or a load, and `publish` holds IDLE until its message is handled | `PlaybackEngineTest.stopShowsIdleWhileTheNativeCallStillRuns…`, `theSleepTimerShowsPausedWhile…`, `stopWhileTheModelLoads…`, `stopDuringASkipsJoin…` |
 | Pauses ×pauseScale² | `pauseScale` applied only in `ProsodyPlanner`; the sink only calls `GapPolicy.framesFor` | `ProsodyPlaybackTest.thePauseScaleIsAppliedOnceInThePlanAndNowhereElse` |
 | Faster speed shortens pauses twice | Pause divided by user speed once, in the planner | `ProsodyPlaybackTest.aFasterUserSpeedShortensThePauseOnceAndSpeedsTheVoiceOnce` |
 | Governor sees fake buffer, Auto-Eco fires early or late | `Sample.addedMs = audioMs + chunk.gapMs` | `ProsodyPlaybackTest.theGovernorCountsEachSegmentsPlannedPauseAsBufferItAdded` |

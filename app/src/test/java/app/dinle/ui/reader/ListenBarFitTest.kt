@@ -57,9 +57,25 @@ class ListenBarFitTest {
     }
 
     /**
-     * A set timer may still ellipsize a long name near the 1.3 threshold. The worst case is "Hauptstimme" at 1.29 beside
-     * a 12-hour time, which keeps about two thirds ("Hauptsti…"), not the two letters it had.
+     * Just under the two-row threshold a set timer leaves too little for the longest names in one line, so they wrap
+     * between words inside the 48 dp row. That needs room for each word (the speed pill has given up its icon by then)
+     * and for two lines. The drawn result, in every state: `DockMatrixTest` (`-PreleaseQa`).
      */
+    @Test
+    fun aNameThatWrapsBesideASetTimerHasRoomForItsLongestWord() {
+        val icon = PILL_ICON_SIDE_DP + PILL_ICON_DP + PILL_ICON_GAP_DP - PILL_LABEL_SIDE_DP
+        assertTrue(2 * 16f * 1.29f <= 48f)
+        for (language in ALL_LOCALES) {
+            val strings = localeStrings(language)
+            val room = voiceRoomDp(strings.getValue("dock_sleep_chapter_end"), 1.29f) + icon
+            for (key in listOf("engine_quality", "engine_eco", "engine_quality_lowered", "engine_eco_auto")) {
+                // 10 %: what FontAdvances overstates "Hoofdstem" beside "Hoofdstuk" by; in Roboto it fits (DockMatrixTest).
+                for (word in strings.getValue(key).split(' ')) assertTrue("$language $word", textDp(word, 1.29f) <= room * 1.10f)
+            }
+        }
+    }
+
+    /** Even in one line and with every icon in place, the name keeps most of itself: not the two letters it once had. */
     @Test
     fun aSetTimerNeverSqueezesTheVoiceNameToAStub() {
         for (language in ALL_LOCALES) {

@@ -62,6 +62,8 @@ fun Pill(
     @DrawableRes icon: Int? = null,
     /** The label is a number with a sign ("1.2×"), which keeps its order in a right-to-left UI. */
     figures: Boolean = false,
+    /** Two where the row is 48dp high but too narrow for a long name: it wraps inside the pill instead of being cut. */
+    maxLines: Int = 1,
 ) {
     Surface(
         shape = CircleShape,
@@ -86,7 +88,7 @@ fun Pill(
                 Text(
                     label,
                     style = pillTextStyle().let { if (figures) it.forFigures() else it },
-                    maxLines = 1,
+                    maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
